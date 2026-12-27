@@ -316,9 +316,25 @@
   <header class="sticky top-0 z-30 bg-[var(--card)]/95 backdrop-blur border-b border-[var(--border)]">
     <div class="max-w-6xl mx-auto px-3 sm:px-4 h-14 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-8 h-8 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center shrink-0">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="2" y="5" width="20" height="14" rx="2" /><circle cx="8" cy="12" r="2" /><path d="M13 10h5M13 14h3" />
+        <div class="w-8 h-8 rounded-lg overflow-hidden shrink-0 shadow-sm">
+          <svg class="w-full h-full" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+              <linearGradient id="hdr-logo-bg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#0f172a"/>
+                <stop offset="100%" stop-color="#2563eb"/>
+              </linearGradient>
+            </defs>
+            <rect width="64" height="64" rx="15" fill="url(#hdr-logo-bg)"/>
+            <line x1="32" y1="32" x2="15" y2="17" stroke="#93c5fd" stroke-width="2.4" stroke-linecap="round"/>
+            <line x1="32" y1="32" x2="49" y2="18" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round"/>
+            <line x1="32" y1="32" x2="48" y2="47" stroke="#93c5fd" stroke-width="2.4" stroke-linecap="round"/>
+            <circle cx="15" cy="17" r="4.2" fill="#ffffff"/>
+            <circle cx="49" cy="18" r="4.2" fill="#38bdf8"/>
+            <circle cx="48" cy="47" r="4.2" fill="#ffffff"/>
+            <rect x="17" y="24" width="30" height="20" rx="4.5" fill="#ffffff"/>
+            <circle cx="25" cy="34" r="3.2" fill="#2563eb"/>
+            <line x1="32" y1="31.5" x2="41" y2="31.5" stroke="#0f172a" stroke-width="2.4" stroke-linecap="round"/>
+            <line x1="32" y1="36.5" x2="38.5" y2="36.5" stroke="#64748b" stroke-width="2.2" stroke-linecap="round"/>
           </svg>
         </div>
         <div class="min-w-0">
@@ -374,9 +390,9 @@
 
     <!-- ==================== VIEW: LIST ==================== -->
     <section id="view-list" class="space-y-4">
-      <!-- Stats strip -->
+      <!-- Stats strip (clickable filters) -->
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-        <div class="card-surface px-3.5 py-2.5 flex items-center justify-between">
+        <button type="button" data-stat-filter="all" class="stat-filter-card card-surface px-3.5 py-2.5 flex items-center justify-between text-left cursor-pointer hover:border-[var(--primary)]/60 transition">
           <div>
             <div class="text-xs text-[var(--muted-foreground)]">登録名刺</div>
             <div id="stat-cards" class="text-lg font-bold tabular-nums leading-tight mt-0.5">0</div>
@@ -384,8 +400,8 @@
           <div class="w-8 h-8 rounded-lg bg-[var(--background)] border border-[var(--border)] flex items-center justify-center text-[var(--primary)]">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 10h4M6 14h8"/></svg>
           </div>
-        </div>
-        <div class="card-surface px-3.5 py-2.5 flex items-center justify-between">
+        </button>
+        <button type="button" data-stat-filter="connected" class="stat-filter-card card-surface px-3.5 py-2.5 flex items-center justify-between text-left cursor-pointer hover:border-[var(--primary)]/60 transition">
           <div>
             <div class="text-xs text-[var(--muted-foreground)]">人脈の繋がり</div>
             <div id="stat-relations" class="text-lg font-bold tabular-nums leading-tight mt-0.5">0</div>
@@ -393,8 +409,8 @@
           <div class="w-8 h-8 rounded-lg bg-[var(--background)] border border-[var(--border)] flex items-center justify-center text-[var(--accent)]">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 11l7-4M8.5 13l7 4"/></svg>
           </div>
-        </div>
-        <div class="card-surface px-3.5 py-2.5 flex items-center justify-between">
+        </button>
+        <button type="button" data-stat-filter="intro" class="stat-filter-card card-surface px-3.5 py-2.5 flex items-center justify-between text-left cursor-pointer hover:border-[var(--primary)]/60 transition">
           <div>
             <div class="text-xs text-[var(--muted-foreground)]">紹介経由</div>
             <div id="stat-intros" class="text-lg font-bold tabular-nums leading-tight mt-0.5">0</div>
@@ -402,8 +418,8 @@
           <div class="w-8 h-8 rounded-lg bg-[var(--background)] border border-[var(--border)] flex items-center justify-center text-[var(--success)]">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>
           </div>
-        </div>
-        <div class="card-surface px-3.5 py-2.5 flex items-center justify-between">
+        </button>
+        <button type="button" data-stat-filter="stale" class="stat-filter-card card-surface px-3.5 py-2.5 flex items-center justify-between text-left cursor-pointer hover:border-[var(--primary)]/60 transition">
           <div>
             <div class="text-xs text-[var(--muted-foreground)]">ご無沙汰(90日+)</div>
             <div id="stat-stale" class="text-lg font-bold tabular-nums leading-tight mt-0.5">0</div>
@@ -411,7 +427,7 @@
           <div class="w-8 h-8 rounded-lg bg-[var(--background)] border border-[var(--border)] flex items-center justify-center text-[var(--warning)]">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
           </div>
-        </div>
+        </button>
       </div>
 
       <!-- Search & Filters -->
@@ -1536,6 +1552,7 @@
         insightsTab: 'hub',
         tagMgrTab: 'relations',
         search: '',
+        statFilter: 'all',
         filterType: 'all',
         filterRole: '',
         filterTrait: '',
@@ -2086,6 +2103,13 @@
         document.getElementById('stat-intros').textContent = state.relations.filter((r) => r.type === 'intro').length;
         document.getElementById('stat-stale').textContent = state.cards.filter((c) => daysSinceContact(c) > 90).length;
 
+        document.querySelectorAll('.stat-filter-card').forEach((cardBtn) => {
+          const isActive = state.statFilter === cardBtn.dataset.statFilter && (cardBtn.dataset.statFilter !== 'all' || (state.filterType === 'all' && !state.filterRole && !state.filterTrait && !state.favOnly && !state.search));
+          cardBtn.classList.toggle('ring-2', isActive);
+          cardBtn.classList.toggle('ring-[var(--primary)]', isActive);
+          cardBtn.classList.toggle('border-[var(--primary)]', isActive);
+        });
+
         const favBtn = document.getElementById('btn-fav-only');
         favBtn.classList.toggle('bg-[var(--primary)]', state.favOnly);
         favBtn.classList.toggle('text-[var(--primary-foreground)]', state.favOnly);
@@ -2145,6 +2169,9 @@
         const filtered = state.cards.filter((c) => {
           if (state.favOnly && !c.favorite) return false;
           const rels = state.relations.filter((r) => r.fromId === c.id || r.toId === c.id);
+          if (state.statFilter === 'connected' && rels.length === 0) return false;
+          if (state.statFilter === 'intro' && c.myRel !== 'intro' && !rels.some((r) => r.type === 'intro')) return false;
+          if (state.statFilter === 'stale' && daysSinceContact(c) <= 90) return false;
           if (state.filterType !== 'all' && c.myRel !== state.filterType && !rels.some((r) => r.type === state.filterType)) return false;
           if (state.filterRole && !(c.roleTags || []).includes(state.filterRole) && c.industry !== state.filterRole) return false;
           if (state.filterTrait) {
@@ -3992,6 +4019,24 @@
         document.getElementById('sort-select').onchange = (e) => { state.sortBy = e.target.value; renderList(); };
         document.getElementById('btn-fav-only').onclick = () => { state.favOnly = !state.favOnly; renderList(); };
         document.getElementById('btn-list-add-rel').onclick = () => openRelationModal();
+        document.querySelectorAll('.stat-filter-card').forEach((cardBtn) => {
+          cardBtn.onclick = () => {
+            const target = cardBtn.dataset.statFilter;
+            if (target === 'all') {
+              state.statFilter = 'all';
+              state.filterType = 'all';
+              state.filterRole = '';
+              state.filterTrait = '';
+              state.favOnly = false;
+              state.search = '';
+              document.getElementById('search-input').value = '';
+            } else {
+              state.statFilter = state.statFilter === target ? 'all' : target;
+            }
+            renderList();
+            document.getElementById('cards-grid')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          };
+        });
 
         // Slide-over Menu Drawer
         const closeMenuDrawer = () => document.getElementById('modal-menu').classList.add('hidden');
