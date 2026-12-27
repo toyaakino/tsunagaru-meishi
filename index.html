@@ -625,6 +625,28 @@
           ScanSnap Home で書き出した <strong>CSV（UTF-8 / Shift-JIS自動判定）</strong>・<strong>vCard (.vcf)</strong>・<strong>スキャン画像（表裏複数枚）</strong> や、Excel/Eight等のCSVを一括で取り込めます。
         </p>
 
+        <!-- Drag & Drop + Multi-select Browse Zone -->
+        <div id="scan-dropzone" class="rounded-xl border-2 border-dashed border-[var(--border)] bg-[var(--background)]/60 hover:border-[var(--primary)]/70 p-4 text-center space-y-2.5 transition">
+          <div class="w-10 h-10 mx-auto rounded-xl bg-[var(--primary)]/10 text-[var(--primary)] flex items-center justify-center">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          </div>
+          <div class="space-y-0.5">
+            <div class="text-xs sm:text-sm font-bold">ここに複数ファイルをドラッグ＆ドロップ</div>
+            <div class="text-xs text-[var(--muted-foreground)]">名刺写真（JPG/PNG 複数枚）・ScanSnap CSV・vCard (.vcf) に対応</div>
+          </div>
+          <div class="flex flex-wrap items-center justify-center gap-2 pt-0.5">
+            <label class="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium cursor-pointer hover:opacity-90 transition">
+              <input id="input-drop-browse" type="file" accept="image/*,.csv,.vcf,text/csv,text/vcard,text/x-vcard" multiple class="hidden" />
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+              参照（複数選択）
+            </label>
+            <button type="button" data-camera-slot="front" class="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] text-xs font-medium transition">
+              <svg class="w-3.5 h-3.5 text-[var(--primary)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              カメラで名刺を撮影
+            </button>
+          </div>
+        </div>
+
         <div id="scansnap-panel" class="grid grid-cols-1 md:grid-cols-3 gap-2.5 pt-1">
           <!-- 1. ScanSnap / Excel CSV -->
           <label class="cursor-pointer rounded-xl border border-[var(--border)] bg-[var(--background)]/60 hover:border-[var(--primary)] p-3 space-y-1 transition">
@@ -661,15 +683,15 @@
         <div class="flex items-start justify-between gap-3">
           <div>
             <h2 id="form-heading" class="text-base font-bold">名刺を写真から読み込んで登録</h2>
-            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">名刺の表・裏・顔写真の登録、傾き・トリミング補正、OCRテキスト自動入力に対応しています。</p>
+            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">カメラ撮影・画像ドロップ・傾き補正・OCRテキスト自動入力に対応しています。</p>
           </div>
           <button id="btn-scan-reset" type="button" class="shrink-0 text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] underline">フォームをクリア</button>
         </div>
 
-        <!-- 3 Photo Slots: Front, Back (#7), Face Avatar (#8) + Crop/Tilt (#9) -->
+        <!-- 3 Photo Slots: Front, Back, Face Avatar + Camera & Drop -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <!-- Front -->
-          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)]/50 p-3 space-y-2">
+          <div data-drop-slot="front" class="rounded-xl border border-[var(--border)] bg-[var(--background)]/50 p-3 space-y-2 transition">
             <div class="flex items-center justify-between text-xs">
               <span class="font-bold">名刺（表面）</span>
               <div class="flex gap-1.5">
@@ -678,13 +700,23 @@
               </div>
             </div>
             <label class="cursor-pointer block rounded-lg border-2 border-dashed border-[var(--border)] hover:border-[var(--primary)] h-28 flex items-center justify-center overflow-hidden bg-[var(--card)] relative">
-              <input id="input-photo-front" type="file" accept="image/*" capture="environment" class="hidden" />
-              <span id="ph-front" class="text-xs text-[var(--muted-foreground)] text-center px-2">撮影 / 画像選択</span>
+              <input id="input-photo-front" type="file" accept="image/*" class="hidden" />
+              <input id="input-camera-front" type="file" accept="image/*" capture="environment" class="hidden" />
+              <span id="ph-front" class="text-xs text-[var(--muted-foreground)] text-center px-2">ここにドロップ / 選択</span>
               <img id="img-front" class="hidden w-full h-full object-contain" alt="名刺表面" />
             </label>
+            <div class="grid grid-cols-2 gap-1.5 text-xs">
+              <button type="button" data-camera-slot="front" class="h-8 rounded-lg bg-[var(--primary)]/10 text-[var(--primary)] hover:bg-[var(--primary)]/20 font-medium flex items-center justify-center gap-1 transition">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                カメラ撮影
+              </button>
+              <label for="input-photo-front" class="h-8 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] font-medium flex items-center justify-center gap-1 cursor-pointer transition">
+                参照
+              </label>
+            </div>
           </div>
-          <!-- Back (#7) -->
-          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)]/50 p-3 space-y-2">
+          <!-- Back -->
+          <div data-drop-slot="back" class="rounded-xl border border-[var(--border)] bg-[var(--background)]/50 p-3 space-y-2 transition">
             <div class="flex items-center justify-between text-xs">
               <span class="font-bold">名刺（裏面）</span>
               <div class="flex gap-1.5">
@@ -693,13 +725,23 @@
               </div>
             </div>
             <label class="cursor-pointer block rounded-lg border-2 border-dashed border-[var(--border)] hover:border-[var(--primary)] h-28 flex items-center justify-center overflow-hidden bg-[var(--card)] relative">
-              <input id="input-photo-back" type="file" accept="image/*" capture="environment" class="hidden" />
+              <input id="input-photo-back" type="file" accept="image/*" class="hidden" />
+              <input id="input-camera-back" type="file" accept="image/*" capture="environment" class="hidden" />
               <span id="ph-back" class="text-xs text-[var(--muted-foreground)] text-center px-2">裏面を追加（任意）</span>
               <img id="img-back" class="hidden w-full h-full object-contain" alt="名刺裏面" />
             </label>
+            <div class="grid grid-cols-2 gap-1.5 text-xs">
+              <button type="button" data-camera-slot="back" class="h-8 rounded-lg bg-[var(--primary)]/10 text-[var(--primary)] hover:bg-[var(--primary)]/20 font-medium flex items-center justify-center gap-1 transition">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                カメラ撮影
+              </button>
+              <label for="input-photo-back" class="h-8 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] font-medium flex items-center justify-center gap-1 cursor-pointer transition">
+                参照
+              </label>
+            </div>
           </div>
-          <!-- Face Avatar (#8) -->
-          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)]/50 p-3 space-y-2">
+          <!-- Face Avatar -->
+          <div data-drop-slot="avatar" class="rounded-xl border border-[var(--border)] bg-[var(--background)]/50 p-3 space-y-2 transition">
             <div class="flex items-center justify-between text-xs">
               <span class="font-bold">顔写真アイコン</span>
               <div class="flex gap-1.5">
@@ -709,9 +751,19 @@
             </div>
             <label class="cursor-pointer block rounded-lg border-2 border-dashed border-[var(--border)] hover:border-[var(--primary)] h-28 flex items-center justify-center overflow-hidden bg-[var(--card)] relative">
               <input id="input-photo-avatar" type="file" accept="image/*" class="hidden" />
-              <span id="ph-avatar" class="text-xs text-[var(--muted-foreground)] text-center px-2">顔写真で思い出しやすく</span>
+              <input id="input-camera-avatar" type="file" accept="image/*" capture="user" class="hidden" />
+              <span id="ph-avatar" class="text-xs text-[var(--muted-foreground)] text-center px-2">顔写真（任意）</span>
               <img id="img-avatar" class="hidden w-20 h-20 rounded-full object-cover border-2 border-[var(--primary)]" alt="顔写真" />
             </label>
+            <div class="grid grid-cols-2 gap-1.5 text-xs">
+              <button type="button" data-camera-slot="avatar" class="h-8 rounded-lg bg-[var(--primary)]/10 text-[var(--primary)] hover:bg-[var(--primary)]/20 font-medium flex items-center justify-center gap-1 transition">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                カメラ撮影
+              </button>
+              <label for="input-photo-avatar" class="h-8 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] font-medium flex items-center justify-center gap-1 cursor-pointer transition">
+                参照
+              </label>
+            </div>
           </div>
         </div>
 
@@ -1044,7 +1096,33 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: LIGHTBOX VIEWER (#10) ==================== -->
+  <!-- ==================== MODAL: CAMERA CAPTURE ==================== -->
+  <div id="modal-camera" class="hidden fixed inset-0 z-[85] bg-black/95 flex flex-col">
+    <div class="px-4 py-3 flex items-center justify-between text-white text-xs border-b border-white/15 shrink-0">
+      <div class="flex items-center gap-2">
+        <span class="font-bold text-sm" id="camera-modal-title">名刺を撮影</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="button" id="camera-btn-flip" class="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 transition">カメラ切替</button>
+        <button type="button" id="camera-btn-close" class="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 transition">閉じる</button>
+      </div>
+    </div>
+    <div class="flex-1 relative overflow-hidden flex items-center justify-center bg-black">
+      <video id="camera-video" autoplay playsinline muted class="w-full h-full object-cover"></video>
+      <div id="camera-guide-frame" class="pointer-events-none absolute inset-0 flex items-center justify-center p-6">
+        <div class="w-full max-w-md aspect-[91/55] rounded-2xl border-2 border-white/80 shadow-[0_0_0_9999px_rgba(0,0,0,0.45)] flex items-end justify-center pb-2">
+          <span class="text-[11px] text-white/90 bg-black/50 px-2.5 py-0.5 rounded-full">名刺を枠内に合わせて撮影</span>
+        </div>
+      </div>
+    </div>
+    <div class="py-5 px-4 bg-black/90 border-t border-white/15 flex items-center justify-center shrink-0">
+      <button type="button" id="camera-btn-shoot" aria-label="シャッターを切る" class="w-16 h-16 rounded-full border-4 border-white bg-white/20 hover:bg-white/35 active:scale-95 flex items-center justify-center transition">
+        <span class="w-12 h-12 rounded-full bg-white block"></span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: LIGHTBOX VIEWER ==================== -->
   <div id="modal-lightbox" class="hidden fixed inset-0 z-[80] bg-black/90 flex flex-col">
     <div class="px-4 py-3 flex items-center justify-between text-white text-xs border-b border-white/15">
       <div class="flex items-center gap-2">
@@ -2335,7 +2413,12 @@
                     <button type="button" data-toggle-fav="${c.id}" class="shrink-0 ${c.favorite ? 'text-amber-500' : 'text-[var(--muted-foreground)]/40 hover:text-amber-500'}" title="お気に入り">${ICON(c.favorite ? 'starFilled' : 'star', 'w-3.5 h-3.5')}</button>
                     <h3 class="text-sm font-bold truncate">${esc(c.name)}</h3>
                   </div>
-                  <span class="text-xs tabular-nums shrink-0 px-1.5 py-0.5 rounded bg-[var(--background)]" style="color:${rec.color}" title="最終接点">${esc(rec.label)}</span>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <span class="text-xs tabular-nums px-1.5 py-0.5 rounded bg-[var(--background)]" style="color:${rec.color}" title="最終接点">${esc(rec.label)}</span>
+                    <button type="button" data-card-del="${c.id}" title="この名刺を削除" aria-label="${esc(c.name)}を削除" class="p-1 rounded-md text-[var(--muted-foreground)]/60 hover:text-[var(--error)] hover:bg-[var(--error)]/10 transition">
+                      <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                    </button>
+                  </div>
                 </div>
                 ${c.aliases?.length ? `<p class="text-xs text-[var(--muted-foreground)] truncate">${esc(c.aliases.join(' / '))}</p>` : ''}
                 <p class="text-xs text-[var(--foreground)]/85 truncate">${esc(c.company || '所属未登録')}${c.title ? ` / ${esc(c.title)}` : ''}</p>
@@ -2364,6 +2447,19 @@
             card.favorite = !card.favorite;
             save();
             renderList();
+          };
+        });
+        grid.querySelectorAll('[data-card-del]').forEach((btn) => {
+          btn.onclick = async (e) => {
+            e.stopPropagation();
+            const card = getCardById(btn.dataset.cardDel);
+            if (!card) return;
+            if (!confirm(`「${card.name}」さんの名刺を削除しますか？`)) return;
+            state.cards = state.cards.filter((x) => x.id !== card.id);
+            state.relations = state.relations.filter((r) => r.fromId !== card.id && r.toId !== card.id);
+            await save();
+            renderList();
+            showToast(`${card.name}さんの名刺を削除しました`);
           };
         });
       }
@@ -4237,16 +4333,146 @@
         document.getElementById('input-scansnap-images').onchange = (e) => { if (e.target.files?.length) enqueueScanSnapImages(e.target.files); e.target.value = ''; };
         document.getElementById('btn-clear-queue').onclick = () => { state.scansnapQueue = []; renderScanSnapQueue(); };
 
-        // Photo inputs + crop/clear
+        // Unified multi-file handler for Drag & Drop and Multi-select Browse
+        const handleMultiFiles = async (fileList) => {
+          const files = Array.from(fileList || []);
+          if (!files.length) return;
+          const csvs = [], vcfs = [], imgs = [];
+          for (const f of files) {
+            const lower = f.name.toLowerCase();
+            if (lower.endsWith('.csv') || f.type === 'text/csv') csvs.push(f);
+            else if (lower.endsWith('.vcf') || f.type.includes('vcard')) vcfs.push(f);
+            else if (f.type.startsWith('image/') || /\.(jpe?g|png|webp|gif|heic|heif)$/i.test(lower)) imgs.push(f);
+          }
+          for (const f of csvs) await importCSVFile(f);
+          for (const f of vcfs) await importVCardFile(f);
+          if (imgs.length === 1) {
+            const slot = (!state.pendingPhotos.front) ? 'front' : (!state.pendingPhotos.back ? 'back' : 'front');
+            setSlotPhoto(slot, await compressImage(imgs[0], 840));
+            showToast(slot === 'back' ? '名刺（裏面）に画像をセットしました' : '名刺（表面）に画像をセットしました');
+          } else if (imgs.length >= 2) {
+            await enqueueScanSnapImages(imgs);
+          } else if (!csvs.length && !vcfs.length) {
+            showToast('対応形式は画像（JPG/PNG）・CSV・vCard(.vcf)です');
+          }
+        };
+
+        document.getElementById('input-drop-browse').onchange = (e) => {
+          if (e.target.files?.length) handleMultiFiles(e.target.files);
+          e.target.value = '';
+        };
+
+        const dropzone = document.getElementById('scan-dropzone');
+        ['dragenter', 'dragover'].forEach((ev) => {
+          dropzone.addEventListener(ev, (e) => {
+            e.preventDefault(); e.stopPropagation();
+            dropzone.classList.add('border-[var(--primary)]', 'bg-[var(--primary)]/10');
+          });
+        });
+        ['dragleave', 'drop'].forEach((ev) => {
+          dropzone.addEventListener(ev, (e) => {
+            e.preventDefault(); e.stopPropagation();
+            dropzone.classList.remove('border-[var(--primary)]', 'bg-[var(--primary)]/10');
+          });
+        });
+        dropzone.addEventListener('drop', (e) => {
+          if (e.dataTransfer?.files?.length) handleMultiFiles(e.dataTransfer.files);
+        });
+
+        // Photo inputs (file select + native camera fallback + per-slot drop)
         ['front', 'back', 'avatar'].forEach((slot) => {
-          document.getElementById(`input-photo-${slot}`).onchange = async (e) => {
+          const onPick = async (e) => {
             const f = e.target.files?.[0];
             if (!f) return;
             setSlotPhoto(slot, await compressImage(f, slot === 'avatar' ? 320 : 840));
             showToast('画像を読み込みました（「補正」でトリミング・傾き調整できます）');
             e.target.value = '';
           };
+          document.getElementById(`input-photo-${slot}`).onchange = onPick;
+          document.getElementById(`input-camera-${slot}`).onchange = onPick;
         });
+
+        document.querySelectorAll('[data-drop-slot]').forEach((box) => {
+          const slot = box.dataset.dropSlot;
+          ['dragenter', 'dragover'].forEach((ev) => {
+            box.addEventListener(ev, (e) => { e.preventDefault(); e.stopPropagation(); box.classList.add('border-[var(--primary)]', 'bg-[var(--primary)]/10'); });
+          });
+          ['dragleave', 'drop'].forEach((ev) => {
+            box.addEventListener(ev, (e) => { e.preventDefault(); e.stopPropagation(); box.classList.remove('border-[var(--primary)]', 'bg-[var(--primary)]/10'); });
+          });
+          box.addEventListener('drop', async (e) => {
+            const files = Array.from(e.dataTransfer?.files || []).filter((f) => f.type.startsWith('image/') || /\.(jpe?g|png|webp|gif)$/i.test(f.name));
+            if (!files.length) return;
+            if (files.length >= 2 && slot === 'front') { await enqueueScanSnapImages(files); return; }
+            setSlotPhoto(slot, await compressImage(files[0], slot === 'avatar' ? 320 : 840));
+            showToast('画像をドロップして読み込みました');
+          });
+        });
+
+        // Live In-App Camera Capture Modal (with native camera fallback)
+        const cameraState = { stream: null, slot: 'front', facingMode: 'environment' };
+        const stopCameraStream = () => {
+          if (cameraState.stream) {
+            cameraState.stream.getTracks().forEach((t) => t.stop());
+            cameraState.stream = null;
+          }
+          const vid = document.getElementById('camera-video');
+          if (vid) vid.srcObject = null;
+          document.getElementById('modal-camera').classList.add('hidden');
+        };
+        const startCameraStream = async () => {
+          if (cameraState.stream) cameraState.stream.getTracks().forEach((t) => t.stop());
+          const stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: cameraState.facingMode }, width: { ideal: 1600 }, height: { ideal: 1200 } },
+            audio: false
+          });
+          cameraState.stream = stream;
+          const vid = document.getElementById('camera-video');
+          vid.srcObject = stream;
+          await vid.play();
+        };
+        const openCameraModal = async (slot) => {
+          cameraState.slot = slot;
+          cameraState.facingMode = slot === 'avatar' ? 'user' : 'environment';
+          const titles = { front: '名刺（表面）を撮影', back: '名刺（裏面）を撮影', avatar: '顔写真を撮影' };
+          document.getElementById('camera-modal-title').textContent = titles[slot] || 'カメラ撮影';
+          document.getElementById('camera-guide-frame').classList.toggle('hidden', slot === 'avatar');
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            document.getElementById(`input-camera-${slot}`).click();
+            return;
+          }
+          try {
+            document.getElementById('modal-camera').classList.remove('hidden');
+            await startCameraStream();
+          } catch (_) {
+            stopCameraStream();
+            document.getElementById(`input-camera-${slot}`).click();
+          }
+        };
+        document.querySelectorAll('[data-camera-slot]').forEach((b) => {
+          b.onclick = () => openCameraModal(b.dataset.cameraSlot);
+        });
+        document.getElementById('camera-btn-close').onclick = stopCameraStream;
+        document.getElementById('camera-btn-flip').onclick = async () => {
+          cameraState.facingMode = cameraState.facingMode === 'environment' ? 'user' : 'environment';
+          try { await startCameraStream(); } catch (_) { showToast('カメラを切り替えられませんでした'); }
+        };
+        document.getElementById('camera-btn-shoot').onclick = () => {
+          const vid = document.getElementById('camera-video');
+          if (!vid.videoWidth || !vid.videoHeight) return;
+          const maxW = cameraState.slot === 'avatar' ? 320 : 900;
+          const scale = Math.min(1, maxW / vid.videoWidth);
+          const cv = document.createElement('canvas');
+          cv.width = Math.round(vid.videoWidth * scale);
+          cv.height = Math.round(vid.videoHeight * scale);
+          cv.getContext('2d').drawImage(vid, 0, 0, cv.width, cv.height);
+          const dataUrl = cv.toDataURL('image/jpeg', 0.85);
+          const targetSlot = cameraState.slot;
+          stopCameraStream();
+          setSlotPhoto(targetSlot, dataUrl);
+          showToast('写真を撮影して取り込みました！（「補正」で傾き調整できます）');
+        };
+
         document.querySelectorAll('[data-crop-slot]').forEach((b) => b.onclick = () => openCropModal(b.dataset.cropSlot));
         document.querySelectorAll('[data-clear-slot]').forEach((b) => b.onclick = () => setSlotPhoto(b.dataset.clearSlot, ''));
 
@@ -4351,6 +4577,7 @@
         document.getElementById('detail-btn-add-rel').onclick = () => { closeDetail(); openRelationModal({ fromId: state.selectedCardId }); };
         document.getElementById('detail-btn-delete').onclick = async () => {
           const c = getCardById(state.selectedCardId); if (!c) return;
+          if (!confirm(`「${c.name}」さんの名刺を削除しますか？`)) return;
           state.cards = state.cards.filter((x) => x.id !== c.id);
           state.relations = state.relations.filter((r) => r.fromId !== c.id && r.toId !== c.id);
           await save(); closeDetail(); renderList();
