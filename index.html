@@ -333,38 +333,42 @@
 
       <!-- Desktop Navigation -->
       <nav class="hidden sm:flex items-center gap-1 bg-[var(--background)] p-1 rounded-xl border border-[var(--border)]" aria-label="メインナビゲーション">
-        <button data-nav="list" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5">
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h6"/></svg>
+        <button data-nav="list" class="nav-btn px-3.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h6"/></svg>
           一覧
         </button>
-        <button data-nav="graph" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5">
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="6" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M7.3 11l9.4-4M7.3 13l9.4 4"/></svg>
-          人脈マップ
+        <button data-nav="graph" class="nav-btn px-3.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="6" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M7.3 11l9.4-4M7.3 13l9.4 4"/></svg>
+          マップ
         </button>
-        <button data-nav="scan" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5">
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7V5a2 2 0 0 1 2-2h2M16 3h2a2 2 0 0 1 2 2v2M20 17v2a2 2 0 0 1-2 2h-2M8 21H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/></svg>
-          写真・ScanSnap
+        <button data-nav="scan" class="nav-btn px-3.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+          追加
         </button>
-        <button data-nav="insights" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5">
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 3 5-6"/></svg>
-          整理・分析
+        <button data-nav="insights" class="nav-btn px-3.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 3 5-6"/></svg>
+          分析
         </button>
       </nav>
 
       <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-tag-manager" title="3階層タグ管理" class="h-8 px-2.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--background)] text-xs font-medium flex items-center gap-1 transition">
+          <svg class="w-3.5 h-3.5 text-[var(--primary)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/><path d="M7 7h.01"/></svg>
+          <span class="hidden md:inline">タグ管理</span>
+        </button>
         <button id="btn-theme-menu" title="テーマ・フォント切替" class="h-8 px-2.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--background)] text-xs font-medium flex items-center gap-1 transition">
-          <svg class="w-4 h-4 text-[var(--primary)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+          <svg class="w-3.5 h-3.5 text-[var(--primary)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
           <span class="hidden md:inline">見た目</span>
         </button>
         <button id="btn-my-qr" title="マイ名刺QR" class="h-8 px-2.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--background)] text-xs font-medium flex items-center gap-1 transition">
-          <svg class="w-4 h-4 text-[var(--primary)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 20h2"/></svg>
+          <svg class="w-3.5 h-3.5 text-[var(--primary)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 20h2"/></svg>
           <span class="hidden md:inline">マイQR</span>
         </button>
         <button id="btn-lock-now" title="今すぐロック" class="hidden p-2 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--background)] text-[var(--muted-foreground)] transition">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
         </button>
         <button id="btn-export-menu" title="バックアップ・設定" class="h-8 px-2.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--background)] text-xs font-medium flex items-center gap-1 transition">
-          <svg class="w-4 h-4 text-[var(--muted-foreground)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <svg class="w-3.5 h-3.5 text-[var(--muted-foreground)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           <span class="hidden sm:inline">バックアップ</span>
         </button>
       </div>
@@ -434,8 +438,9 @@
             <svg class="w-4 h-4 text-[var(--muted-foreground)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
             <input id="search-input" type="search" placeholder="あいまい検索: 氏名・別名・特徴(メガネ等)・場・旧職歴・関係性..." class="w-full h-10 pl-9 pr-3 rounded-xl bg-[var(--card)] border border-[var(--border)] text-sm text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/40" />
           </div>
-          <button id="btn-fav-only" title="お気に入り(★)のみ表示" class="shrink-0 h-10 px-3 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs font-medium flex items-center gap-1 transition">
-            <span>★</span><span class="hidden sm:inline">重要</span>
+          <button id="btn-fav-only" title="お気に入りのみ表示" class="shrink-0 h-10 px-3 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs font-medium flex items-center gap-1.5 transition">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            <span class="hidden sm:inline">重要</span>
           </button>
           <select id="sort-select" aria-label="並び替え" class="shrink-0 h-10 px-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs text-[var(--foreground)] focus:outline-none">
             <option value="fav_date">★優先＋登録日新しい順</option>
@@ -446,15 +451,26 @@
             <option value="name_asc">名前順</option>
           </select>
           <button id="btn-list-add-rel" class="shrink-0 h-10 px-3 rounded-xl bg-[var(--card)] border border-[var(--border)] hover:bg-[var(--background)] text-xs font-medium flex items-center gap-1.5 transition">
-            <svg class="w-3.5 h-3.5 text-[var(--primary)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+            <svg class="w-3.5 h-3.5 text-[var(--primary)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
             <span>繋げる</span>
           </button>
         </div>
 
-        <!-- Relation filter chips -->
-        <div id="filter-chips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
-        <!-- Trait / Event quick chips (#1, #2) -->
-        <div id="trait-filter-bar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 text-xs"></div>
+        <!-- 3-Tier Tag Filter Bar -->
+        <div class="card-surface p-2.5 space-y-2 text-xs">
+          <div class="flex items-center gap-2">
+            <span class="shrink-0 px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] font-medium">1.関係</span>
+            <div id="filter-chips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar flex-1"></div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="shrink-0 px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] font-medium">2.役割</span>
+            <div id="role-filter-bar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar flex-1"></div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="shrink-0 px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] font-medium">3.記憶のヒント</span>
+            <div id="trait-filter-bar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar flex-1"></div>
+          </div>
+        </div>
       </div>
 
       <!-- Cards Grid -->
@@ -481,18 +497,18 @@
               ＋ 関係を追加
             </button>
             <button id="btn-graph-reset" class="h-8 px-2.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition">
-              配置リセット
+              配置を整える
             </button>
           </div>
         </div>
 
         <div class="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs">
           <label class="text-[var(--muted-foreground)] flex items-center gap-1.5">
-            連想の起点
+            起点
             <select id="graph-focus-select" class="h-8 px-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--foreground)] focus:outline-none"></select>
           </label>
           <label class="text-[var(--muted-foreground)] flex items-center gap-1.5">
-            辿る深さ
+            深さ
             <select id="graph-depth-select" class="h-8 px-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--foreground)] focus:outline-none">
               <option value="1">1人先（直接）</option>
               <option value="2" selected>2人先まで</option>
@@ -500,30 +516,38 @@
             </select>
           </label>
           <label class="text-[var(--muted-foreground)] flex items-center gap-1.5">
-            関係タグ
+            1.関係
             <select id="graph-type-select" class="h-8 px-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--foreground)] focus:outline-none"></select>
+          </label>
+          <label class="text-[var(--muted-foreground)] flex items-center gap-1.5">
+            2.役割
+            <select id="graph-role-select" class="h-8 px-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--foreground)] focus:outline-none"></select>
+          </label>
+          <label class="text-[var(--muted-foreground)] flex items-center gap-1.5">
+            3.記憶のヒント
+            <select id="graph-hint-select" class="h-8 px-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--foreground)] focus:outline-none"></select>
           </label>
           <label class="text-[var(--muted-foreground)] flex items-center gap-1.5 cursor-pointer select-none">
             <input id="graph-show-me" type="checkbox" checked class="accent-[var(--primary)] w-3.5 h-3.5" />
-            私を表示
+            私
           </label>
           <label class="text-[var(--muted-foreground)] flex items-center gap-1.5 cursor-pointer select-none">
             <input id="graph-show-events" type="checkbox" checked class="accent-[var(--primary)] w-3.5 h-3.5" />
-            出会った場(イベント)を表示
+            出会いの場
           </label>
           <label class="text-[var(--muted-foreground)] flex items-center gap-1.5 cursor-pointer select-none">
             <input id="graph-show-recency" type="checkbox" checked class="accent-[var(--primary)] w-3.5 h-3.5" />
-            ご無沙汰ヒート表示
+            ご無沙汰枠
           </label>
         </div>
 
         <!-- Shortest Path Finder (#3) -->
         <div class="pt-2 border-t border-[var(--card-border)] flex flex-wrap items-center gap-2 text-xs">
-          <span class="font-bold text-[var(--foreground)]">最短ルート検索:</span>
+          <span class="font-bold text-[var(--foreground)]">最短ルート:</span>
           <select id="path-from" class="h-8 px-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs"></select>
           <span class="text-[var(--muted-foreground)]">→</span>
           <select id="path-to" class="h-8 px-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs"></select>
-          <button id="btn-find-path" class="h-8 px-3 rounded-lg border border-[var(--primary)] text-[var(--primary)] hover:bg-[var(--primary)]/10 font-medium transition">ルート探索</button>
+          <button id="btn-find-path" class="h-8 px-3 rounded-lg border border-[var(--primary)] text-[var(--primary)] hover:bg-[var(--primary)]/10 font-medium transition">探索</button>
           <button id="btn-clear-path" class="hidden h-8 px-2 rounded-lg text-[var(--muted-foreground)] hover:text-[var(--foreground)]">解除</button>
           <span id="path-result-text" class="text-xs font-medium text-[var(--primary)]"></span>
         </div>
@@ -533,25 +557,34 @@
       <div id="graph-network-wrap" class="grid grid-cols-1 lg:grid-cols-4 gap-3">
         <div class="lg:col-span-3 card-surface overflow-hidden relative">
           <div class="px-3 py-2 border-b border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div class="text-[var(--muted-foreground)]">ドラッグで移動・人物タップで詳細・線タップで編集・点線=仮リンク/私</div>
+            <div class="text-[var(--muted-foreground)]">ドラッグで移動・人物タップで詳細・線タップで編集</div>
             <div id="graph-legend" class="flex flex-wrap items-center gap-x-2.5 gap-y-1"></div>
           </div>
-          <div class="w-full h-[460px] sm:h-[540px] bg-[var(--background)]/40 relative">
-            <svg id="network-svg" class="w-full h-full touch-none select-none" viewBox="0 0 960 560" preserveAspectRatio="xMidYMid meet">
+          <div class="w-full h-[500px] sm:h-[580px] bg-[var(--background)]/40 relative">
+            <svg id="network-svg" class="w-full h-full touch-none select-none" viewBox="0 0 1040 620" preserveAspectRatio="xMidYMid meet">
               <defs id="svg-defs"></defs>
-              <g id="svg-edges"></g>
-              <g id="svg-edge-labels"></g>
-              <g id="svg-nodes"></g>
+              <g id="svg-viewport">
+                <g id="svg-edges"></g>
+                <g id="svg-edge-labels"></g>
+                <g id="svg-nodes"></g>
+              </g>
             </svg>
+            <!-- Zoom controls -->
+            <div class="absolute top-3 right-3 flex items-center gap-1 bg-[var(--card)]/90 backdrop-blur border border-[var(--border)] rounded-lg p-1 text-xs shadow-sm">
+              <button id="btn-zoom-out" type="button" class="w-7 h-7 rounded hover:bg-[var(--background)] flex items-center justify-center font-bold" title="縮小">−</button>
+              <span id="graph-zoom-label" class="w-10 text-center tabular-nums text-[var(--muted-foreground)]">100%</span>
+              <button id="btn-zoom-in" type="button" class="w-7 h-7 rounded hover:bg-[var(--background)] flex items-center justify-center font-bold" title="拡大">＋</button>
+              <button id="btn-zoom-fit" type="button" class="px-2 h-7 rounded hover:bg-[var(--background)] text-[var(--muted-foreground)]" title="リセット">全体</button>
+            </div>
             <div class="absolute bottom-3 left-3 flex flex-wrap gap-1.5 pointer-events-none text-xs">
-              <span class="px-2 py-0.5 rounded-md bg-[var(--card)]/90 border border-[var(--border)] text-[var(--muted-foreground)]">●緑:30日以内</span>
-              <span class="px-2 py-0.5 rounded-md bg-[var(--card)]/90 border border-[var(--border)] text-[var(--muted-foreground)]">●黄:31〜90日</span>
-              <span class="px-2 py-0.5 rounded-md bg-[var(--card)]/90 border border-[var(--border)] text-[var(--muted-foreground)]">●赤:90日超</span>
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--card)]/90 border border-[var(--border)] text-[var(--muted-foreground)]"><span class="w-2 h-2 rounded-full bg-[#22c55e]"></span>30日以内</span>
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--card)]/90 border border-[var(--border)] text-[var(--muted-foreground)]"><span class="w-2 h-2 rounded-full bg-[#eab308]"></span>31〜90日</span>
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--card)]/90 border border-[var(--border)] text-[var(--muted-foreground)]"><span class="w-2 h-2 rounded-full bg-[#ef4444]"></span>90日超</span>
             </div>
           </div>
         </div>
 
-        <aside class="card-surface p-3.5 space-y-3 flex flex-col max-h-[580px]">
+        <aside class="card-surface p-3.5 space-y-3 flex flex-col max-h-[620px]">
           <div class="flex items-center justify-between border-b border-[var(--card-border)] pb-2">
             <h2 id="graph-side-title" class="text-xs font-bold tracking-wide">繋がり一覧</h2>
             <span id="graph-rel-count" class="text-xs text-[var(--muted-foreground)] tabular-nums">0件</span>
@@ -565,7 +598,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--card-border)] pb-2.5">
           <div>
             <h2 class="text-sm font-bold">紹介・人脈ツリー（系統図）</h2>
-            <p class="text-xs text-[var(--muted-foreground)]">起点の人物から「誰が誰を紹介・繋いだか」を階層で辿れます</p>
+            <p class="text-xs text-[var(--muted-foreground)]">起点から誰が誰を繋いだかを階層カードで見やすく辿れます</p>
           </div>
           <label class="text-xs text-[var(--muted-foreground)] flex items-center gap-1.5">
             ツリーの頂点
@@ -767,11 +800,24 @@
             </div>
           </div>
 
-          <!-- Traits / Appearance Tags (#1) -->
+          <!-- Tier 2: Role / Genre Tags -->
           <div class="rounded-xl border border-[var(--border)] bg-[var(--background)]/50 p-3.5 space-y-2">
-            <div class="text-xs font-bold">特徴・見た目タグ（名前を忘れても思い出すヒント #1）</div>
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-xs font-bold">2. 役割・ジャンル（「何のプロ・どの界隈？」複数選択OK）</div>
+              <button type="button" data-open-tag-mgr="roles" class="text-xs text-[var(--link)] hover:underline shrink-0">タグ編集</button>
+            </div>
+            <div id="role-presets" class="flex flex-wrap gap-1.5"></div>
+            <div id="f-roles-chips" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <!-- Tier 3: Memory Hints (#1) -->
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)]/50 p-3.5 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-xs font-bold">3. 記憶のヒント（見た目・特徴・出会いの場）</div>
+              <button type="button" data-open-tag-mgr="hints" class="text-xs text-[var(--link)] hover:underline shrink-0">タグ編集</button>
+            </div>
             <div class="flex gap-2">
-              <input id="f-trait-input" type="text" placeholder="例: メガネ / 関西弁 / 声が低い / ゴルフ好き" class="flex-1 h-9 px-3 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs focus:outline-none" />
+              <input id="f-trait-input" type="text" placeholder="新しいヒントを追加（例: メガネ / 関西弁 / 渋谷交流会）" class="flex-1 h-9 px-3 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs focus:outline-none" />
               <button id="btn-add-trait" type="button" class="shrink-0 h-9 px-3 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-medium">＋ 追加</button>
             </div>
             <div id="trait-presets" class="flex flex-wrap gap-1"></div>
@@ -863,16 +909,16 @@
   <!-- Mobile Bottom Navigation -->
   <nav class="sm:hidden fixed bottom-0 left-0 right-0 z-30 bg-[var(--card)]/95 backdrop-blur border-t border-[var(--border)] grid grid-cols-4 h-16 px-1" aria-label="モバイルナビゲーション">
     <button data-nav="list" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-xs font-medium">
-      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h6"/></svg>一覧
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h6"/></svg>一覧
     </button>
     <button data-nav="graph" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-xs font-medium">
-      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="6" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M7.3 11l9.4-4M7.3 13l9.4 4"/></svg>マップ
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="6" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M7.3 11l9.4-4M7.3 13l9.4 4"/></svg>マップ
     </button>
     <button data-nav="scan" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-xs font-medium">
-      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7V5a2 2 0 0 1 2-2h2M16 3h2a2 2 0 0 1 2 2v2M20 17v2a2 2 0 0 1-2 2h-2M8 21H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/></svg>登録
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>追加
     </button>
     <button data-nav="insights" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-xs font-medium">
-      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 3 5-6"/></svg>分析
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 3 5-6"/></svg>分析
     </button>
   </nav>
 
@@ -999,6 +1045,36 @@
     </div>
     <div id="lb-stage" class="flex-1 overflow-auto flex items-center justify-center p-4">
       <img id="lb-img" class="max-w-full max-h-full transition-transform duration-150 select-none" alt="拡大名刺" />
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: 3-TIER TAG MANAGER ==================== -->
+  <div id="modal-tags" class="hidden fixed inset-0 z-50 sheet-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="animate-in bg-[var(--card)] border border-[var(--border)] rounded-t-2xl sm:rounded-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden shadow-xl">
+      <div class="px-4 py-3 border-b border-[var(--card-border)] flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="text-sm font-bold">3階層タグ管理</h3>
+          <p class="text-xs text-[var(--muted-foreground)]">作成・名前変更・削除ができます（名刺・マップへ自動反映）</p>
+        </div>
+        <button id="tags-btn-close" class="p-1 text-[var(--muted-foreground)] hover:text-[var(--foreground)]">✕</button>
+      </div>
+      <div class="px-4 pt-3 pb-2 border-b border-[var(--card-border)] flex gap-1.5 text-xs shrink-0">
+        <button type="button" data-tag-tab="relations" class="tag-mgr-tab flex-1 py-1.5 rounded-lg border font-medium transition">1. 関係タグ</button>
+        <button type="button" data-tag-tab="roles" class="tag-mgr-tab flex-1 py-1.5 rounded-lg border font-medium transition">2. 役割・ジャンル</button>
+        <button type="button" data-tag-tab="hints" class="tag-mgr-tab flex-1 py-1.5 rounded-lg border font-medium transition">3. 記憶のヒント</button>
+      </div>
+      <div class="p-4 space-y-3 overflow-y-auto flex-1 text-xs">
+        <div id="tag-mgr-desc" class="text-[var(--muted-foreground)]"></div>
+        <form id="tag-add-form" class="flex flex-wrap gap-2">
+          <input id="tag-new-label" type="text" required placeholder="新しいタグ名を入力..." class="flex-1 min-w-[160px] h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs focus:outline-none" />
+          <label id="tag-event-flag-wrap" class="hidden flex items-center gap-1.5 px-2.5 h-9 rounded-lg border border-[var(--border)] bg-[var(--background)] cursor-pointer select-none">
+            <input id="tag-new-is-event" type="checkbox" class="accent-[var(--primary)] w-3.5 h-3.5" />
+            <span>出会いの場</span>
+          </label>
+          <button type="submit" class="h-9 px-3.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium hover:opacity-90">追加</button>
+        </form>
+        <div id="tag-mgr-list" class="space-y-1.5"></div>
+      </div>
     </div>
   </div>
 
@@ -1153,14 +1229,32 @@
       const DB_STORE = 'appState';
       const ME_ID = '__me__';
 
-      const REL_TYPES = [
+      const ICON = (name, cls = 'w-4 h-4') => {
+        const p = {
+          phone: '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>',
+          mail: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+          mapPin: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+          userPlus: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/>',
+          calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',
+          share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>',
+          star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+          starFilled: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" fill="currentColor"/>',
+          camera: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>',
+          edit: '<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>',
+          trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
+          external: '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>'
+        }[name] || '';
+        return `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+      };
+
+      const DEFAULT_REL_TYPES = [
         { key: 'intro', label: '紹介', forwardText: 'からの紹介', reverseText: 'を紹介', colorVar: '--chart-1' },
         { key: 'partner', label: '取引先', forwardText: 'の取引先', reverseText: 'の取引先', colorVar: '--chart-2' },
         { key: 'bank', label: '銀行担当', forwardText: 'の担当銀行マン', reverseText: 'が担当する企業', colorVar: '--chart-3' },
+        { key: 'insurance', label: '保険担当', forwardText: 'の保険担当', reverseText: 'の保険契約者', colorVar: '--chart-3' },
         { key: 'client', label: '顧客', forwardText: 'の顧客', reverseText: 'の提供元', colorVar: '--chart-5' },
         { key: 'vendor', label: '外注・仕入先', forwardText: 'の外注・仕入先', reverseText: 'の発注元', colorVar: '--chart-2' },
-        { key: 'tax', label: '税理士・会計士', forwardText: 'の顧問税理士/会計士', reverseText: 'の顧問先', colorVar: '--chart-3' },
-        { key: 'lawyer', label: '弁護士・士業', forwardText: 'の顧問弁護士/士業', reverseText: 'の依頼者', colorVar: '--chart-3' },
+        { key: 'pro', label: '士業', forwardText: 'の顧問士業', reverseText: 'の顧問先', colorVar: '--chart-3' },
         { key: 'investor', label: '投資家・出資者', forwardText: 'の投資家/出資者', reverseText: 'の出資先', colorVar: '--chart-1' },
         { key: 'colleague', label: '同僚・社内', forwardText: 'の同僚・関係者', reverseText: 'の同僚・関係者', colorVar: '--chart-4' },
         { key: 'boss', label: '上司・恩師', forwardText: 'の上司・恩師', reverseText: 'の部下・教え子', colorVar: '--chart-4' },
@@ -1171,7 +1265,49 @@
         { key: 'other', label: 'その他', forwardText: 'の関係者', reverseText: 'の関係者', colorVar: '--chart-6' }
       ];
 
-      const TRAIT_PRESETS = ['メガネ', '関西弁', '背が高い', '笑顔が印象的', 'お酒好き', 'ゴルフ好き', '話し上手', '返信が早い', '人脈が広い', 'スーツ姿'];
+      const DEFAULT_ROLE_TAGS = [
+        { id: 'role_fin', label: '金融・銀行' },
+        { id: 'role_ins', label: '保険' },
+        { id: 'role_real', label: '建設・不動産' },
+        { id: 'role_it', label: 'IT・Web' },
+        { id: 'role_pro', label: '士業・コンサル' },
+        { id: 'role_design', label: '印刷・デザイン' },
+        { id: 'role_mfg', label: '製造・メーカー' },
+        { id: 'role_food', label: '飲食・サービス' },
+        { id: 'role_med', label: '医療・福祉' },
+        { id: 'role_exec', label: '経営者・決裁者' },
+        { id: 'role_priv', label: 'プライベート' }
+      ];
+
+      const DEFAULT_HINT_TAGS = [
+        { id: 'h_glasses', label: 'メガネ', isEvent: false },
+        { id: 'h_kansai', label: '関西弁', isEvent: false },
+        { id: 'h_tall', label: '背が高い', isEvent: false },
+        { id: 'h_smile', label: '笑顔が印象的', isEvent: false },
+        { id: 'h_drink', label: 'お酒好き', isEvent: false },
+        { id: 'h_golf', label: 'ゴルフ好き', isEvent: false },
+        { id: 'h_talk', label: '話し上手', isEvent: false },
+        { id: 'h_fast', label: '返信が早い', isEvent: false },
+        { id: 'h_hub', label: '人脈が広い', isEvent: false },
+        { id: 'h_suit', label: 'スーツ姿', isEvent: false },
+        { id: 'h_ev1', label: '恵比寿経営者ランチ会', isEvent: true },
+        { id: 'h_ev2', label: '渋谷ビジネス交流会', isEvent: true },
+        { id: 'h_ev3', label: 'デザイン展示会2026', isEvent: true }
+      ];
+
+      // Live getters for 3-tier managed tags
+      function getRelTypes() {
+        const list = state.settings?.tags?.relations;
+        return (Array.isArray(list) && list.length) ? list : DEFAULT_REL_TYPES;
+      }
+      function getRoleTags() {
+        const list = state.settings?.tags?.roles;
+        return (Array.isArray(list) && list.length) ? list : DEFAULT_ROLE_TAGS;
+      }
+      function getHintTags() {
+        const list = state.settings?.tags?.hints;
+        return (Array.isArray(list) && list.length) ? list : DEFAULT_HINT_TAGS;
+      }
 
       const CLOUD_DESTS = {
         gdrive: {
@@ -1205,7 +1341,7 @@
         cards: [
           {
             id: 'c_sato', name: '佐藤 健一', kana: 'さとう けんいち', aliases: ['Kenichi Sato', '佐藤社長'],
-            company: '株式会社みらい設計', industry: '建設・不動産', title: '代表取締役',
+            company: '株式会社みらい設計', industry: '建設・不動産', roleTags: ['建設・不動産', '経営者・決裁者'], title: '代表取締役',
             phone: '03-5555-0101', email: 'k.sato@mirai-sekkei.jp', address: '東京都渋谷区恵比寿1-10-8',
             url: 'https://example.jp/mirai', sns: { x: '', instagram: '', facebook: '', linkedin: '' },
             event: '恵比寿経営者ランチ会', traits: ['メガネ', '人脈が広い', '話し上手'], favorite: true,
@@ -1222,7 +1358,7 @@
           },
           {
             id: 'c_takahashi', name: '高橋 美咲', kana: 'たかはし みさき', aliases: ['Misaki Takahashi', 'みさきさん'],
-            company: '合同会社クラフトワークス', industry: '建設・不動産', title: '代表社員',
+            company: '合同会社クラフトワークス', industry: '建設・不動産', roleTags: ['建設・不動産', '経営者・決裁者'], title: '代表社員',
             phone: '03-5555-0244', email: 'm.takahashi@craftworks.co.jp', address: '東京都目黒区中目黒2-4-15',
             url: '', sns: { x: '', instagram: '', facebook: '', linkedin: '' },
             event: '恵比寿経営者ランチ会', traits: ['笑顔が印象的', '返信が早い'], favorite: true,
@@ -1236,7 +1372,7 @@
           },
           {
             id: 'c_suzuki', name: '鈴木 誠', kana: 'すずき まこと', aliases: ['鈴木さん（東都銀行）'],
-            company: '東都銀行 渋谷支店', industry: '金融・銀行', title: '法人営業部 調査役',
+            company: '東都銀行 渋谷支店', industry: '金融・銀行', roleTags: ['金融・銀行'], title: '法人営業部 調査役',
             phone: '03-5555-0880', email: 'm_suzuki@tohto-bank.example.jp', address: '東京都渋谷区道玄坂1-2-1',
             url: '', sns: { x: '', instagram: '', facebook: '', linkedin: '' },
             event: '渋谷ビジネス交流会', traits: ['スーツ姿', '背が高い'], favorite: false,
@@ -1249,7 +1385,7 @@
           },
           {
             id: 'c_tanaka', name: '田中 陽介', kana: 'たなか ようすけ', aliases: ['たなちゃん'],
-            company: '田中印刷株式会社', industry: '印刷・デザイン', title: '営業部長',
+            company: '田中印刷株式会社', industry: '印刷・デザイン', roleTags: ['印刷・デザイン'], title: '営業部長',
             phone: '03-5555-0392', email: 'y.tanaka@tanaka-print.jp', address: '東京都中央区築地3-7-2',
             url: '', sns: { x: '', instagram: '', facebook: '', linkedin: '' },
             event: '渋谷ビジネス交流会', traits: ['関西弁', 'お酒好き'], favorite: false,
@@ -1263,7 +1399,7 @@
           },
           {
             id: 'c_yamamoto', name: '山本 彩花', kana: 'やまもと あやか', aliases: ['Ayaka Y.', '旧姓: 佐々木'],
-            company: '山本デザイン事務所', industry: '印刷・デザイン', title: 'アートディレクター',
+            company: '山本デザイン事務所', industry: '印刷・デザイン', roleTags: ['印刷・デザイン'], title: 'アートディレクター',
             phone: '090-1234-5678', email: 'ayaka@yamamoto-design.jp', address: '東京都港区南青山5-12-3',
             url: '', sns: { x: '', instagram: '', facebook: '', linkedin: '' },
             event: 'デザイン展示会2026', traits: ['メガネ', '笑顔が印象的'], favorite: false,
@@ -1290,7 +1426,11 @@
           passcodeHash: '',
           theme: 'apple',
           font: 'system',
-          showSplash: true
+          tags: {
+            relations: JSON.parse(JSON.stringify(DEFAULT_REL_TYPES)),
+            roles: JSON.parse(JSON.stringify(DEFAULT_ROLE_TAGS)),
+            hints: JSON.parse(JSON.stringify(DEFAULT_HINT_TAGS))
+          }
         }
       };
 
@@ -1321,19 +1461,24 @@
         settings: JSON.parse(JSON.stringify(DEMO_DATA.settings)),
         view: 'list',
         insightsTab: 'hub',
+        tagMgrTab: 'relations',
         search: '',
         filterType: 'all',
+        filterRole: '',
         filterTrait: '',
         favOnly: false,
         sortBy: 'fav_date',
-        graphMode: 'network', // 'network' | 'tree'
+        graphMode: 'network',
         graphFocusId: '',
         graphDepth: 2,
         graphShowMe: true,
         graphShowEvents: true,
         graphShowRecency: true,
         graphTypeFilter: 'all',
-        pathNodes: null, // Set of highlighted node IDs
+        graphRoleFilter: '',
+        graphHintFilter: '',
+        graphZoom: 1,
+        pathNodes: null,
         pathEdgeKeys: null,
         nodePositions: {},
         selectedCardId: null,
@@ -1341,6 +1486,7 @@
         editingRelId: null,
         pendingPhotos: { front: '', back: '', avatar: '' },
         pendingAliases: [],
+        pendingRoles: [],
         pendingTraits: [],
         scansnapQueue: [],
         reminderDismissed: false
@@ -1366,7 +1512,11 @@
         return s;
       }
 
-      function getRelMeta(type) { return REL_TYPES.find((t) => t.key === type) || REL_TYPES[REL_TYPES.length - 1]; }
+      function getRelMeta(type) {
+        const mapped = (type === 'tax' || type === 'lawyer') ? 'pro' : type;
+        const list = getRelTypes();
+        return list.find((t) => t.key === mapped) || list[list.length - 1];
+      }
       function getCssVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || '#3b82f6'; }
       function getCardById(id) { return state.cards.find((c) => c.id === id); }
       function getRelDisplayLabel(rel) {
@@ -1446,6 +1596,7 @@
           aliases: Array.isArray(c.aliases) ? c.aliases : [],
           company: c.company || '',
           industry: c.industry || '',
+          roleTags: Array.isArray(c.roleTags) ? c.roleTags : (c.industry ? [c.industry] : []),
           title: c.title || '',
           phone: c.phone || '',
           email: c.email || '',
@@ -1457,7 +1608,7 @@
           favorite: !!c.favorite,
           conversation: c.conversation || { hobby: '', hometown: '', food: '', gift: '' },
           memo: c.memo || '',
-          myRel: c.myRel || '',
+          myRel: (c.myRel === 'tax' || c.myRel === 'lawyer') ? 'pro' : (c.myRel || ''),
           myRelNote: c.myRelNote || '',
           photo: c.photo || '',
           photoBack: c.photoBack || '',
@@ -1488,8 +1639,16 @@
         }
         if (parsed && Array.isArray(parsed.cards) && Array.isArray(parsed.relations)) {
           state.cards = parsed.cards.map(migrateCard);
-          state.relations = parsed.relations.map((r) => ({ isPlanned: false, ...r }));
+          state.relations = parsed.relations.map((r) => ({
+            isPlanned: false,
+            ...r,
+            type: (r.type === 'tax' || r.type === 'lawyer') ? 'pro' : r.type
+          }));
           state.settings = Object.assign(JSON.parse(JSON.stringify(DEMO_DATA.settings)), parsed.settings || {});
+          if (!state.settings.tags) state.settings.tags = JSON.parse(JSON.stringify(DEMO_DATA.settings.tags));
+          if (!Array.isArray(state.settings.tags.relations) || !state.settings.tags.relations.length) state.settings.tags.relations = JSON.parse(JSON.stringify(DEFAULT_REL_TYPES));
+          if (!Array.isArray(state.settings.tags.roles) || !state.settings.tags.roles.length) state.settings.tags.roles = JSON.parse(JSON.stringify(DEFAULT_ROLE_TAGS));
+          if (!Array.isArray(state.settings.tags.hints) || !state.settings.tags.hints.length) state.settings.tags.hints = JSON.parse(JSON.stringify(DEFAULT_HINT_TAGS));
         } else {
           state.cards = JSON.parse(JSON.stringify(DEMO_DATA.cards));
           state.relations = JSON.parse(JSON.stringify(DEMO_DATA.relations));
@@ -1858,12 +2017,12 @@
         favBtn.classList.toggle('bg-[var(--primary)]', state.favOnly);
         favBtn.classList.toggle('text-[var(--primary-foreground)]', state.favOnly);
 
-        // Relation filter chips
+        // Tier 1: Relation filter chips
         const chipsEl = document.getElementById('filter-chips');
-        const chipItems = [{ key: 'all', label: 'すべて' }, ...REL_TYPES];
+        const chipItems = [{ key: 'all', label: 'すべて' }, ...getRelTypes()];
         chipsEl.innerHTML = chipItems.map((item) => {
           const active = state.filterType === item.key;
-          return `<button data-filter="${item.key}" class="shrink-0 px-3 py-1 rounded-full text-xs font-medium border transition ${
+          return `<button data-filter="${esc(item.key)}" class="shrink-0 px-2.5 py-1 rounded-full text-xs font-medium border transition ${
             active ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent' : 'bg-[var(--card)] text-[var(--muted-foreground)] border-[var(--border)] hover:text-[var(--foreground)]'
           }">${esc(item.label)}</button>`;
         }).join('');
@@ -1871,20 +2030,33 @@
           btn.onclick = () => { state.filterType = btn.dataset.filter; renderList(); };
         });
 
-        // Trait & Event quick chips (#1, #2)
-        const traitCounts = new Map();
-        state.cards.forEach((c) => {
-          (c.traits || []).forEach((t) => traitCounts.set(`#${t}`, (traitCounts.get(`#${t}`) || 0) + 1));
-          if (c.event) traitCounts.set(`@${c.event}`, (traitCounts.get(`@${c.event}`) || 0) + 1);
+        // Tier 2: Role / Genre filter chips
+        const roleBar = document.getElementById('role-filter-bar');
+        const roleItems = [{ label: 'すべて', val: '' }, ...getRoleTags().map((r) => ({ label: r.label, val: r.label }))];
+        roleBar.innerHTML = roleItems.map((item) => {
+          const active = state.filterRole === item.val;
+          return `<button data-role="${esc(item.val)}" class="shrink-0 px-2.5 py-0.5 rounded-full text-xs border transition ${
+            active ? 'bg-[var(--primary)]/15 border-[var(--primary)] text-[var(--primary)] font-medium' : 'bg-[var(--background)] border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
+          }">${esc(item.label)}</button>`;
+        }).join('');
+        roleBar.querySelectorAll('button').forEach((btn) => {
+          btn.onclick = () => { state.filterRole = btn.dataset.role; renderList(); };
         });
-        const topTags = Array.from(traitCounts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 12);
+
+        // Tier 3: Memory Hints (見た目・特徴・出会いの場)
+        const hintCounts = new Map();
+        state.cards.forEach((c) => {
+          (c.traits || []).forEach((t) => hintCounts.set(`#${t}`, (hintCounts.get(`#${t}`) || 0) + 1));
+          if (c.event) hintCounts.set(`@${c.event}`, (hintCounts.get(`@${c.event}`) || 0) + 1);
+        });
+        const topTags = Array.from(hintCounts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 14);
         const traitBar = document.getElementById('trait-filter-bar');
         if (topTags.length) {
-          traitBar.innerHTML = `<span class="text-[var(--muted-foreground)] shrink-0">連想タグ:</span>` + topTags.map(([tag, cnt]) => {
+          traitBar.innerHTML = topTags.map(([tag, cnt]) => {
             const active = state.filterTrait === tag;
-            return `<button data-tag="${esc(tag)}" class="shrink-0 px-2.5 py-0.5 rounded-md border transition ${
+            return `<button data-tag="${esc(tag)}" class="shrink-0 px-2.5 py-0.5 rounded-full border transition ${
               active ? 'bg-[var(--primary)]/15 border-[var(--primary)] text-[var(--primary)] font-medium' : 'bg-[var(--background)] border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
-            }">${esc(tag)} <span class="opacity-70">${cnt}</span></button>`;
+            }">${esc(tag)} <span class="opacity-65">${cnt}</span></button>`;
           }).join('');
           traitBar.querySelectorAll('button').forEach((btn) => {
             btn.onclick = () => {
@@ -1893,7 +2065,7 @@
             };
           });
         } else {
-          traitBar.innerHTML = '';
+          traitBar.innerHTML = `<span class="text-[var(--muted-foreground)]">登録されたヒントはまだありません</span>`;
         }
 
         const qNorm = normalizeFuzzy(state.search);
@@ -1901,6 +2073,7 @@
           if (state.favOnly && !c.favorite) return false;
           const rels = state.relations.filter((r) => r.fromId === c.id || r.toId === c.id);
           if (state.filterType !== 'all' && c.myRel !== state.filterType && !rels.some((r) => r.type === state.filterType)) return false;
+          if (state.filterRole && !(c.roleTags || []).includes(state.filterRole) && c.industry !== state.filterRole) return false;
           if (state.filterTrait) {
             if (state.filterTrait.startsWith('#') && !(c.traits || []).includes(state.filterTrait.slice(1))) return false;
             if (state.filterTrait.startsWith('@') && c.event !== state.filterTrait.slice(1)) return false;
@@ -1911,7 +2084,7 @@
           const contactTexts = (c.contacts || []).map((ct) => `${ct.type} ${ct.note}`).join(' ');
           const conv = c.conversation || {};
           const hay = normalizeFuzzy([
-            c.name, c.kana, ...(c.aliases || []), ...(c.traits || []), c.event, c.company, c.industry,
+            c.name, c.kana, ...(c.aliases || []), ...(c.roleTags || []), ...(c.traits || []), c.event, c.company, c.industry,
             c.title, c.phone, c.email, c.address, c.memo, c.createdAt,
             c.myRel ? `私 ${getRelMeta(c.myRel).label} ${c.myRelNote}` : '',
             conv.hobby, conv.hometown, conv.food, conv.gift,
@@ -1955,21 +2128,31 @@
             if (!d) return;
             allBadges.push(`<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs bg-[var(--background)] border border-[var(--border)] truncate max-w-full"><span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:var(${d.meta.colorVar})"></span><span class="truncate">${esc(d.phrase)}</span></span>`);
           });
-          const avatarHtml = c.avatarPhoto
-            ? `<img src="${c.avatarPhoto}" class="w-10 h-10 rounded-full object-cover shrink-0 border-2" style="border-color:${rec.color}" alt="${esc(c.name)}" />`
-            : `<div class="w-10 h-10 rounded-full flex items-center justify-center text-xs font-bold shrink-0 text-white ring-2 ring-offset-1 ring-offset-[var(--card)]" style="background:${color};--tw-ring-color:${rec.color}">${esc(initials(c.name))}</div>`;
 
-          const traitsHtml = (c.traits || []).slice(0, 3).map((t) =>
+          // Default card icon: Business card photo -> Face avatar -> Crisp mini business card monogram
+          const thumbHtml = c.photo
+            ? `<div class="w-14 h-10 rounded-lg overflow-hidden shrink-0 border-2 bg-[var(--background)] shadow-sm" style="border-color:${rec.color}"><img src="${c.photo}" class="w-full h-full object-cover" alt="${esc(c.name)}の名刺" /></div>`
+            : (c.avatarPhoto
+              ? `<img src="${c.avatarPhoto}" class="w-11 h-11 rounded-full object-cover shrink-0 border-2" style="border-color:${rec.color}" alt="${esc(c.name)}" />`
+              : `<div class="w-14 h-10 rounded-lg shrink-0 border border-[var(--border)] bg-[var(--background)] flex flex-col justify-between p-1.5 relative overflow-hidden" style="border-left:3px solid ${color}">
+                  <div class="text-[10px] font-bold leading-none truncate text-[var(--foreground)]">${esc(initials(c.name))}</div>
+                  <div class="space-y-0.5"><div class="h-0.5 w-7 rounded bg-[var(--muted-foreground)]/35"></div><div class="h-0.5 w-5 rounded bg-[var(--muted-foreground)]/25"></div></div>
+                </div>`);
+
+          const roleChips = (c.roleTags || []).slice(0, 2).map((r) =>
+            `<span class="px-1.5 py-0.5 rounded text-xs bg-[var(--primary)]/10 text-[var(--primary)] font-medium">${esc(r)}</span>`
+          ).join('');
+          const hintChips = (c.traits || []).slice(0, 2).map((t) =>
             `<span class="px-1.5 py-0.5 rounded text-xs bg-[var(--background)] text-[var(--muted-foreground)]">#${esc(t)}</span>`
           ).join('');
 
           return `<article data-card-id="${c.id}" class="card-surface p-3.5 cursor-pointer hover:border-[var(--primary)]/60 transition flex flex-col gap-2.5">
             <div class="flex items-start gap-3 min-w-0">
-              ${avatarHtml}
+              ${thumbHtml}
               <div class="min-w-0 flex-1">
                 <div class="flex items-center justify-between gap-1.5">
-                  <div class="flex items-center gap-1 min-w-0">
-                    <button type="button" data-toggle-fav="${c.id}" class="text-sm leading-none shrink-0 ${c.favorite ? 'text-amber-500' : 'text-[var(--muted-foreground)]/40 hover:text-amber-500'}" title="お気に入り">${c.favorite ? '★' : '☆'}</button>
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <button type="button" data-toggle-fav="${c.id}" class="shrink-0 ${c.favorite ? 'text-amber-500' : 'text-[var(--muted-foreground)]/40 hover:text-amber-500'}" title="お気に入り">${ICON(c.favorite ? 'starFilled' : 'star', 'w-3.5 h-3.5')}</button>
                     <h3 class="text-sm font-bold truncate">${esc(c.name)}</h3>
                   </div>
                   <span class="text-xs tabular-nums shrink-0 px-1.5 py-0.5 rounded bg-[var(--background)]" style="color:${rec.color}" title="最終接点">${esc(rec.label)}</span>
@@ -1977,12 +2160,12 @@
                 ${c.aliases?.length ? `<p class="text-xs text-[var(--muted-foreground)] truncate">${esc(c.aliases.join(' / '))}</p>` : ''}
                 <p class="text-xs text-[var(--foreground)]/85 truncate">${esc(c.company || '所属未登録')}${c.title ? ` / ${esc(c.title)}` : ''}</p>
                 <div class="flex items-center justify-between gap-2 mt-0.5 text-xs text-[var(--muted-foreground)]">
-                  <span class="truncate">${c.event ? `@${esc(c.event)}` : (c.industry || '—')}</span>
+                  <span class="truncate">${c.event ? `@${esc(c.event)}` : '—'}</span>
                   <span class="tabular-nums shrink-0">${esc((c.createdAt || '').replace(/-/g, '/'))}</span>
                 </div>
               </div>
             </div>
-            ${traitsHtml ? `<div class="flex flex-wrap gap-1">${traitsHtml}</div>` : ''}
+            ${(roleChips || hintChips) ? `<div class="flex flex-wrap gap-1">${roleChips}${hintChips}</div>` : ''}
             <div class="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-[var(--card-border)] min-h-[26px]">
               ${allBadges.slice(0, 2).join('') || `<span class="text-xs text-[var(--muted-foreground)]">繋がり未登録</span>`}
               ${allBadges.length > 2 ? `<span class="text-xs text-[var(--muted-foreground)]">+${allBadges.length - 2}件</span>` : ''}
@@ -2048,36 +2231,38 @@
         const rec = recencyStatus(c);
 
         const favBtn = document.getElementById('detail-btn-fav');
-        favBtn.textContent = c.favorite ? '★' : '☆';
-        favBtn.className = `text-base leading-none ${c.favorite ? 'text-amber-500' : 'text-[var(--muted-foreground)]'}`;
+        favBtn.innerHTML = ICON(c.favorite ? 'starFilled' : 'star', 'w-4 h-4');
+        favBtn.className = `p-1 rounded-lg hover:bg-[var(--background)] ${c.favorite ? 'text-amber-500' : 'text-[var(--muted-foreground)]'}`;
 
-        // Quick action bar (#19, #20, #22, #23)
+        // Quick action bar (#19, #20, #22, #23) — Sleek uniform SVG icons
         const mapsUrl = c.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.address)}` : '';
         const calDate = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10).replace(/-/g, '');
         const gcalUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(`${c.name}さんへフォロー連絡`)}&dates=${calDate}/${calDate}&details=${encodeURIComponent(`${c.company || ''} ${c.title || ''}\nTEL: ${c.phone || ''}\nメモ: ${c.memo || ''}`)}`;
 
+        const tileCls = 'flex flex-col items-center justify-center gap-1 py-2.5 px-1 rounded-xl border border-[var(--border)] bg-[var(--background)]/70 hover:border-[var(--primary)] hover:text-[var(--primary)] transition text-xs font-medium';
+        const disCls = 'flex flex-col items-center justify-center gap-1 py-2.5 px-1 rounded-xl border border-[var(--border)] opacity-35 text-xs';
         const actionBtns = `
-          <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5 text-xs">
-            ${c.phone ? `<a href="tel:${esc(c.phone)}" class="py-2 px-1 rounded-xl border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] text-center font-medium">📞 電話</a>` : `<span class="py-2 px-1 rounded-xl border border-[var(--border)] opacity-40 text-center">📞 電話</span>`}
-            ${c.email ? `<a href="mailto:${esc(c.email)}" class="py-2 px-1 rounded-xl border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] text-center font-medium">✉️ メール</a>` : `<span class="py-2 px-1 rounded-xl border border-[var(--border)] opacity-40 text-center">✉️ メール</span>`}
-            ${mapsUrl ? `<a href="${mapsUrl}" target="_blank" rel="noopener" class="py-2 px-1 rounded-xl border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] text-center font-medium">📍 地図</a>` : `<span class="py-2 px-1 rounded-xl border border-[var(--border)] opacity-40 text-center">📍 地図</span>`}
-            <button type="button" id="act-vcf" class="py-2 px-1 rounded-xl border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] font-medium">👤 電話帳</button>
-            <a href="${gcalUrl}" target="_blank" rel="noopener" class="py-2 px-1 rounded-xl border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] text-center font-medium">📅 フォロー</a>
-            <button type="button" id="act-share-intro" class="py-2 px-1 rounded-xl border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] font-medium">🔗 紹介共有</button>
+          <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+            ${c.phone ? `<a href="tel:${esc(c.phone)}" class="${tileCls}">${ICON('phone', 'w-4 h-4')}<span>電話</span></a>` : `<span class="${disCls}">${ICON('phone', 'w-4 h-4')}<span>電話</span></span>`}
+            ${c.email ? `<a href="mailto:${esc(c.email)}" class="${tileCls}">${ICON('mail', 'w-4 h-4')}<span>メール</span></a>` : `<span class="${disCls}">${ICON('mail', 'w-4 h-4')}<span>メール</span></span>`}
+            ${mapsUrl ? `<a href="${mapsUrl}" target="_blank" rel="noopener" class="${tileCls}">${ICON('mapPin', 'w-4 h-4')}<span>地図</span></a>` : `<span class="${disCls}">${ICON('mapPin', 'w-4 h-4')}<span>地図</span></span>`}
+            <button type="button" id="act-vcf" class="${tileCls}">${ICON('userPlus', 'w-4 h-4')}<span>電話帳</span></button>
+            <a href="${gcalUrl}" target="_blank" rel="noopener" class="${tileCls}">${ICON('calendar', 'w-4 h-4')}<span>フォロー</span></a>
+            <button type="button" id="act-share-intro" class="${tileCls}">${ICON('share', 'w-4 h-4')}<span>紹介共有</span></button>
           </div>`;
 
-        // Photos preview (Front + Back clickable for Lightbox #7, #10)
+        // Business card photos (Front + Back clickable for Lightbox #7, #10)
         const photoHtml = (c.photo || c.photoBack) ? `
           <div class="grid grid-cols-${c.photo && c.photoBack ? '2' : '1'} gap-2">
-            ${c.photo ? `<div data-open-lb="front" class="cursor-zoom-in rounded-xl overflow-hidden border border-[var(--border)] bg-[var(--background)] relative">
-              <img src="${c.photo}" class="w-full max-h-40 object-contain" alt="名刺表面" />
-              <span class="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/60 text-white text-xs">表面・拡大</span>
+            ${c.photo ? `<div data-open-lb="front" class="cursor-zoom-in rounded-xl overflow-hidden border border-[var(--border)] bg-[var(--background)] relative group">
+              <img src="${c.photo}" class="w-full max-h-48 object-contain" alt="名刺表面" />
+              <span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-black/65 text-white text-xs backdrop-blur">表面・拡大</span>
             </div>` : ''}
-            ${c.photoBack ? `<div data-open-lb="back" class="cursor-zoom-in rounded-xl overflow-hidden border border-[var(--border)] bg-[var(--background)] relative">
-              <img src="${c.photoBack}" class="w-full max-h-40 object-contain" alt="名刺裏面" />
-              <span class="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/60 text-white text-xs">裏面・拡大</span>
+            ${c.photoBack ? `<div data-open-lb="back" class="cursor-zoom-in rounded-xl overflow-hidden border border-[var(--border)] bg-[var(--background)] relative group">
+              <img src="${c.photoBack}" class="w-full max-h-48 object-contain" alt="名刺裏面" />
+              <span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-black/65 text-white text-xs backdrop-blur">裏面・拡大</span>
             </div>` : ''}
-          </div>` : '';
+          </div>` : `<button type="button" id="act-add-photo-quick" class="w-full py-3 px-3 rounded-xl border border-dashed border-[var(--border)] hover:border-[var(--primary)] bg-[var(--background)]/40 text-xs text-[var(--muted-foreground)] hover:text-[var(--primary)] flex items-center justify-center gap-2 transition">${ICON('camera', 'w-4 h-4')}<span>名刺の画像がまだありません（タップして登録）</span></button>`;
 
         // SNS & URL (#18)
         const snsLinks = [
@@ -2113,7 +2298,7 @@
         // Career History (#14)
         const careerHtml = (c.careers || []).length ? `
           <div class="space-y-1.5">
-            <h3 class="text-xs font-bold">昇進・転職・異動の履歴 (#14)</h3>
+            <h3 class="text-xs font-bold">昇進・転職・異動の履歴</h3>
             <div class="space-y-1 text-xs">
               ${c.careers.map((cr) => `<div class="px-2.5 py-1.5 rounded-lg bg-[var(--background)]/50 border border-[var(--card-border)] flex justify-between gap-2">
                 <span>${esc(cr.company)} ${esc(cr.title)}</span>
@@ -2138,9 +2323,14 @@
           </div>`;
         }).join('') : `<div class="text-xs text-[var(--muted-foreground)] py-3 text-center rounded-xl border border-dashed border-[var(--border)]">まだ他の名刺と繋がっていません。</div>`;
 
-        const avatarEl = c.avatarPhoto
-          ? `<img src="${c.avatarPhoto}" class="w-12 h-12 rounded-full object-cover shrink-0 border-2" style="border-color:${rec.color}" alt="${esc(c.name)}" />`
-          : `<div class="w-12 h-12 rounded-full flex items-center justify-center text-sm font-bold text-white shrink-0" style="background:${color}">${esc(initials(c.name))}</div>`;
+        const avatarEl = c.photo
+          ? `<div data-open-lb="front" class="cursor-zoom-in w-16 h-11 rounded-lg overflow-hidden shrink-0 border-2 bg-[var(--background)] shadow-sm" style="border-color:${rec.color}"><img src="${c.photo}" class="w-full h-full object-cover" alt="${esc(c.name)}の名刺" /></div>`
+          : (c.avatarPhoto
+            ? `<img src="${c.avatarPhoto}" class="w-12 h-12 rounded-full object-cover shrink-0 border-2" style="border-color:${rec.color}" alt="${esc(c.name)}" />`
+            : `<div class="w-14 h-10 rounded-lg shrink-0 border border-[var(--border)] bg-[var(--background)] flex flex-col justify-between p-1.5" style="border-left:3px solid ${color}">
+                <div class="text-[10px] font-bold leading-none truncate">${esc(initials(c.name))}</div>
+                <div class="space-y-0.5"><div class="h-0.5 w-7 rounded bg-[var(--muted-foreground)]/35"></div><div class="h-0.5 w-5 rounded bg-[var(--muted-foreground)]/25"></div></div>
+              </div>`);
 
         document.getElementById('detail-body').innerHTML = `
           <div class="flex items-start gap-3">
@@ -2154,12 +2344,14 @@
               ${c.aliases?.length ? `<div class="flex flex-wrap gap-1 mt-1">${c.aliases.map((a) => `<span class="px-2 py-0.5 rounded-full text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]">${esc(a)}</span>`).join('')}</div>` : ''}
               <div class="text-sm mt-1">${esc(c.company || '所属未登録')}${c.title ? ` / ${esc(c.title)}` : ''}</div>
               <div class="flex flex-wrap gap-1 mt-1.5">
-                ${c.event ? `<span class="px-2 py-0.5 rounded-md text-xs bg-[var(--primary)]/10 text-[var(--primary)] font-medium">@${esc(c.event)}</span>` : ''}
-                ${c.industry ? `<span class="px-2 py-0.5 rounded-md text-xs bg-[var(--background)] border border-[var(--border)]">${esc(c.industry)}</span>` : ''}
-                ${(c.traits || []).map((t) => `<span class="px-2 py-0.5 rounded-md text-xs bg-[var(--background)] border border-[var(--border)]">#${esc(t)}</span>`).join('')}
+                ${(c.roleTags || []).map((r) => `<span class="px-2 py-0.5 rounded-md text-xs bg-[var(--primary)]/12 text-[var(--primary)] font-medium">${esc(r)}</span>`).join('')}
+                ${c.event ? `<span class="px-2 py-0.5 rounded-md text-xs bg-[var(--background)] border border-[var(--border)] font-medium">@${esc(c.event)}</span>` : ''}
+                ${(c.traits || []).map((t) => `<span class="px-2 py-0.5 rounded-md text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]">#${esc(t)}</span>`).join('')}
               </div>
             </div>
           </div>
+
+          ${photoHtml}
 
           ${actionBtns}
 
@@ -2167,8 +2359,6 @@
             <div class="flex items-center gap-1.5"><span class="px-1.5 py-0.5 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-medium">私との関係</span><span class="font-bold">${esc(getRelMeta(c.myRel).label)}</span></div>
             ${c.myRelNote ? `<div>“${esc(c.myRelNote)}”</div>` : ''}
           </div>` : ''}
-
-          ${photoHtml}
 
           <div class="grid grid-cols-1 gap-1.5 text-xs bg-[var(--background)]/50 rounded-xl p-3 border border-[var(--card-border)]">
             <div class="flex gap-2"><span class="text-[var(--muted-foreground)] w-14 shrink-0">電話</span><span class="select-all">${esc(c.phone || '—')}</span></div>
@@ -2182,7 +2372,7 @@
 
           <!-- Contact Timeline (#13) -->
           <div class="space-y-2">
-            <h3 class="text-xs font-bold">接点タイムライン（会った日・会話メモ #13）</h3>
+            <h3 class="text-xs font-bold">接点タイムライン（会った日・会話メモ）</h3>
             <form id="contact-add-form" class="flex flex-wrap gap-1.5 text-xs">
               <input id="ct-date" type="date" value="${todayStr()}" class="h-8 px-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" />
               <select id="ct-type" class="h-8 px-2 rounded-lg bg-[var(--background)] border border-[var(--border)]">
@@ -2204,6 +2394,8 @@
 
         // Bind detail inner events
         const body = document.getElementById('detail-body');
+        const quickPhotoBtn = document.getElementById('act-add-photo-quick');
+        if (quickPhotoBtn) quickPhotoBtn.onclick = () => document.getElementById('detail-btn-edit').click();
         body.querySelectorAll('[data-jump]').forEach((b) => b.onclick = () => openDetail(b.dataset.jump));
         body.querySelectorAll('[data-edit-rel]').forEach((b) => b.onclick = () => openRelationModal({ relId: b.dataset.editRel }));
         body.querySelectorAll('[data-open-lb]').forEach((el) => el.onclick = () => openLightbox(c, el.dataset.openLb));
@@ -2254,24 +2446,26 @@
       // 8. GRAPH VIEW (Events #2, Shortest Path #3, Intro Tree #4, Recency #6, Planned Link #17)
       // ============================================================
       function initNodePositions() {
-        const cx = 480, cy = 280;
+        const cx = 560, cy = 310;
         if (!state.nodePositions[ME_ID]) state.nodePositions[ME_ID] = { x: 130, y: cy };
         const count = state.cards.length || 1;
         state.cards.forEach((c, i) => {
           if (!state.nodePositions[c.id]) {
             const angle = (i / count) * Math.PI * 2 - Math.PI / 2;
+            const rx = count > 8 ? 340 : 285;
+            const ry = count > 8 ? 225 : 195;
             state.nodePositions[c.id] = {
-              x: Math.round(cx + 60 + Math.cos(angle) * 240),
-              y: Math.round(cy + Math.sin(angle) * 165)
+              x: Math.round(cx + Math.cos(angle) * rx),
+              y: Math.round(cy + Math.sin(angle) * ry)
             };
           }
         });
-        // Event nodes (#2)
+        // Event nodes (#2) placed neatly along top/bottom margins
         const events = [...new Set(state.cards.map((c) => c.event).filter(Boolean))];
         events.forEach((ev, idx) => {
           const evId = `ev:${ev}`;
           if (!state.nodePositions[evId]) {
-            state.nodePositions[evId] = { x: 180 + (idx % 4) * 200, y: 72 + Math.floor(idx / 4) * 410 };
+            state.nodePositions[evId] = { x: 210 + (idx % 4) * 230, y: 66 + Math.floor(idx / 4) * 475 };
           }
         });
       }
@@ -2301,7 +2495,7 @@
         });
         if (state.graphShowEvents) {
           state.cards.forEach((c) => {
-            if (c.event) edges.push({ id: `ev_${c.id}`, fromId: `ev:${c.event}`, toId: c.id, type: 'community', customLabel: '出会った場', note: c.event, isEventEdge: true, isPlanned: false });
+            if (c.event) edges.push({ id: `ev_${c.id}`, fromId: `ev:${c.event}`, toId: c.id, type: 'community', customLabel: '出会いの場', note: c.event, isEventEdge: true, isPlanned: false });
           });
         }
 
@@ -2310,11 +2504,12 @@
       }
 
       function renderGraphControls() {
+        const relTypes = getRelTypes();
         const events = [...new Set(state.cards.map((c) => c.event).filter(Boolean))];
         const personOpts =
-          `<option value="${ME_ID}">★ 私（あなた）</option>` +
+          `<option value="${ME_ID}">私（あなた）</option>` +
           state.cards.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('') +
-          events.map((ev) => `<option value="ev:${esc(ev)}">📍 場: ${esc(ev)}</option>`).join('');
+          events.map((ev) => `<option value="ev:${esc(ev)}">場: ${esc(ev)}</option>`).join('');
 
         const focusSel = document.getElementById('graph-focus-select');
         focusSel.innerHTML = `<option value="">全員を表示</option>` + personOpts;
@@ -2329,12 +2524,26 @@
 
         const treeRoot = document.getElementById('tree-root-select');
         const trVal = treeRoot.value || state.cards[0]?.id || ME_ID;
-        treeRoot.innerHTML = `<option value="${ME_ID}">★ 私（あなた）</option>` + state.cards.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+        treeRoot.innerHTML = `<option value="${ME_ID}">私（あなた）</option>` + state.cards.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
         treeRoot.value = trVal;
 
         const typeSel = document.getElementById('graph-type-select');
-        typeSel.innerHTML = `<option value="all">すべて</option>` + REL_TYPES.map((t) => `<option value="${t.key}">${esc(t.label)}</option>`).join('');
+        typeSel.innerHTML = `<option value="all">すべて</option>` + relTypes.map((t) => `<option value="${esc(t.key)}">${esc(t.label)}</option>`).join('');
         typeSel.value = state.graphTypeFilter;
+
+        const roleSel = document.getElementById('graph-role-select');
+        roleSel.innerHTML = `<option value="">すべて</option>` + getRoleTags().map((r) => `<option value="${esc(r.label)}">${esc(r.label)}</option>`).join('');
+        roleSel.value = state.graphRoleFilter;
+
+        const hintSel = document.getElementById('graph-hint-select');
+        const allHints = new Set();
+        getHintTags().forEach((h) => allHints.add(h.isEvent ? `@${h.label}` : `#${h.label}`));
+        state.cards.forEach((c) => {
+          (c.traits || []).forEach((t) => allHints.add(`#${t}`));
+          if (c.event) allHints.add(`@${c.event}`);
+        });
+        hintSel.innerHTML = `<option value="">すべて</option>` + Array.from(allHints).map((h) => `<option value="${esc(h)}">${esc(h)}</option>`).join('');
+        hintSel.value = state.graphHintFilter;
 
         document.getElementById('graph-depth-select').value = String(state.graphDepth);
         document.getElementById('graph-show-me').checked = state.graphShowMe;
@@ -2343,12 +2552,11 @@
 
         const usedTypes = new Set(state.relations.map((r) => r.type));
         state.cards.forEach((c) => { if (c.myRel) usedTypes.add(c.myRel); });
-        const legendItems = REL_TYPES.filter((t) => usedTypes.has(t.key));
-        document.getElementById('graph-legend').innerHTML = (legendItems.length ? legendItems : REL_TYPES.slice(0, 4)).slice(0, 6).map((t) =>
+        const legendItems = relTypes.filter((t) => usedTypes.has(t.key));
+        document.getElementById('graph-legend').innerHTML = (legendItems.length ? legendItems : relTypes.slice(0, 4)).slice(0, 6).map((t) =>
           `<span class="inline-flex items-center gap-1"><span class="w-2.5 h-0.5 rounded-full" style="background:var(${t.colorVar})"></span>${esc(t.label)}</span>`
         ).join('');
 
-        // Mode toggle button styles
         const isNet = state.graphMode === 'network';
         document.getElementById('mode-network').className = `px-3 py-1 rounded-md font-medium transition ${isNet ? 'bg-[var(--card)] text-[var(--primary)] shadow-sm' : 'text-[var(--muted-foreground)]'}`;
         document.getElementById('mode-tree').className = `px-3 py-1 rounded-md font-medium transition ${!isNet ? 'bg-[var(--card)] text-[var(--primary)] shadow-sm' : 'text-[var(--muted-foreground)]'}`;
@@ -2403,17 +2611,23 @@
       function renderGraph() {
         initNodePositions();
         const { nodes, edges } = buildGraphData();
+        const relTypes = getRelTypes();
         const svgDefs = document.getElementById('svg-defs');
+        const svgViewport = document.getElementById('svg-viewport');
         const svgEdges = document.getElementById('svg-edges');
         const svgLabels = document.getElementById('svg-edge-labels');
         const svgNodes = document.getElementById('svg-nodes');
 
-        // Defs: arrow markers + avatar clipPaths
-        const markers = REL_TYPES.map((t) => {
+        // Apply zoom transform centered at 520,310
+        const z = state.graphZoom || 1;
+        svgViewport.setAttribute('transform', `translate(${520 * (1 - z)}, ${310 * (1 - z)}) scale(${z})`);
+        document.getElementById('graph-zoom-label').textContent = `${Math.round(z * 100)}%`;
+
+        const markers = relTypes.map((t) => {
           const color = getCssVar(t.colorVar);
-          return `<marker id="arrow-${t.key}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="${color}" /></marker>`;
+          return `<marker id="arrow-${esc(t.key)}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="${color}" /></marker>`;
         }).join('');
-        const clips = `<clipPath id="node-avatar-clip"><circle cx="0" cy="0" r="25" /></clipPath>`;
+        const clips = `<clipPath id="node-avatar-clip"><circle cx="0" cy="0" r="27" /></clipPath>`;
         svgDefs.innerHTML = markers + clips;
 
         const focusId = state.graphFocusId;
@@ -2438,57 +2652,79 @@
           }
         }
 
+        // Tier 2 & Tier 3 highlight matching set
+        const hasAttrFilter = !!(state.graphRoleFilter || state.graphHintFilter);
+        const attrMatchSet = new Set();
+        if (hasAttrFilter) {
+          state.cards.forEach((c) => {
+            const roleOk = !state.graphRoleFilter || (c.roleTags || []).includes(state.graphRoleFilter) || c.industry === state.graphRoleFilter;
+            const hintOk = !state.graphHintFilter ||
+              (state.graphHintFilter.startsWith('#') && (c.traits || []).includes(state.graphHintFilter.slice(1))) ||
+              (state.graphHintFilter.startsWith('@') && c.event === state.graphHintFilter.slice(1));
+            if (roleOk && hintOk) attrMatchSet.add(c.id);
+          });
+        }
+
         const ns = 'http://www.w3.org/2000/svg';
-        const nodeRadius = 28;
+        const nodeRadius = 30;
         svgEdges.innerHTML = '';
         svgLabels.innerHTML = '';
 
-        edges.forEach((r) => {
+        edges.forEach((r, idx) => {
           const p1 = state.nodePositions[r.fromId];
           const p2 = state.nodePositions[r.toId];
           if (!p1 || !p2) return;
           const dx = p2.x - p1.x, dy = p2.y - p1.y;
           const dist = Math.hypot(dx, dy) || 1;
           const ux = dx / dist, uy = dy / dist;
-          const sx = p1.x + ux * (nodeRadius + 4), sy = p1.y + uy * (nodeRadius + 4);
-          const ex = p2.x - ux * (nodeRadius + 8), ey = p2.y - uy * (nodeRadius + 8);
+          const sx = p1.x + ux * (nodeRadius + 5), sy = p1.y + uy * (nodeRadius + 5);
+          const ex = p2.x - ux * (nodeRadius + 9), ey = p2.y - uy * (nodeRadius + 9);
+
+          // Gentle quadratic curve to reduce edge overlap
+          const curveSign = (idx % 2 === 0 ? 1 : -1);
+          const bend = r.isEventEdge ? 0 : Math.min(26, dist * 0.09) * curveSign;
+          const cx = (sx + ex) / 2 - uy * bend;
+          const cy = (sy + ey) / 2 + ux * bend;
 
           const meta = getRelMeta(r.type);
           const color = r.isEventEdge ? getCssVar('--muted-foreground') : getCssVar(meta.colorVar);
           const inPath = state.pathEdgeKeys ? state.pathEdgeKeys.has(r.id) : false;
           const d1 = focusId ? distMap.get(r.fromId) : 0;
           const d2 = focusId ? distMap.get(r.toId) : 0;
-          const active = state.pathEdgeKeys
+          let active = state.pathEdgeKeys
             ? inPath
             : (!focusId || (d1 !== undefined && d2 !== undefined && Math.max(d1, d2) <= maxDepth));
+          if (hasAttrFilter && !attrMatchSet.has(r.fromId) && !attrMatchSet.has(r.toId)) active = false;
 
-          const line = document.createElementNS(ns, 'line');
-          line.setAttribute('x1', sx); line.setAttribute('y1', sy);
-          line.setAttribute('x2', ex); line.setAttribute('y2', ey);
-          line.setAttribute('stroke', inPath ? getCssVar('--primary') : color);
-          line.setAttribute('stroke-width', inPath ? '3.8' : (!active ? '1.2' : (r.isEventEdge ? '1.6' : '2.4')));
-          line.setAttribute('stroke-opacity', !active ? '0.14' : (r.isEventEdge ? '0.55' : '0.9'));
-          if (r.isMeEdge || r.isPlanned || r.isEventEdge) line.setAttribute('stroke-dasharray', r.isPlanned ? '3,4' : '5,3');
-          if (!r.isEventEdge) line.setAttribute('marker-end', `url(#arrow-${meta.key})`);
-          line.classList.add('graph-edge');
-          line.addEventListener('click', () => {
+          const path = document.createElementNS(ns, 'path');
+          path.setAttribute('d', `M ${sx} ${sy} Q ${cx} ${cy} ${ex} ${ey}`);
+          path.setAttribute('fill', 'none');
+          path.setAttribute('stroke', inPath ? getCssVar('--primary') : color);
+          path.setAttribute('stroke-width', inPath ? '3.6' : (!active ? '1.2' : (r.isEventEdge ? '1.4' : '2.3')));
+          path.setAttribute('stroke-opacity', !active ? '0.14' : (r.isEventEdge ? '0.42' : '0.88'));
+          if (r.isMeEdge || r.isPlanned || r.isEventEdge) path.setAttribute('stroke-dasharray', r.isPlanned ? '3,4' : '5,4');
+          if (!r.isEventEdge) path.setAttribute('marker-end', `url(#arrow-${meta.key})`);
+          path.classList.add('graph-edge');
+          path.addEventListener('click', () => {
             if (r.isMeEdge) openDetail(r.toId);
             else if (!r.isEventEdge) openRelationModal({ relId: r.id });
           });
-          svgEdges.appendChild(line);
+          svgEdges.appendChild(path);
 
           if (!r.isEventEdge) {
-            const mx = (sx + ex) / 2, my = (sy + ey) / 2;
+            // Quadratic Bezier midpoint at t=0.5
+            const mx = 0.25 * sx + 0.5 * cx + 0.25 * ex;
+            const my = 0.25 * sy + 0.5 * cy + 0.25 * ey;
             const textStr = getRelDisplayLabel(r);
-            const pillW = Math.max(42, textStr.length * 12 + 14);
+            const pillW = Math.max(46, textStr.length * 12 + 16);
             const g = document.createElementNS(ns, 'g');
             g.style.opacity = !active ? '0.16' : '1';
             g.style.cursor = 'pointer';
             g.addEventListener('click', () => { if (r.isMeEdge) openDetail(r.toId); else openRelationModal({ relId: r.id }); });
 
             const rect = document.createElementNS(ns, 'rect');
-            rect.setAttribute('x', mx - pillW / 2); rect.setAttribute('y', my - 10);
-            rect.setAttribute('width', pillW); rect.setAttribute('height', 20); rect.setAttribute('rx', 10);
+            rect.setAttribute('x', mx - pillW / 2); rect.setAttribute('y', my - 11);
+            rect.setAttribute('width', pillW); rect.setAttribute('height', 22); rect.setAttribute('rx', 11);
             rect.setAttribute('fill', getCssVar('--card'));
             rect.setAttribute('stroke', inPath ? getCssVar('--primary') : color);
             rect.setAttribute('stroke-width', inPath ? '2' : '1.2');
@@ -2510,16 +2746,16 @@
           if (!p) return;
           const inPath = state.pathNodes ? state.pathNodes.has(n.id) : false;
           const hop = focusId ? distMap.get(n.id) : 0;
-          const dimmed = state.pathNodes ? !inPath : (focusId && hop === undefined);
-          const isFocus = focusId === n.id || inPath;
+          let dimmed = state.pathNodes ? !inPath : (focusId && hop === undefined);
+          if (hasAttrFilter && n.kind === 'card' && !attrMatchSet.has(n.id)) dimmed = true;
+          const isFocus = focusId === n.id || inPath || (hasAttrFilter && attrMatchSet.has(n.id));
 
           const g = document.createElementNS(ns, 'g');
           g.setAttribute('transform', `translate(${p.x}, ${p.y})`);
           g.classList.add('graph-node');
-          g.style.opacity = dimmed ? '0.2' : '1';
+          g.style.opacity = dimmed ? '0.18' : '1';
 
           if (n.kind === 'event') {
-            // Diamond shape for Event/Place node (#2)
             const poly = document.createElementNS(ns, 'polygon');
             poly.setAttribute('points', '0,-24 28,0 0,24 -28,0');
             poly.setAttribute('fill', getCssVar('--card'));
@@ -2539,15 +2775,16 @@
             ring.setAttribute('r', nodeRadius + (isFocus ? 5 : 2));
             ring.setAttribute('fill', getCssVar('--card'));
             ring.setAttribute('stroke', isFocus ? getCssVar('--primary') : recColor);
-            ring.setAttribute('stroke-width', isFocus ? '3.5' : '2.8');
+            ring.setAttribute('stroke-width', isFocus ? '3.5' : '2.6');
             if (n.kind === 'me') ring.setAttribute('stroke-dasharray', '4,2');
             g.appendChild(ring);
 
-            if (n.kind === 'card' && n.card.avatarPhoto) {
+            const imgSrc = n.kind === 'card' ? (n.card.photo || n.card.avatarPhoto) : '';
+            if (imgSrc) {
               const img = document.createElementNS(ns, 'image');
-              img.setAttribute('href', n.card.avatarPhoto);
-              img.setAttribute('x', -25); img.setAttribute('y', -25);
-              img.setAttribute('width', 50); img.setAttribute('height', 50);
+              img.setAttribute('href', imgSrc);
+              img.setAttribute('x', -27); img.setAttribute('y', -27);
+              img.setAttribute('width', 54); img.setAttribute('height', 54);
               img.setAttribute('preserveAspectRatio', 'xMidYMid slice');
               img.setAttribute('clip-path', 'url(#node-avatar-clip)');
               g.appendChild(img);
@@ -2564,38 +2801,50 @@
             }
           }
 
-          // Name plate
+          // Name plate + subtle company subtitle for cards
           const dispName = n.kind === 'event' ? `@${n.name}` : n.name;
-          const nameW = Math.max(66, dispName.length * 12 + 16);
+          const subStr = (n.kind === 'card' && n.card.company) ? n.card.company.slice(0, 10) : '';
+          const nameW = Math.max(76, Math.max(dispName.length, subStr.length * 0.85) * 12 + 18);
+          const plateH = subStr ? 34 : 22;
           const nameBg = document.createElementNS(ns, 'rect');
           nameBg.setAttribute('x', -nameW / 2); nameBg.setAttribute('y', nodeRadius + 6);
-          nameBg.setAttribute('width', nameW); nameBg.setAttribute('height', 21); nameBg.setAttribute('rx', 6);
+          nameBg.setAttribute('width', nameW); nameBg.setAttribute('height', plateH); nameBg.setAttribute('rx', 7);
           nameBg.setAttribute('fill', getCssVar('--card'));
           nameBg.setAttribute('stroke', isFocus ? getCssVar('--primary') : getCssVar('--border'));
-          nameBg.setAttribute('stroke-width', isFocus ? '1.3' : '0.8');
+          nameBg.setAttribute('stroke-width', isFocus ? '1.4' : '0.9');
 
           const nameText = document.createElementNS(ns, 'text');
           nameText.setAttribute('text-anchor', 'middle'); nameText.setAttribute('y', nodeRadius + 20);
-          nameText.setAttribute('font-size', '12'); nameText.setAttribute('font-weight', '600');
+          nameText.setAttribute('font-size', '12'); nameText.setAttribute('font-weight', '700');
           nameText.setAttribute('fill', getCssVar('--foreground'));
           nameText.textContent = dispName;
           g.appendChild(nameBg); g.appendChild(nameText);
 
-          // Drag & click
+          if (subStr) {
+            const subText = document.createElementNS(ns, 'text');
+            subText.setAttribute('text-anchor', 'middle'); subText.setAttribute('y', nodeRadius + 34);
+            subText.setAttribute('font-size', '10');
+            subText.setAttribute('fill', getCssVar('--muted-foreground'));
+            subText.textContent = subStr;
+            g.appendChild(subText);
+          }
+
+          // Drag & click (zoom-aware)
           let dragging = false, moved = false, startPt = null, origPos = null;
           const svg = document.getElementById('network-svg');
           const toSvgPt = (evt) => {
             const rect = svg.getBoundingClientRect();
             const cx0 = evt.touches ? evt.touches[0].clientX : evt.clientX;
             const cy0 = evt.touches ? evt.touches[0].clientY : evt.clientY;
-            return { x: ((cx0 - rect.left) / rect.width) * 960, y: ((cy0 - rect.top) / rect.height) * 560 };
+            return { x: ((cx0 - rect.left) / rect.width) * 1040, y: ((cy0 - rect.top) / rect.height) * 620 };
           };
           const onMove = (evt) => {
             if (!dragging) return;
             const pt = toSvgPt(evt);
-            const dx = pt.x - startPt.x, dy = pt.y - startPt.y;
+            const dx = (pt.x - startPt.x) / (state.graphZoom || 1);
+            const dy = (pt.y - startPt.y) / (state.graphZoom || 1);
             if (Math.hypot(dx, dy) > 4) moved = true;
-            state.nodePositions[n.id] = { x: Math.max(46, Math.min(914, origPos.x + dx)), y: Math.max(46, Math.min(504, origPos.y + dy)) };
+            state.nodePositions[n.id] = { x: Math.max(46, Math.min(994, origPos.x + dx)), y: Math.max(46, Math.min(560, origPos.y + dy)) };
             renderGraph();
           };
           const onUp = () => {
@@ -2664,7 +2913,7 @@
         }
       }
 
-      // Introduction Tree View (#4)
+      // Introduction Tree View (#4) — Clean visual hierarchy cards
       function renderIntroTree() {
         const rootId = document.getElementById('tree-root-select').value || state.cards[0]?.id || ME_ID;
         const { edges } = buildGraphData();
@@ -2681,22 +2930,37 @@
               }
             });
           }
-          return { id, children };
+          return { id, depth, children };
         }
         const tree = buildBranch(rootId, 0);
 
         function renderNodeHtml(node, viaEdge) {
           const c = node.id === ME_ID ? null : getCardById(node.id);
-          const badge = viaEdge ? `<span class="px-1.5 py-0.5 rounded text-xs border border-[var(--border)] bg-[var(--background)] mr-1.5" style="color:var(${getRelMeta(viaEdge.type).colorVar})">${esc(getRelDisplayLabel(viaEdge))}</span>` : '';
+          const color = c ? getCssVar(avatarColor(c.name)) : getCssVar('--primary');
+          const badge = viaEdge
+            ? `<span class="shrink-0 px-2 py-0.5 rounded-full text-xs font-medium bg-[var(--card)] border" style="border-color:var(${getRelMeta(viaEdge.type).colorVar});color:var(${getRelMeta(viaEdge.type).colorVar})">${esc(getRelDisplayLabel(viaEdge))}</span>`
+            : `<span class="shrink-0 px-2 py-0.5 rounded-full text-xs font-medium bg-[var(--primary)] text-[var(--primary-foreground)]">起点</span>`;
+
+          const miniIcon = c?.photo
+            ? `<img src="${c.photo}" class="w-10 h-7 rounded object-cover border border-[var(--border)] shrink-0" alt="" />`
+            : `<div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white shrink-0" style="background:${color}">${esc(c ? initials(c.name) : '私')}</div>`;
+
           const btnAttr = c ? `data-tree-open="${c.id}"` : '';
           return `
-            <div class="pl-4 border-l-2 border-[var(--border)] ml-3 my-2">
-              <div ${btnAttr} class="inline-flex items-center flex-wrap gap-1 px-3 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--background)] ${c ? 'cursor-pointer hover:border-[var(--primary)]' : ''} text-xs">
+            <div class="${node.depth > 0 ? 'ml-5 pl-4 border-l-2 border-[var(--border)] relative' : ''}">
+              <div class="flex items-center gap-2 py-1.5">
+                ${node.depth > 0 ? `<span class="w-3 h-0.5 bg-[var(--border)] -ml-4 shrink-0"></span>` : ''}
                 ${badge}
-                <span class="font-bold">${esc(nodeLabelById(node.id))}</span>
-                ${c?.company ? `<span class="text-[var(--muted-foreground)]">（${esc(c.company)}）</span>` : ''}
+                <div ${btnAttr} class="flex items-center gap-2.5 px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] ${c ? 'cursor-pointer hover:border-[var(--primary)] hover:shadow-sm' : ''} transition min-w-[200px]">
+                  ${miniIcon}
+                  <div class="min-w-0">
+                    <div class="text-xs font-bold truncate">${esc(nodeLabelById(node.id))}</div>
+                    ${c?.company ? `<div class="text-xs text-[var(--muted-foreground)] truncate">${esc(c.company)}${c.title ? ` / ${esc(c.title)}` : ''}</div>` : ''}
+                    ${viaEdge?.note ? `<div class="text-xs text-[var(--muted-foreground)] italic truncate">“${esc(viaEdge.note)}”</div>` : ''}
+                  </div>
+                </div>
               </div>
-              ${node.children.length ? `<div class="mt-1">${node.children.map((ch) => renderNodeHtml(ch.node, ch.edge)).join('')}</div>` : ''}
+              ${node.children.length ? `<div class="space-y-0.5">${node.children.map((ch) => renderNodeHtml(ch.node, ch.edge)).join('')}</div>` : ''}
             </div>`;
         }
 
@@ -3195,12 +3459,40 @@
         el.querySelectorAll('[data-rm]').forEach((b) => b.onclick = () => onRemove(Number(b.dataset.rm)));
       }
 
-      function renderTraitPresets() {
-        document.getElementById('trait-presets').innerHTML = TRAIT_PRESETS.map((t) =>
-          `<button type="button" data-preset="${esc(t)}" class="px-2 py-0.5 rounded-md border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] text-xs text-[var(--muted-foreground)]">＋${esc(t)}</button>`
-        ).join('');
-        document.querySelectorAll('[data-preset]').forEach((b) => {
+      function renderRolePresets() {
+        const el = document.getElementById('role-presets');
+        if (!el) return;
+        el.innerHTML = getRoleTags().map((r) => {
+          const active = state.pendingRoles.includes(r.label);
+          return `<button type="button" data-role-preset="${esc(r.label)}" class="px-2.5 py-1 rounded-full border text-xs transition ${
+            active ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent font-medium' : 'bg-[var(--card)] border-[var(--border)] text-[var(--muted-foreground)] hover:border-[var(--primary)]'
+          }">${esc(r.label)}</button>`;
+        }).join('');
+        el.querySelectorAll('[data-role-preset]').forEach((b) => {
           b.onclick = () => {
+            const val = b.dataset.rolePreset;
+            const idx = state.pendingRoles.indexOf(val);
+            if (idx >= 0) state.pendingRoles.splice(idx, 1);
+            else state.pendingRoles.push(val);
+            renderRolePresets();
+            renderChipList('f-roles-chips', state.pendingRoles, removeRole);
+          };
+        });
+      }
+
+      function renderTraitPresets() {
+        const el = document.getElementById('trait-presets');
+        if (!el) return;
+        el.innerHTML = getHintTags().map((h) =>
+          `<button type="button" data-preset="${esc(h.label)}" data-is-event="${h.isEvent ? '1' : '0'}" class="px-2 py-0.5 rounded-full border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] text-xs text-[var(--muted-foreground)]">＋${h.isEvent ? '@' : '#'}${esc(h.label)}</button>`
+        ).join('');
+        el.querySelectorAll('[data-preset]').forEach((b) => {
+          b.onclick = () => {
+            if (b.dataset.isEvent === '1') {
+              document.getElementById('f-event').value = b.dataset.preset;
+              showToast(`出会いの場「${b.dataset.preset}」をセットしました`);
+              return;
+            }
             if (!state.pendingTraits.includes(b.dataset.preset)) {
               state.pendingTraits.push(b.dataset.preset);
               renderChipList('f-traits-chips', state.pendingTraits, removeTrait);
@@ -3212,18 +3504,18 @@
       function refreshDatalists() {
         const cos = [...new Set(state.cards.map((c) => c.company).filter(Boolean))];
         document.getElementById('company-datalist').innerHTML = cos.map((c) => `<option value="${esc(c)}"></option>`).join('');
-        const evs = [...new Set(state.cards.map((c) => c.event).filter(Boolean))];
+        const evs = [...new Set([...state.cards.map((c) => c.event), ...getHintTags().filter((h) => h.isEvent).map((h) => h.label)].filter(Boolean))];
         document.getElementById('event-datalist').innerHTML = evs.map((e) => `<option value="${esc(e)}"></option>`).join('');
       }
 
       function renderMyRelOptions(selectedKey = '') {
         document.getElementById('f-my-rel').innerHTML = `<option value="">未設定（直接の繋がりなし）</option>` +
-          REL_TYPES.map((t) => `<option value="${t.key}" ${t.key === selectedKey ? 'selected' : ''}>${esc(t.label)}</option>`).join('');
+          getRelTypes().map((t) => `<option value="${esc(t.key)}" ${t.key === selectedKey ? 'selected' : ''}>${esc(t.label)}</option>`).join('');
       }
 
       function renderScanLinkOptions() {
         document.getElementById('f-link-from').innerHTML = state.cards.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
-        document.getElementById('f-link-type').innerHTML = REL_TYPES.map((t) => `<option value="${t.key}">${esc(t.label)}</option>`).join('');
+        document.getElementById('f-link-type').innerHTML = getRelTypes().map((t) => `<option value="${esc(t.key)}">${esc(t.label)}</option>`).join('');
       }
 
       function resetScanForm(keepEventAndDate = false) {
@@ -3231,6 +3523,7 @@
         const prevDate = keepEventAndDate ? document.getElementById('f-created-at').value : todayStr();
         state.editingCardId = null;
         state.pendingAliases = [];
+        state.pendingRoles = [];
         state.pendingTraits = [];
         document.getElementById('card-form').reset();
         document.getElementById('form-heading').textContent = '名刺を写真から読み込んで登録';
@@ -3242,10 +3535,14 @@
         document.getElementById('ocr-status').classList.add('hidden');
         setSlotPhoto('front', ''); setSlotPhoto('back', ''); setSlotPhoto('avatar', '');
         renderChipList('f-aliases-chips', state.pendingAliases, removeAlias);
+        renderRolePresets();
+        renderChipList('f-roles-chips', state.pendingRoles, removeRole);
+        renderTraitPresets();
         renderChipList('f-traits-chips', state.pendingTraits, removeTrait);
         renderMyRelOptions('');
       }
       function removeAlias(i) { state.pendingAliases.splice(i, 1); renderChipList('f-aliases-chips', state.pendingAliases, removeAlias); }
+      function removeRole(i) { state.pendingRoles.splice(i, 1); renderRolePresets(); renderChipList('f-roles-chips', state.pendingRoles, removeRole); }
       function removeTrait(i) { state.pendingTraits.splice(i, 1); renderChipList('f-traits-chips', state.pendingTraits, removeTrait); }
 
       function parseCardText(raw) {
@@ -3283,12 +3580,16 @@
         const nameVal = document.getElementById('f-name').value.trim();
         if (!nameVal) { showToast('氏名を入力してください'); document.getElementById('f-name').focus(); return; }
 
+        const indVal = document.getElementById('f-industry').value.trim();
+        const roleTags = [...new Set([...state.pendingRoles, ...(indVal ? [indVal] : [])])];
+
         const data = {
           name: nameVal,
           kana: document.getElementById('f-kana').value.trim(),
           aliases: [...state.pendingAliases],
           company: document.getElementById('f-company').value.trim(),
-          industry: document.getElementById('f-industry').value.trim(),
+          industry: indVal || roleTags[0] || '',
+          roleTags,
           title: document.getElementById('f-title').value.trim(),
           phone: document.getElementById('f-phone').value.trim(),
           email: document.getElementById('f-email').value.trim(),
@@ -3440,7 +3741,7 @@
         const opts = (sel) => state.cards.map((c) => `<option value="${c.id}" ${c.id === sel ? 'selected' : ''}>${esc(c.name)}${c.company ? `（${esc(c.company)}）` : ''}</option>`).join('');
         document.getElementById('rel-from').innerHTML = opts(defaultFrom);
         document.getElementById('rel-to').innerHTML = opts(defaultTo);
-        document.getElementById('rel-type').innerHTML = REL_TYPES.map((t) => `<option value="${t.key}" ${t.key === (rel?.type || 'intro') ? 'selected' : ''}>${esc(t.label)}</option>`).join('');
+        document.getElementById('rel-type').innerHTML = getRelTypes().map((t) => `<option value="${esc(t.key)}" ${t.key === (rel?.type || 'intro') ? 'selected' : ''}>${esc(t.label)}</option>`).join('');
         document.getElementById('rel-custom-label').value = rel?.customLabel || '';
         document.getElementById('rel-note').value = rel?.note || '';
         document.getElementById('rel-planned').checked = !!rel?.isPlanned;
@@ -3463,6 +3764,140 @@
         el.textContent = planned
           ? `仮リンク表示： ${f.name}さん → ${t.name}さん（${meta.label}予定・点線）`
           : `表示イメージ： ${t.name}さんは「${desc}」として登録されます。`;
+      }
+
+      // ============================================================
+      // 14B. 3-TIER TAG MANAGER (Create / Edit / Delete)
+      // ============================================================
+      function openTagManager(tab = 'relations') {
+        state.tagMgrTab = tab;
+        renderTagManager();
+        document.getElementById('modal-tags').classList.remove('hidden');
+      }
+
+      function refreshAllTagUIs() {
+        renderRolePresets();
+        renderTraitPresets();
+        renderMyRelOptions(document.getElementById('f-my-rel')?.value || '');
+        renderScanLinkOptions();
+        refreshDatalists();
+        if (state.view === 'list') renderList();
+        if (state.view === 'graph') { renderGraphControls(); renderGraphOrTree(); }
+      }
+
+      function renderTagManager() {
+        const tab = state.tagMgrTab || 'relations';
+        document.querySelectorAll('.tag-mgr-tab').forEach((b) => {
+          const active = b.dataset.tagTab === tab;
+          b.className = `tag-mgr-tab flex-1 py-1.5 rounded-lg border font-medium transition ${
+            active ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent' : 'bg-[var(--background)] border-[var(--border)] text-[var(--muted-foreground)]'
+          }`;
+        });
+        const descs = {
+          relations: '第1階層「関係タグ」：マップの線（矢印）の色・ラベルとして使われます。',
+          roles: '第2階層「役割・ジャンル」：その人の専門・業界・界隈を整理します。',
+          hints: '第3階層「記憶のヒント」：見た目・特徴・出会いの場。出会いの場にチェックを入れるとマップに「場」ノードが出ます。'
+        };
+        document.getElementById('tag-mgr-desc').textContent = descs[tab] || '';
+        document.getElementById('tag-event-flag-wrap').classList.toggle('hidden', tab !== 'hints');
+
+        const listEl = document.getElementById('tag-mgr-list');
+        if (tab === 'relations') {
+          const items = getRelTypes();
+          listEl.innerHTML = items.map((t, idx) => `
+            <div class="flex items-center justify-between gap-2 p-2 rounded-xl border border-[var(--border)] bg-[var(--background)]/60">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-3 h-3 rounded-full shrink-0" style="background:var(${t.colorVar})"></span>
+                <span class="font-medium truncate">${esc(t.label)}</span>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" data-tag-edit="${idx}" class="px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)]">編集</button>
+                ${t.key !== 'other' ? `<button type="button" data-tag-del="${idx}" class="px-2 py-1 rounded-md text-[var(--error)] hover:bg-[var(--error)]/10">削除</button>` : `<span class="px-2 text-[var(--muted-foreground)]">固定</span>`}
+              </div>
+            </div>`).join('');
+        } else if (tab === 'roles') {
+          const items = getRoleTags();
+          listEl.innerHTML = items.map((r, idx) => `
+            <div class="flex items-center justify-between gap-2 p-2 rounded-xl border border-[var(--border)] bg-[var(--background)]/60">
+              <span class="font-medium truncate">${esc(r.label)}</span>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" data-tag-edit="${idx}" class="px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)]">編集</button>
+                <button type="button" data-tag-del="${idx}" class="px-2 py-1 rounded-md text-[var(--error)] hover:bg-[var(--error)]/10">削除</button>
+              </div>
+            </div>`).join('');
+        } else {
+          const items = getHintTags();
+          listEl.innerHTML = items.map((h, idx) => `
+            <div class="flex items-center justify-between gap-2 p-2 rounded-xl border border-[var(--border)] bg-[var(--background)]/60">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="px-1.5 py-0.5 rounded text-[11px] bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] shrink-0">${h.isEvent ? '場' : '特徴'}</span>
+                <span class="font-medium truncate">${esc(h.label)}</span>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" data-tag-edit="${idx}" class="px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)]">編集</button>
+                <button type="button" data-tag-del="${idx}" class="px-2 py-1 rounded-md text-[var(--error)] hover:bg-[var(--error)]/10">削除</button>
+              </div>
+            </div>`).join('');
+        }
+
+        // Rename / Edit handler
+        listEl.querySelectorAll('[data-tag-edit]').forEach((b) => {
+          b.onclick = async () => {
+            const idx = Number(b.dataset.tagEdit);
+            const arr = state.settings.tags[tab];
+            const item = arr[idx];
+            if (!item) return;
+            const nextLabel = prompt('新しいタグ名を入力してください', item.label);
+            if (!nextLabel || !nextLabel.trim() || nextLabel.trim() === item.label) return;
+            const oldLabel = item.label;
+            const cleanLabel = nextLabel.trim();
+            item.label = cleanLabel;
+            if (tab === 'relations') {
+              item.forwardText = `の${cleanLabel}`;
+              item.reverseText = `の${cleanLabel}`;
+            } else if (tab === 'roles') {
+              state.cards.forEach((c) => {
+                c.roleTags = (c.roleTags || []).map((x) => x === oldLabel ? cleanLabel : x);
+                if (c.industry === oldLabel) c.industry = cleanLabel;
+              });
+            } else if (tab === 'hints') {
+              state.cards.forEach((c) => {
+                c.traits = (c.traits || []).map((x) => x === oldLabel ? cleanLabel : x);
+                if (c.event === oldLabel) c.event = cleanLabel;
+              });
+            }
+            await save(false);
+            renderTagManager();
+            refreshAllTagUIs();
+            showToast(`「${oldLabel}」を「${cleanLabel}」に変更しました`);
+          };
+        });
+
+        // Delete handler (with safe fallback)
+        listEl.querySelectorAll('[data-tag-del]').forEach((b) => {
+          b.onclick = async () => {
+            const idx = Number(b.dataset.tagDel);
+            const arr = state.settings.tags[tab];
+            const item = arr[idx];
+            if (!item) return;
+            if (tab === 'relations') {
+              state.relations.forEach((r) => { if (r.type === item.key) r.type = 'other'; });
+              state.cards.forEach((c) => { if (c.myRel === item.key) c.myRel = 'other'; });
+            } else if (tab === 'roles') {
+              state.cards.forEach((c) => { c.roleTags = (c.roleTags || []).filter((x) => x !== item.label); });
+            } else if (tab === 'hints') {
+              state.cards.forEach((c) => {
+                c.traits = (c.traits || []).filter((x) => x !== item.label);
+                if (c.event === item.label) c.event = '';
+              });
+            }
+            arr.splice(idx, 1);
+            await save(false);
+            renderTagManager();
+            refreshAllTagUIs();
+            showToast(`「${item.label}」を削除しました`);
+          };
+        });
       }
 
       function renderMyQRModal() {
@@ -3490,18 +3925,55 @@
         document.getElementById('btn-fav-only').onclick = () => { state.favOnly = !state.favOnly; renderList(); };
         document.getElementById('btn-list-add-rel').onclick = () => openRelationModal();
 
+        // Tag Manager events
+        document.getElementById('btn-tag-manager').onclick = () => openTagManager('relations');
+        document.querySelectorAll('[data-open-tag-mgr]').forEach((b) => { b.onclick = () => openTagManager(b.dataset.openTagMgr); });
+        document.getElementById('tags-btn-close').onclick = () => document.getElementById('modal-tags').classList.add('hidden');
+        document.getElementById('modal-tags').onclick = (e) => { if (e.target.id === 'modal-tags') document.getElementById('modal-tags').classList.add('hidden'); };
+        document.querySelectorAll('.tag-mgr-tab').forEach((b) => { b.onclick = () => { state.tagMgrTab = b.dataset.tagTab; renderTagManager(); }; });
+        document.getElementById('tag-add-form').onsubmit = async (e) => {
+          e.preventDefault();
+          const inp = document.getElementById('tag-new-label');
+          const label = inp.value.trim();
+          if (!label) return;
+          const tab = state.tagMgrTab || 'relations';
+          const arr = state.settings.tags[tab];
+          if (arr.some((x) => x.label === label)) { showToast('同じ名前のタグがすでにあります'); return; }
+          if (tab === 'relations') {
+            const colors = ['--chart-1', '--chart-2', '--chart-3', '--chart-4', '--chart-5', '--chart-6'];
+            const otherIdx = arr.findIndex((x) => x.key === 'other');
+            const newItem = { key: uid('rel'), label, forwardText: `の${label}`, reverseText: `の${label}`, colorVar: colors[arr.length % colors.length] };
+            if (otherIdx >= 0) arr.splice(otherIdx, 0, newItem); else arr.push(newItem);
+          } else if (tab === 'roles') {
+            arr.push({ id: uid('role'), label });
+          } else {
+            arr.push({ id: uid('hint'), label, isEvent: document.getElementById('tag-new-is-event').checked });
+            document.getElementById('tag-new-is-event').checked = false;
+          }
+          inp.value = '';
+          await save(false);
+          renderTagManager();
+          refreshAllTagUIs();
+          showToast(`タグ「${label}」を追加しました`);
+        };
+
         // Graph controls
         document.getElementById('mode-network').onclick = () => { state.graphMode = 'network'; renderGraphControls(); renderGraphOrTree(); };
         document.getElementById('mode-tree').onclick = () => { state.graphMode = 'tree'; renderGraphControls(); renderGraphOrTree(); };
         document.getElementById('tree-root-select').onchange = renderIntroTree;
         document.getElementById('btn-graph-add-rel').onclick = () => openRelationModal({ fromId: (state.graphFocusId && state.graphFocusId !== ME_ID && !state.graphFocusId.startsWith('ev:')) ? state.graphFocusId : undefined });
-        document.getElementById('btn-graph-reset').onclick = () => { state.nodePositions = {}; initNodePositions(); renderGraph(); showToast('配置をリセットしました'); };
+        document.getElementById('btn-graph-reset').onclick = () => { state.nodePositions = {}; state.graphZoom = 1; initNodePositions(); renderGraph(); showToast('配置を整えました'); };
         document.getElementById('graph-focus-select').onchange = (e) => { state.graphFocusId = e.target.value; renderGraph(); };
         document.getElementById('graph-depth-select').onchange = (e) => { state.graphDepth = Number(e.target.value); renderGraph(); };
         document.getElementById('graph-type-select').onchange = (e) => { state.graphTypeFilter = e.target.value; renderGraphOrTree(); };
+        document.getElementById('graph-role-select').onchange = (e) => { state.graphRoleFilter = e.target.value; renderGraph(); };
+        document.getElementById('graph-hint-select').onchange = (e) => { state.graphHintFilter = e.target.value; renderGraph(); };
         document.getElementById('graph-show-me').onchange = (e) => { state.graphShowMe = e.target.checked; renderGraphControls(); renderGraphOrTree(); };
         document.getElementById('graph-show-events').onchange = (e) => { state.graphShowEvents = e.target.checked; renderGraphControls(); renderGraph(); };
         document.getElementById('graph-show-recency').onchange = (e) => { state.graphShowRecency = e.target.checked; renderGraph(); };
+        document.getElementById('btn-zoom-in').onclick = () => { state.graphZoom = Math.min(1.8, +(state.graphZoom + 0.15).toFixed(2)); renderGraph(); };
+        document.getElementById('btn-zoom-out').onclick = () => { state.graphZoom = Math.max(0.6, +(state.graphZoom - 0.15).toFixed(2)); renderGraph(); };
+        document.getElementById('btn-zoom-fit').onclick = () => { state.graphZoom = 1; renderGraph(); };
 
         // Shortest path (#3)
         document.getElementById('btn-find-path').onclick = () => {
@@ -3656,8 +4128,12 @@
           document.getElementById('form-heading').textContent = `${c.name}さんの名刺を編集`;
           document.getElementById('f-career-change-wrap').classList.remove('hidden');
           state.pendingAliases = [...(c.aliases || [])];
+          state.pendingRoles = [...(c.roleTags || [])];
           state.pendingTraits = [...(c.traits || [])];
           renderChipList('f-aliases-chips', state.pendingAliases, removeAlias);
+          renderRolePresets();
+          renderChipList('f-roles-chips', state.pendingRoles, removeRole);
+          renderTraitPresets();
           renderChipList('f-traits-chips', state.pendingTraits, removeTrait);
           renderMyRelOptions(c.myRel || '');
           document.getElementById('f-my-rel-note').value = c.myRelNote || '';
