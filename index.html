@@ -6,9 +6,11 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="つながる名刺帳" />
-  <meta name="theme-color" content="#2563eb" />
+  <meta name="theme-color" content="#0071e3" />
   <title>つながる名刺帳 Pro — 人脈連想・ScanSnap対応 名刺管理アプリ</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&family=Shippori+Mincho:wght@400;500;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -246,10 +248,7 @@
 <body class="text-[var(--foreground)] antialiased min-h-screen flex flex-col">
 
   <!-- Opening Splash Movie (~3s) -->
-  <div id="opening-splash" class="hidden fixed inset-0 z-[120] flex flex-col items-center justify-center p-6 select-none cursor-pointer">
-    <button id="btn-skip-splash" type="button" class="absolute top-4 right-4 px-3 py-1 rounded-full text-xs border border-[var(--border)] bg-[var(--card)]/80 text-[var(--muted-foreground)] hover:text-[var(--foreground)] backdrop-blur">
-      スキップ
-    </button>
+  <div id="opening-splash" class="hidden fixed inset-0 z-[120] flex flex-col items-center justify-center p-6 select-none">
     <div id="splash-stage" class="flex flex-col items-center text-center max-w-xs w-full">
       <svg class="w-48 h-36 overflow-visible" viewBox="0 0 240 160" fill="none">
         <!-- Connection lines -->
@@ -1019,13 +1018,6 @@
           <div class="font-bold">フォント（7種類・無料）</div>
           <div id="font-options-grid" class="grid grid-cols-1 gap-1.5"></div>
           <p class="text-[var(--muted-foreground)] pt-1">※ 公開版（GitHub Pages / スマホブラウザ）では Google Fonts から各書体が自動で読み込まれ、そのまま表示されます。</p>
-        </div>
-        <div class="pt-2 border-t border-[var(--card-border)] flex items-center justify-between gap-2">
-          <label class="flex items-center gap-2 cursor-pointer select-none">
-            <input id="toggle-splash-enabled" type="checkbox" checked class="accent-[var(--primary)] w-4 h-4" />
-            <span class="font-medium">起動時オープニング（約3秒）</span>
-          </label>
-          <button id="btn-replay-splash" type="button" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] font-medium">もう一度見る</button>
         </div>
       </div>
     </div>
@@ -3928,47 +3920,19 @@
             await save(false);
           };
         });
-
-        const splashToggle = document.getElementById('toggle-splash-enabled');
-        splashToggle.checked = state.settings.showSplash !== false;
-        splashToggle.onchange = async (e) => {
-          state.settings.showSplash = e.target.checked;
-          await save(false);
-          showToast(e.target.checked ? '起動時オープニングをオンにしました' : '起動時オープニングをオフにしました');
-        };
-        document.getElementById('btn-replay-splash').onclick = () => {
-          document.getElementById('modal-theme').classList.add('hidden');
-          playOpeningSplash();
-        };
-      }
-
-      let splashTimer = null;
-      let splashHideTimer = null;
-      function dismissOpeningSplash() {
-        const el = document.getElementById('opening-splash');
-        if (!el || el.classList.contains('hidden')) return;
-        clearTimeout(splashTimer);
-        clearTimeout(splashHideTimer);
-        el.classList.add('splash-hide');
-        splashHideTimer = setTimeout(() => {
-          el.classList.add('hidden');
-          el.classList.remove('splash-hide');
-        }, 460);
       }
 
       function playOpeningSplash() {
         const el = document.getElementById('opening-splash');
-        const stage = document.getElementById('splash-stage');
-        if (!el || !stage) return;
-        clearTimeout(splashTimer);
-        clearTimeout(splashHideTimer);
-        // Restart CSS animations cleanly on replay
-        const clone = stage.cloneNode(true);
-        stage.parentNode.replaceChild(clone, stage);
+        if (!el) return;
         el.classList.remove('hidden', 'splash-hide');
-        el.onclick = dismissOpeningSplash;
-        document.getElementById('btn-skip-splash').onclick = (e) => { e.stopPropagation(); dismissOpeningSplash(); };
-        splashTimer = setTimeout(dismissOpeningSplash, 2850);
+        setTimeout(() => {
+          el.classList.add('splash-hide');
+          setTimeout(() => {
+            el.classList.add('hidden');
+            el.classList.remove('splash-hide');
+          }, 460);
+        }, 2850);
       }
 
       // Boot
@@ -3984,7 +3948,7 @@
         renderBackupModalState();
         checkBackupReminder();
         setView('list');
-        if (state.settings.showSplash !== false) playOpeningSplash();
+        playOpeningSplash();
         if (state.settings.passcodeHash) showLockScreen();
       })();
     })();
