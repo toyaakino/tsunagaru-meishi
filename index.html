@@ -641,16 +641,16 @@
           <!-- 3. ScanSnap Bulk Images -->
           <label class="cursor-pointer rounded-xl border border-[var(--border)] bg-[var(--background)]/60 hover:border-[var(--primary)] p-3 space-y-1 transition">
             <input id="input-scansnap-images" type="file" accept="image/*" multiple class="hidden" />
-            <div class="text-xs font-bold text-[var(--primary)]">3. スキャン画像 一括キュー</div>
-            <div class="text-xs text-[var(--muted-foreground)]">表裏ペア(front/backや連番)を自動組分けして連続登録キューへ投入。</div>
+            <div class="text-xs font-bold text-[var(--primary)]">3. 名刺写真をまとめて連続登録（JPG/PNG）</div>
+            <div class="text-xs text-[var(--muted-foreground)]">複数枚の名刺写真（表・裏ペアも自動認識）を一気に読み込んで順番に登録。</div>
           </label>
         </div>
 
         <!-- ScanSnap Image Queue -->
         <div id="scansnap-queue-box" class="hidden rounded-xl border border-[var(--primary)]/40 bg-[var(--primary)]/5 p-3 space-y-2">
           <div class="flex items-center justify-between text-xs">
-            <span class="font-bold text-[var(--primary)]" id="scansnap-queue-title">スキャン画像キュー</span>
-            <button type="button" id="btn-clear-queue" class="text-[var(--muted-foreground)] hover:text-[var(--error)]">キューを空にする</button>
+            <span class="font-bold text-[var(--primary)]" id="scansnap-queue-title">まとめ登録リスト</span>
+            <button type="button" id="btn-clear-queue" class="text-[var(--muted-foreground)] hover:text-[var(--error)]">リストを空にする</button>
           </div>
           <div id="scansnap-queue-list" class="flex gap-2 overflow-x-auto pb-1"></div>
         </div>
