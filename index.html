@@ -7,8 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="つながる名刺帳" />
   <meta name="theme-color" content="#0071e3" />
-  <title>つながる名刺帳 Pro — 人脈連想・ScanSnap対応 名刺管理アプリ</title>
-    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -352,24 +351,8 @@
       </nav>
 
       <div class="flex items-center gap-1.5 shrink-0">
-        <button id="btn-tag-manager" title="3階層タグ管理" class="h-8 px-2.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--background)] text-xs font-medium flex items-center gap-1 transition">
-          <svg class="w-3.5 h-3.5 text-[var(--primary)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/><path d="M7 7h.01"/></svg>
-          <span class="hidden md:inline">タグ管理</span>
-        </button>
-        <button id="btn-theme-menu" title="テーマ・フォント切替" class="h-8 px-2.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--background)] text-xs font-medium flex items-center gap-1 transition">
-          <svg class="w-3.5 h-3.5 text-[var(--primary)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
-          <span class="hidden md:inline">見た目</span>
-        </button>
-        <button id="btn-my-qr" title="マイ名刺QR" class="h-8 px-2.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--background)] text-xs font-medium flex items-center gap-1 transition">
-          <svg class="w-3.5 h-3.5 text-[var(--primary)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 20h2"/></svg>
-          <span class="hidden md:inline">マイQR</span>
-        </button>
-        <button id="btn-lock-now" title="今すぐロック" class="hidden p-2 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--background)] text-[var(--muted-foreground)] transition">
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-        </button>
-        <button id="btn-export-menu" title="バックアップ・設定" class="h-8 px-2.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--background)] text-xs font-medium flex items-center gap-1 transition">
-          <svg class="w-3.5 h-3.5 text-[var(--muted-foreground)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          <span class="hidden sm:inline">バックアップ</span>
+        <button id="btn-menu-drawer" title="メニュー・設定" aria-label="メニューを開く" class="w-9 h-9 rounded-xl border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--background)] text-[var(--foreground)] flex items-center justify-center transition">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
         </button>
       </div>
     </div>
@@ -788,14 +771,14 @@
               <input id="f-created-at" type="date" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm focus:outline-none" />
             </div>
             <div>
-              <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">出会った場・イベント（マップでノード化 #2）</label>
+              <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">出会った場・イベント（マップに表示）</label>
               <input id="f-event" type="text" list="event-datalist" placeholder="例: 渋谷経営者交流会 / ゴルフコンペ" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm focus:outline-none" />
               <datalist id="event-datalist"></datalist>
             </div>
             <div class="flex items-end pb-1.5">
               <label class="flex items-center gap-2 text-xs font-medium cursor-pointer select-none">
                 <input id="f-favorite" type="checkbox" class="accent-[var(--primary)] w-4 h-4" />
-                ★ お気に入り・重要人物としてピン留め (#16)
+                ★ お気に入り・重要人物としてピン留め
               </label>
             </div>
           </div>
@@ -810,7 +793,7 @@
             <div id="f-roles-chips" class="flex flex-wrap gap-1.5"></div>
           </div>
 
-          <!-- Tier 3: Memory Hints (#1) -->
+          <!-- Tier 3: Memory Hints -->
           <div class="rounded-xl border border-[var(--border)] bg-[var(--background)]/50 p-3.5 space-y-2">
             <div class="flex items-center justify-between gap-2">
               <div class="text-xs font-bold">3. 記憶のヒント（見た目・特徴・出会いの場）</div>
@@ -824,9 +807,9 @@
             <div id="f-traits-chips" class="flex flex-wrap gap-1.5"></div>
           </div>
 
-          <!-- Conversation Topics (#15) & SNS (#18) -->
+          <!-- Conversation Topics & SNS -->
           <details class="rounded-xl border border-[var(--border)] bg-[var(--background)]/40 p-3.5">
-            <summary class="text-xs font-bold cursor-pointer select-none">会話ネタ（趣味・出身・手土産）・SNSリンクを追加（任意 #15 #18）</summary>
+            <summary class="text-xs font-bold cursor-pointer select-none">会話ネタ（趣味・出身・手土産）・SNSリンクを追加（任意）</summary>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-3">
               <input id="f-hobby" type="text" placeholder="趣味（例: ゴルフ・サウナ・ワイン）" class="h-9 px-3 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs" />
               <input id="f-hometown" type="text" placeholder="出身地（例: 大阪府・福岡）" class="h-9 px-3 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs" />
@@ -844,11 +827,11 @@
             <textarea id="f-memo" rows="2" placeholder="出会った経緯・話した内容・次に相談したいことなど" class="w-full p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm focus:outline-none"></textarea>
           </div>
 
-          <!-- Career change checkbox when editing (#14) -->
+          <!-- Career change checkbox when editing -->
           <div id="f-career-change-wrap" class="hidden rounded-xl border border-[var(--primary)]/30 bg-[var(--primary)]/5 p-3 text-xs">
             <label class="flex items-center gap-2 cursor-pointer">
               <input id="f-save-career-log" type="checkbox" checked class="accent-[var(--primary)] w-4 h-4" />
-              <span>会社名・役職が変わった場合、変更前の肩書きを「経歴ログ」に自動で残す (#14)</span>
+              <span>会社名・役職が変わった場合、変更前の肩書きを「経歴ログ」に自動で残す</span>
             </label>
           </div>
 
@@ -881,10 +864,10 @@
             </div>
           </div>
 
-          <!-- Submit buttons including Continuous Registration (#12) -->
+          <!-- Submit buttons including Continuous Registration -->
           <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
             <button id="btn-save-and-next" type="button" class="px-4 h-10 rounded-xl border border-[var(--primary)] text-[var(--primary)] hover:bg-[var(--primary)]/10 text-xs sm:text-sm font-medium transition">
-              保存して次を登録 (#12)
+              保存して次を登録
             </button>
             <button type="submit" class="px-6 h-10 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs sm:text-sm font-medium hover:opacity-90 transition">
               名刺を保存する
@@ -894,13 +877,13 @@
       </div>
     </section>
 
-    <!-- ==================== VIEW: INSIGHTS (#24 #25 #26 #27) ==================== -->
+    <!-- ==================== VIEW: INSIGHTS ==================== -->
     <section id="view-insights" class="hidden space-y-4">
       <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
-        <button data-subtab="hub" class="ins-tab px-3.5 py-1.5 rounded-full text-xs font-medium border transition">人脈ハブ順位 (#26)</button>
-        <button data-subtab="groups" class="ins-tab px-3.5 py-1.5 rounded-full text-xs font-medium border transition">会社・業界まとめ (#24)</button>
-        <button data-subtab="dupes" class="ins-tab px-3.5 py-1.5 rounded-full text-xs font-medium border transition">重複チェック・名寄せ (#25)</button>
-        <button data-subtab="calendar" class="ins-tab px-3.5 py-1.5 rounded-full text-xs font-medium border transition">月別振り返り (#27)</button>
+        <button data-subtab="hub" class="ins-tab px-3.5 py-1.5 rounded-full text-xs font-medium border transition">人脈ハブ順位</button>
+        <button data-subtab="groups" class="ins-tab px-3.5 py-1.5 rounded-full text-xs font-medium border transition">会社・業界まとめ</button>
+        <button data-subtab="dupes" class="ins-tab px-3.5 py-1.5 rounded-full text-xs font-medium border transition">重複チェック・名寄せ</button>
+        <button data-subtab="calendar" class="ins-tab px-3.5 py-1.5 rounded-full text-xs font-medium border transition">月別振り返り</button>
       </div>
       <div id="insights-content" class="space-y-3"></div>
     </section>
@@ -976,7 +959,7 @@
         </div>
         <label class="flex items-center gap-2 text-xs cursor-pointer pt-0.5">
           <input id="rel-planned" type="checkbox" class="accent-[var(--primary)] w-4 h-4" />
-          <span>「紹介したい／今度繋げたい」仮リンク（点線）にする (#17)</span>
+          <span>「紹介したい／今度繋げたい」仮リンク（点線）にする</span>
         </label>
         <div id="rel-sentence-preview" class="text-xs px-3 py-2 rounded-lg bg-[var(--primary)]/10 leading-relaxed"></div>
       </div>
@@ -990,11 +973,11 @@
     </form>
   </div>
 
-  <!-- ==================== MODAL: IMAGE CROP & TILT EDITOR (#9) ==================== -->
+  <!-- ==================== MODAL: IMAGE CROP & TILT EDITOR ==================== -->
   <div id="modal-crop" class="hidden fixed inset-0 z-[70] sheet-backdrop flex items-center justify-center p-3">
     <div class="animate-in bg-[var(--card)] border border-[var(--border)] rounded-2xl w-full max-w-lg overflow-hidden shadow-xl">
       <div class="px-4 py-3 border-b border-[var(--card-border)] flex items-center justify-between">
-        <h3 class="text-sm font-bold">名刺画像のトリミング・傾き補正 (#9)</h3>
+        <h3 class="text-sm font-bold">名刺画像のトリミング・傾き補正</h3>
         <button id="crop-btn-close" class="p-1 text-[var(--muted-foreground)]">✕</button>
       </div>
       <div class="p-4 space-y-3">
@@ -1099,11 +1082,11 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: MY DIGITAL CARD QR (#21) ==================== -->
+  <!-- ==================== MODAL: MY DIGITAL CARD QR ==================== -->
   <div id="modal-my-qr" class="hidden fixed inset-0 z-50 sheet-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="animate-in bg-[var(--card)] border border-[var(--border)] rounded-t-2xl sm:rounded-2xl w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden shadow-xl">
       <div class="px-4 py-3 border-b border-[var(--card-border)] flex items-center justify-between">
-        <h3 class="text-sm font-bold">マイ名刺 QRコード（オフライン交換 #21）</h3>
+        <h3 class="text-sm font-bold">マイ名刺 QRコード（オフライン交換）</h3>
         <button id="myqr-btn-close" class="p-1 text-[var(--muted-foreground)]">✕</button>
       </div>
       <div class="p-4 space-y-3 overflow-y-auto">
@@ -1125,17 +1108,83 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: BACKUP, CLOUD DESTINATION & SECURITY ==================== -->
-  <div id="modal-data" class="hidden fixed inset-0 z-50 sheet-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="animate-in bg-[var(--card)] border border-[var(--border)] rounded-t-2xl sm:rounded-2xl w-full max-w-lg max-h-[92vh] flex flex-col overflow-hidden shadow-xl">
+  <!-- ==================== DRAWER: MENU BAR ==================== -->
+  <div id="modal-menu" class="hidden fixed inset-0 z-50 sheet-backdrop flex justify-end">
+    <div class="animate-in bg-[var(--card)] border-l border-[var(--border)] w-full max-w-xs h-full flex flex-col shadow-2xl">
+      <div class="px-4 h-14 border-b border-[var(--card-border)] flex items-center justify-between shrink-0">
+        <span class="text-sm font-bold">メニュー・設定</span>
+        <button id="menu-btn-close" class="p-1.5 rounded-lg hover:bg-[var(--background)] text-[var(--muted-foreground)]">✕</button>
+      </div>
+      <div class="p-3 space-y-1.5 overflow-y-auto flex-1 text-sm">
+        <div class="px-2 pt-1 pb-0.5 text-xs font-medium text-[var(--muted-foreground)]">カスタマイズ</div>
+        <button id="menu-item-tags" type="button" class="w-full px-3 py-2.5 rounded-xl hover:bg-[var(--background)] flex items-center gap-3 text-left transition">
+          <svg class="w-4 h-4 text-[var(--primary)] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/><path d="M7 7h.01"/></svg>
+          <div class="min-w-0">
+            <div class="text-xs font-bold">3階層タグ管理</div>
+            <div class="text-[11px] text-[var(--muted-foreground)]">関係・役割・記憶のヒントを編集</div>
+          </div>
+        </button>
+        <button id="menu-item-theme" type="button" class="w-full px-3 py-2.5 rounded-xl hover:bg-[var(--background)] flex items-center gap-3 text-left transition">
+          <svg class="w-4 h-4 text-[var(--primary)] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+          <div class="min-w-0">
+            <div class="text-xs font-bold">テーマ・フォント切替</div>
+            <div class="text-[11px] text-[var(--muted-foreground)]">5テーマ・7フォントを着せ替え</div>
+          </div>
+        </button>
+        <button id="menu-item-myqr" type="button" class="w-full px-3 py-2.5 rounded-xl hover:bg-[var(--background)] flex items-center gap-3 text-left transition">
+          <svg class="w-4 h-4 text-[var(--primary)] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 20h2"/></svg>
+          <div class="min-w-0">
+            <div class="text-xs font-bold">マイ名刺QR</div>
+            <div class="text-[11px] text-[var(--muted-foreground)]">自分のデジタル名刺をQR表示</div>
+          </div>
+        </button>
+
+        <div class="px-2 pt-3 pb-0.5 text-xs font-medium text-[var(--muted-foreground)] border-t border-[var(--card-border)]">データ管理</div>
+        <button id="menu-item-backup" type="button" class="w-full px-3 py-2.5 rounded-xl hover:bg-[var(--background)] flex items-center gap-3 text-left transition">
+          <svg class="w-4 h-4 text-[var(--primary)] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <div class="min-w-0">
+            <div class="text-xs font-bold">バックアップ（保存）</div>
+            <div class="text-[11px] text-[var(--muted-foreground)]">クラウド・端末へファイルを書き出し</div>
+          </div>
+        </button>
+        <button id="menu-item-restore" type="button" class="w-full px-3 py-2.5 rounded-xl hover:bg-[var(--background)] flex items-center gap-3 text-left transition">
+          <svg class="w-4 h-4 text-[var(--primary)] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <div class="min-w-0">
+            <div class="text-xs font-bold">復元・インポート</div>
+            <div class="text-[11px] text-[var(--muted-foreground)]">バックアップ復元・CSV/vCard取込</div>
+          </div>
+        </button>
+
+        <div class="px-2 pt-3 pb-0.5 text-xs font-medium text-[var(--muted-foreground)] border-t border-[var(--card-border)]">セキュリティ・その他</div>
+        <button id="menu-item-security" type="button" class="w-full px-3 py-2.5 rounded-xl hover:bg-[var(--background)] flex items-center gap-3 text-left transition">
+          <svg class="w-4 h-4 text-[var(--muted-foreground)] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <div class="min-w-0 flex-1">
+            <div class="text-xs font-bold">画面ロック（任意）</div>
+            <div id="menu-lock-status" class="text-[11px] text-[var(--muted-foreground)]">オフ</div>
+          </div>
+        </button>
+        <button id="btn-lock-now" type="button" class="hidden w-full px-3 py-2 rounded-xl hover:bg-[var(--background)] flex items-center gap-3 text-left text-xs font-medium text-[var(--primary)] transition">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span>今すぐ画面をロック</span>
+        </button>
+        <button id="btn-reset-demo" type="button" class="w-full px-3 py-2.5 rounded-xl hover:bg-[var(--error)]/10 flex items-center gap-3 text-left text-xs text-[var(--error)] transition">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+          <span>サンプルデータに戻す</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: BACKUP (SAVE ONLY) ==================== -->
+  <div id="modal-backup" class="hidden fixed inset-0 z-50 sheet-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="animate-in bg-[var(--card)] border border-[var(--border)] rounded-t-2xl sm:rounded-2xl w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden shadow-xl">
       <div class="px-4 py-3 border-b border-[var(--card-border)] flex items-center justify-between shrink-0">
-        <h3 class="text-sm font-bold">バックアップ・クラウド保存先・セキュリティ設定</h3>
-        <button id="data-btn-close" class="p-1 text-[var(--muted-foreground)]">✕</button>
+        <h3 class="text-sm font-bold">バックアップ（保存）</h3>
+        <button id="backup-btn-close" class="p-1 text-[var(--muted-foreground)]">✕</button>
       </div>
       <div class="p-4 space-y-4 overflow-y-auto text-xs">
-        <!-- Cloud destination selector -->
         <div class="space-y-2">
-          <div class="font-bold">普段のバックアップ保存先を設定</div>
+          <div class="font-bold">普段の保存先（メモ設定）</div>
           <div class="grid grid-cols-2 sm:grid-cols-5 gap-1.5" id="backup-dest-grid">
             <button type="button" data-dest="gdrive" class="dest-btn p-2 rounded-xl border text-center font-medium transition">Google Drive</button>
             <button type="button" data-dest="icloud" class="dest-btn p-2 rounded-xl border text-center font-medium transition">iCloud Drive</button>
@@ -1146,70 +1195,76 @@
           <div id="backup-dest-guide" class="rounded-xl bg-[var(--background)] border border-[var(--border)] p-2.5 text-[var(--muted-foreground)] leading-relaxed"></div>
         </div>
 
-        <!-- Backup Format + Actions -->
-        <div class="space-y-2">
+        <div class="space-y-2.5">
           <div class="flex items-center justify-between">
-            <span class="font-bold">バックアップファイルを作成して保存</span>
+            <span class="font-bold">書き出し形式</span>
             <span id="last-backup-label" class="text-[var(--muted-foreground)] tabular-nums"></span>
           </div>
           <div class="grid grid-cols-3 gap-1.5">
-            <label class="flex items-center justify-center gap-1 p-2 rounded-lg border border-[var(--border)] bg-[var(--background)] cursor-pointer">
+            <label class="flex items-center justify-center gap-1 p-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)] cursor-pointer font-medium">
               <input type="radio" name="bk-fmt" value="json" checked class="accent-[var(--primary)]" /> 完全(JSON)
             </label>
-            <label class="flex items-center justify-center gap-1 p-2 rounded-lg border border-[var(--border)] bg-[var(--background)] cursor-pointer">
+            <label class="flex items-center justify-center gap-1 p-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)] cursor-pointer font-medium">
               <input type="radio" name="bk-fmt" value="csv" class="accent-[var(--primary)]" /> Excel(CSV)
             </label>
-            <label class="flex items-center justify-center gap-1 p-2 rounded-lg border border-[var(--border)] bg-[var(--background)] cursor-pointer">
+            <label class="flex items-center justify-center gap-1 p-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)] cursor-pointer font-medium">
               <input type="radio" name="bk-fmt" value="vcf" class="accent-[var(--primary)]" /> 電話帳(VCF)
             </label>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <button id="btn-backup-cloud-share" class="h-10 px-3 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-medium hover:opacity-90 transition">
-              共有シート / フォルダ指定で保存
-            </button>
-            <button id="btn-backup-download" class="h-10 px-3 rounded-xl border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] font-medium transition">
-              ファイルをダウンロード
-            </button>
-          </div>
-          <a id="link-open-cloud" target="_blank" rel="noopener" class="hidden block w-full text-center py-2 rounded-xl border border-[var(--primary)]/40 text-[var(--primary)] hover:bg-[var(--primary)]/10 font-medium"></a>
+          <button id="btn-backup-save" type="button" class="w-full h-11 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-medium hover:opacity-90 transition">
+            バックアップファイルを保存
+          </button>
         </div>
+      </div>
+    </div>
+  </div>
 
-        <!-- Restore -->
-        <div class="space-y-2 pt-2 border-t border-[var(--card-border)]">
-          <div class="font-bold">バックアップ・他社データから復元 / 読込</div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <label class="h-9 px-3 rounded-xl border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] font-medium flex items-center justify-center cursor-pointer">
-              <input id="input-import-json" type="file" accept="application/json,.json" class="hidden" />
-              完全バックアップ(JSON)復元
-            </label>
-            <label class="h-9 px-3 rounded-xl border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] font-medium flex items-center justify-center cursor-pointer">
-              <input id="input-import-csv-modal" type="file" accept=".csv,text/csv" class="hidden" />
-              CSV一括インポート (#29)
-            </label>
-          </div>
-        </div>
+  <!-- ==================== MODAL: RESTORE & IMPORT ==================== -->
+  <div id="modal-restore" class="hidden fixed inset-0 z-50 sheet-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="animate-in bg-[var(--card)] border border-[var(--border)] rounded-t-2xl sm:rounded-2xl w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden shadow-xl">
+      <div class="px-4 py-3 border-b border-[var(--card-border)] flex items-center justify-between shrink-0">
+        <h3 class="text-sm font-bold">復元・インポート</h3>
+        <button id="restore-btn-close" class="p-1 text-[var(--muted-foreground)]">✕</button>
+      </div>
+      <div class="p-4 space-y-3 overflow-y-auto text-xs">
+        <p class="text-[var(--muted-foreground)] leading-relaxed">
+          保存しておいたバックアップファイルや、ScanSnap・他社アプリの名刺データを読み込みます。
+        </p>
+        <label class="w-full p-3.5 rounded-xl border border-[var(--primary)]/40 bg-[var(--primary)]/5 hover:border-[var(--primary)] flex flex-col gap-0.5 cursor-pointer transition">
+          <input id="input-import-json" type="file" accept="application/json,.json" class="hidden" />
+          <span class="text-sm font-bold text-[var(--primary)]">完全バックアップ（JSON）から復元</span>
+          <span class="text-[var(--muted-foreground)]">名刺・画像・人脈の繋がり・タグをまるごと元に戻します</span>
+        </label>
+        <label class="w-full p-3.5 rounded-xl border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] flex flex-col gap-0.5 cursor-pointer transition">
+          <input id="input-import-csv-modal" type="file" accept=".csv,text/csv" class="hidden" />
+          <span class="text-sm font-bold">CSV 一括インポート（ScanSnap / Excel）</span>
+          <span class="text-[var(--muted-foreground)]">既存データに追加する形で一括取り込みします</span>
+        </label>
+        <label class="w-full p-3.5 rounded-xl border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] flex flex-col gap-0.5 cursor-pointer transition">
+          <input id="input-import-vcf-modal" type="file" accept=".vcf,text/vcard,text/x-vcard" class="hidden" />
+          <span class="text-sm font-bold">vCard（.vcf）一括インポート</span>
+          <span class="text-[var(--muted-foreground)]">ScanSnap・iPhone・Google連絡先の.vcfを読み込みます</span>
+        </label>
+      </div>
+    </div>
+  </div>
 
-        <!-- Passcode Lock (#30) & PWA Guide (#28) -->
-        <div class="space-y-2 pt-2 border-t border-[var(--card-border)]">
-          <div class="font-bold">セキュリティロック（4桁パスコード #30）</div>
-          <div class="flex gap-2">
-            <input id="input-passcode" type="password" inputmode="numeric" maxlength="4" placeholder="4桁の数字（例: 1234）" class="flex-1 h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)]" />
-            <button id="btn-set-passcode" class="px-3 h-9 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium">設定</button>
-            <button id="btn-clear-passcode" class="hidden px-3 h-9 rounded-lg border border-[var(--error)]/40 text-[var(--error)]">解除</button>
-          </div>
+  <!-- ==================== MODAL: OPTIONAL PASSCODE LOCK ==================== -->
+  <div id="modal-security" class="hidden fixed inset-0 z-50 sheet-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="animate-in bg-[var(--card)] border border-[var(--border)] rounded-t-2xl sm:rounded-2xl w-full max-w-sm overflow-hidden shadow-xl">
+      <div class="px-4 py-3 border-b border-[var(--card-border)] flex items-center justify-between">
+        <h3 class="text-sm font-bold">画面ロック（任意）</h3>
+        <button id="security-btn-close" class="p-1 text-[var(--muted-foreground)]">✕</button>
+      </div>
+      <div class="p-4 space-y-3 text-xs">
+        <p class="text-[var(--muted-foreground)] leading-relaxed">
+          アプリを開くときの4桁パスコードです。設定は完全に任意なので、不要な場合はオフのままで問題ありません。
+        </p>
+        <div class="flex gap-2">
+          <input id="input-passcode" type="password" inputmode="numeric" maxlength="4" placeholder="4桁の数字（例: 1234）" class="flex-1 h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm" />
+          <button id="btn-set-passcode" class="px-3.5 h-9 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium">設定</button>
         </div>
-
-        <div class="rounded-xl bg-[var(--background)] border border-[var(--border)] p-3 space-y-1">
-          <div class="font-bold">ホーム画面にアプリとして追加（PWA / 0円 #28）</div>
-          <div class="text-[var(--muted-foreground)]">
-            iPhone (Safari): 共有ボタン →「ホーム画面に追加」<br />
-            Android (Chrome): 右上メニュー →「アプリをインストール / ホーム画面に追加」
-          </div>
-        </div>
-
-        <div class="pt-1 flex justify-end">
-          <button id="btn-reset-demo" class="px-3 py-1.5 rounded-lg border border-[var(--error)]/40 text-[var(--error)] hover:bg-[var(--error)]/10">サンプルデータに戻す</button>
-        </div>
+        <button id="btn-clear-passcode" class="hidden w-full h-9 rounded-lg border border-[var(--error)]/40 text-[var(--error)] hover:bg-[var(--error)]/10 font-medium">パスコードを解除してオフにする</button>
       </div>
     </div>
   </div>
@@ -3295,7 +3350,7 @@
           const maxTotal = Math.max(1, ...stats.map((s) => s.total));
 
           box.innerHTML = `<div class="card-surface p-4 space-y-3">
-            <div><h2 class="text-sm font-bold">人脈ハブランキング（キーマン分析 #26）</h2><p class="text-xs text-[var(--muted-foreground)]">紹介してくれた人数と繋がりの多さから、大切なキーマンを可視化します</p></div>
+            <div><h2 class="text-sm font-bold">人脈ハブランキング（キーマン分析）</h2><p class="text-xs text-[var(--muted-foreground)]">紹介してくれた人数と繋がりの多さから、大切なキーマンを可視化します</p></div>
             <div class="space-y-2.5">
               ${stats.map((s, i) => `
                 <div data-ins-open="${s.card.id}" class="p-2.5 rounded-xl bg-[var(--background)]/60 border border-[var(--border)] hover:border-[var(--primary)] cursor-pointer space-y-1.5">
@@ -3314,7 +3369,7 @@
             </div>
           </div>`;
         } else if (state.insightsTab === 'groups') {
-          // #24 Company & Industry Grouping
+          // Company & Industry Grouping
           const byCompany = new Map();
           const byIndustry = new Map();
           state.cards.forEach((c) => {
@@ -3336,9 +3391,9 @@
                   </div>`).join('')}
               </div>
             </div>`;
-          box.innerHTML = renderGroup('会社・組織別まとめ (#24)', byCompany) + renderGroup('業界・カテゴリ別まとめ (#24)', byIndustry);
+          box.innerHTML = renderGroup('会社・組織別まとめ', byCompany) + renderGroup('業界・カテゴリ別まとめ', byIndustry);
         } else if (state.insightsTab === 'dupes') {
-          // #25 Duplicate Detection & One-Click Merge
+          // Duplicate Detection & One-Click Merge
           const pairs = [];
           for (let i = 0; i < state.cards.length; i++) {
             for (let j = i + 1; j < state.cards.length; j++) {
@@ -3351,7 +3406,7 @@
             }
           }
           box.innerHTML = `<div class="card-surface p-4 space-y-3">
-            <div><h2 class="text-sm font-bold">重複名刺チェック・名寄せアシスト (#25)</h2><p class="text-xs text-[var(--muted-foreground)]">同姓同名・同じ電話・同じメールの名刺を検出し、人脈や接点履歴を失わずに1枚に統合できます</p></div>
+            <div><h2 class="text-sm font-bold">重複名刺チェック・名寄せアシスト</h2><p class="text-xs text-[var(--muted-foreground)]">同姓同名・同じ電話・同じメールの名刺を検出し、人脈や接点履歴を失わずに1枚に統合できます</p></div>
             ${pairs.length ? pairs.map(({ a, b, reasons }) => `
               <div class="p-3 rounded-xl bg-[var(--background)]/60 border border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div class="space-y-0.5">
@@ -3365,7 +3420,7 @@
             btn.onclick = () => mergeCards(btn.dataset.mergeA, btn.dataset.mergeB);
           });
         } else if (state.insightsTab === 'calendar') {
-          // #27 Monthly / Yearly Calendar Review
+          // Monthly / Yearly Calendar Review
           const months = new Map();
           state.cards.forEach((c) => {
             const ym = (c.createdAt || todayStr()).slice(0, 7);
@@ -3374,7 +3429,7 @@
           });
           const sorted = Array.from(months.entries()).sort((a, b) => b[0].localeCompare(a[0]));
           box.innerHTML = `<div class="card-surface p-4 space-y-3">
-            <div><h2 class="text-sm font-bold">月別・年別の出会い振り返り (#27)</h2><p class="text-xs text-[var(--muted-foreground)]">「いつ頃出会った人だったか」の時期の記憶から名刺を辿れます</p></div>
+            <div><h2 class="text-sm font-bold">月別・年別の出会い振り返り</h2><p class="text-xs text-[var(--muted-foreground)]">「いつ頃出会った人だったか」の時期の記憶から名刺を辿れます</p></div>
             <div class="space-y-2.5">
               ${sorted.map(([ym, list]) => `
                 <div class="p-3 rounded-xl bg-[var(--background)]/60 border border-[var(--border)] space-y-2">
@@ -3713,18 +3768,13 @@
         });
         const meta = CLOUD_DESTS[dest] || CLOUD_DESTS.gdrive;
         document.getElementById('backup-dest-guide').textContent = meta.guide;
-        const link = document.getElementById('link-open-cloud');
-        if (meta.url) {
-          link.href = meta.url;
-          link.textContent = `${meta.name} を開いてアップロードする ↗`;
-          link.classList.remove('hidden');
-        } else {
-          link.classList.add('hidden');
-        }
         document.getElementById('last-backup-label').textContent = state.settings.lastBackupAt
           ? `最終保存: ${state.settings.lastBackupAt.slice(0, 10).replace(/-/g, '/')}` : 'まだ未保存';
-        document.getElementById('btn-clear-passcode').classList.toggle('hidden', !state.settings.passcodeHash);
-        document.getElementById('btn-lock-now').classList.toggle('hidden', !state.settings.passcodeHash);
+        const hasLock = !!state.settings.passcodeHash;
+        const lockStatusEl = document.getElementById('menu-lock-status');
+        if (lockStatusEl) lockStatusEl.textContent = hasLock ? 'オン（4桁パスコード）' : 'オフ';
+        document.getElementById('btn-clear-passcode').classList.toggle('hidden', !hasLock);
+        document.getElementById('btn-lock-now').classList.toggle('hidden', !hasLock);
       }
 
       // ============================================================
@@ -3925,8 +3975,22 @@
         document.getElementById('btn-fav-only').onclick = () => { state.favOnly = !state.favOnly; renderList(); };
         document.getElementById('btn-list-add-rel').onclick = () => openRelationModal();
 
+        // Slide-over Menu Drawer
+        const closeMenuDrawer = () => document.getElementById('modal-menu').classList.add('hidden');
+        document.getElementById('btn-menu-drawer').onclick = () => {
+          renderBackupModalState();
+          document.getElementById('modal-menu').classList.remove('hidden');
+        };
+        document.getElementById('menu-btn-close').onclick = closeMenuDrawer;
+        document.getElementById('modal-menu').onclick = (e) => { if (e.target.id === 'modal-menu') closeMenuDrawer(); };
+        document.getElementById('menu-item-tags').onclick = () => { closeMenuDrawer(); openTagManager('relations'); };
+        document.getElementById('menu-item-theme').onclick = () => { closeMenuDrawer(); renderThemeModal(); document.getElementById('modal-theme').classList.remove('hidden'); };
+        document.getElementById('menu-item-myqr').onclick = () => { closeMenuDrawer(); renderMyQRModal(); document.getElementById('modal-my-qr').classList.remove('hidden'); };
+        document.getElementById('menu-item-backup').onclick = () => { closeMenuDrawer(); renderBackupModalState(); document.getElementById('modal-backup').classList.remove('hidden'); };
+        document.getElementById('menu-item-restore').onclick = () => { closeMenuDrawer(); document.getElementById('modal-restore').classList.remove('hidden'); };
+        document.getElementById('menu-item-security').onclick = () => { closeMenuDrawer(); renderBackupModalState(); document.getElementById('modal-security').classList.remove('hidden'); };
+
         // Tag Manager events
-        document.getElementById('btn-tag-manager').onclick = () => openTagManager('relations');
         document.querySelectorAll('[data-open-tag-mgr]').forEach((b) => { b.onclick = () => openTagManager(b.dataset.openTagMgr); });
         document.getElementById('tags-btn-close').onclick = () => document.getElementById('modal-tags').classList.add('hidden');
         document.getElementById('modal-tags').onclick = (e) => { if (e.target.id === 'modal-tags') document.getElementById('modal-tags').classList.add('hidden'); };
@@ -4002,8 +4066,9 @@
         // ScanSnap panel & importers
         document.getElementById('btn-toggle-scansnap').onclick = () => document.getElementById('scansnap-panel').classList.toggle('hidden');
         document.getElementById('input-import-csv').onchange = (e) => { if (e.target.files?.[0]) importCSVFile(e.target.files[0]); e.target.value = ''; };
-        document.getElementById('input-import-csv-modal').onchange = (e) => { if (e.target.files?.[0]) { document.getElementById('modal-data').classList.add('hidden'); importCSVFile(e.target.files[0]); } e.target.value = ''; };
+        document.getElementById('input-import-csv-modal').onchange = (e) => { if (e.target.files?.[0]) { document.getElementById('modal-restore').classList.add('hidden'); importCSVFile(e.target.files[0]); } e.target.value = ''; };
         document.getElementById('input-import-vcf').onchange = (e) => { if (e.target.files?.[0]) importVCardFile(e.target.files[0]); e.target.value = ''; };
+        document.getElementById('input-import-vcf-modal').onchange = (e) => { if (e.target.files?.[0]) { document.getElementById('modal-restore').classList.add('hidden'); importVCardFile(e.target.files[0]); } e.target.value = ''; };
         document.getElementById('input-scansnap-images').onchange = (e) => { if (e.target.files?.length) enqueueScanSnapImages(e.target.files); e.target.value = ''; };
         document.getElementById('btn-clear-queue').onclick = () => { state.scansnapQueue = []; renderScanSnapQueue(); };
 
@@ -4198,8 +4263,7 @@
           showToast('関係性を保存しました');
         };
 
-        // My QR Modal (#21)
-        document.getElementById('btn-my-qr').onclick = () => { renderMyQRModal(); document.getElementById('modal-my-qr').classList.remove('hidden'); };
+        // My QR Modal
         document.getElementById('myqr-btn-close').onclick = () => document.getElementById('modal-my-qr').classList.add('hidden');
         document.getElementById('modal-my-qr').onclick = (e) => { if (e.target.id === 'modal-my-qr') document.getElementById('modal-my-qr').classList.add('hidden'); };
         document.getElementById('btn-save-myqr').onclick = async () => {
@@ -4214,38 +4278,44 @@
           await save(false); renderMyQRModal(); showToast('マイ名刺QRを更新しました');
         };
 
-        // Backup & Cloud Storage Modal
-        const openDataModal = () => { renderBackupModalState(); document.getElementById('modal-data').classList.remove('hidden'); };
-        document.getElementById('btn-export-menu').onclick = openDataModal;
-        document.getElementById('btn-reminder-backup').onclick = openDataModal;
+        // Backup Modal (Save only)
+        const openBackupModal = () => { renderBackupModalState(); document.getElementById('modal-backup').classList.remove('hidden'); };
+        document.getElementById('btn-reminder-backup').onclick = openBackupModal;
         document.getElementById('btn-reminder-dismiss').onclick = () => { state.reminderDismissed = true; checkBackupReminder(); };
-        document.getElementById('data-btn-close').onclick = () => document.getElementById('modal-data').classList.add('hidden');
-        document.getElementById('modal-data').onclick = (e) => { if (e.target.id === 'modal-data') document.getElementById('modal-data').classList.add('hidden'); };
+        document.getElementById('backup-btn-close').onclick = () => document.getElementById('modal-backup').classList.add('hidden');
+        document.getElementById('modal-backup').onclick = (e) => { if (e.target.id === 'modal-backup') document.getElementById('modal-backup').classList.add('hidden'); };
+
+        // Restore Modal (Import only)
+        document.getElementById('restore-btn-close').onclick = () => document.getElementById('modal-restore').classList.add('hidden');
+        document.getElementById('modal-restore').onclick = (e) => { if (e.target.id === 'modal-restore') document.getElementById('modal-restore').classList.add('hidden'); };
+
+        // Security Lock Modal (Optional)
+        document.getElementById('security-btn-close').onclick = () => document.getElementById('modal-security').classList.add('hidden');
+        document.getElementById('modal-security').onclick = (e) => { if (e.target.id === 'modal-security') document.getElementById('modal-security').classList.add('hidden'); };
 
         document.querySelectorAll('.dest-btn').forEach((b) => {
           b.onclick = async () => {
             state.settings.backupDest = b.dataset.dest;
             await save(false); renderBackupModalState();
-            showToast(`既定の保存先を「${CLOUD_DESTS[b.dataset.dest].name}」に設定しました`);
+            showToast(`保存先の目安を「${CLOUD_DESTS[b.dataset.dest].name}」にしました`);
           };
         });
 
         const getSelectedFmt = () => document.querySelector('input[name="bk-fmt"]:checked')?.value || 'json';
 
-        document.getElementById('btn-backup-cloud-share').onclick = async () => {
+        // Unified single save button: Web Share API -> File System Access API -> download fallback
+        document.getElementById('btn-backup-save').onclick = async () => {
           const fmt = getSelectedFmt();
           const f = buildBackupFile(fmt);
           const fileObj = new File([f.blob], f.name, { type: f.mime });
-          // 1) Try Web Share API with file (iPhone iCloud Drive / Android Google Drive)
           if (navigator.canShare && navigator.canShare({ files: [fileObj] })) {
             try {
               await navigator.share({ files: [fileObj], title: 'つながる名刺帳 バックアップ' });
               markBackupDone();
-              showToast('共有シートから保存しました');
+              showToast('共有シートからバックアップを保存しました');
               return;
             } catch (e) { if (e.name === 'AbortError') return; }
           }
-          // 2) Try File System Access API (PC Google Drive / iCloud Drive / OneDrive / Dropbox sync folder)
           if (window.showSaveFilePicker) {
             try {
               const handle = await window.showSaveFilePicker({ suggestedName: f.name });
@@ -4253,25 +4323,15 @@
               await writable.write(f.blob);
               await writable.close();
               markBackupDone();
-              showToast(`指定フォルダへ ${f.name} を保存しました`);
+              showToast(`${f.name} を保存しました`);
               return;
             } catch (e) { if (e.name === 'AbortError') return; }
           }
-          // 3) Fallback download
           const a = document.createElement('a');
           a.href = URL.createObjectURL(f.blob); a.download = f.name; a.click();
           URL.revokeObjectURL(a.href);
           markBackupDone();
-          showToast(`${f.name} をダウンロードしました（下のリンクからクラウドへ保存できます）`);
-        };
-
-        document.getElementById('btn-backup-download').onclick = () => {
-          const f = buildBackupFile(getSelectedFmt());
-          const a = document.createElement('a');
-          a.href = URL.createObjectURL(f.blob); a.download = f.name; a.click();
-          URL.revokeObjectURL(a.href);
-          markBackupDone();
-          showToast(`${f.name} をダウンロードしました`);
+          showToast(`${f.name} を保存しました`);
         };
 
         document.getElementById('input-import-json').onchange = (e) => {
@@ -4287,7 +4347,7 @@
               state.nodePositions = {};
               await save(false);
               applyAppearance();
-              document.getElementById('modal-data').classList.add('hidden');
+              document.getElementById('modal-restore').classList.add('hidden');
               setView('list');
               showToast(`完全バックアップから ${state.cards.length}件を復元しました`);
             } catch (_) { showToast('JSONファイルの形式が正しくありません'); }
@@ -4296,35 +4356,34 @@
         };
 
         // Appearance (5 Themes & 7 Fonts)
-        document.getElementById('btn-theme-menu').onclick = () => {
-          renderThemeModal();
-          document.getElementById('modal-theme').classList.remove('hidden');
-        };
         document.getElementById('theme-btn-close').onclick = () => document.getElementById('modal-theme').classList.add('hidden');
         document.getElementById('modal-theme').onclick = (e) => { if (e.target.id === 'modal-theme') document.getElementById('modal-theme').classList.add('hidden'); };
 
-        // Passcode (#30)
+        // Optional Passcode Lock
         document.getElementById('btn-set-passcode').onclick = async () => {
           const code = document.getElementById('input-passcode').value.trim();
           if (!/^\d{4}$/.test(code)) { showToast('4桁の数字を入力してください'); return; }
           state.settings.passcodeHash = await hashPasscode(code);
           document.getElementById('input-passcode').value = '';
           await save(false); renderBackupModalState();
-          showToast('パスコードロックを設定しました');
+          showToast('アプリ起動ロックを設定しました');
         };
         document.getElementById('btn-clear-passcode').onclick = async () => {
           state.settings.passcodeHash = '';
           await save(false); renderBackupModalState();
-          showToast('パスコードロックを解除しました');
+          showToast('アプリ起動ロックを解除しました');
         };
-        document.getElementById('btn-lock-now').onclick = showLockScreen;
+        document.getElementById('btn-lock-now').onclick = () => {
+          closeMenuDrawer();
+          showLockScreen();
+        };
 
         document.getElementById('btn-reset-demo').onclick = async () => {
           state.cards = JSON.parse(JSON.stringify(DEMO_DATA.cards));
           state.relations = JSON.parse(JSON.stringify(DEMO_DATA.relations));
           state.nodePositions = {}; state.graphFocusId = ''; state.pathNodes = null; state.pathEdgeKeys = null;
           await save(false);
-          document.getElementById('modal-data').classList.add('hidden');
+          closeMenuDrawer();
           setView('list');
           showToast('サンプルデータに戻しました');
         };
