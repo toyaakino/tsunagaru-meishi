@@ -8,64 +8,179 @@
   <meta name="apple-mobile-web-app-title" content="つながる名刺帳" />
   <meta name="theme-color" content="#2563eb" />
   <title>つながる名刺帳 Pro — 人脈連想・ScanSnap対応 名刺管理アプリ</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&family=Shippori+Mincho:wght@400;500;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    :root {
-      --background: #f8fafc;
+    * { box-sizing: border-box; }
+
+    /* Default fallback & Apple / iOS Clean */
+    :root, [data-theme="apple"] {
+      --background: #f5f5f7;
       --content: #ffffff;
       --card: #ffffff;
-      --card-border: #e2e8f0;
-      --border: #cbd5e1;
-      --foreground: #0f172a;
-      --muted-foreground: #64748b;
-      --placeholder: #94a3b8;
-      --primary: #2563eb;
+      --card-border: rgba(0, 0, 0, 0.06);
+      --border: #d2d2d7;
+      --foreground: #1d1d1f;
+      --muted-foreground: #6e6e73;
+      --placeholder: #86868b;
+      --primary: #0071e3;
       --primary-foreground: #ffffff;
       --accent: #0ea5e9;
-      --link: #2563eb;
-      --success: #16a34a;
-      --warning: #d97706;
+      --link: #0066cc;
+      --success: #1a7f37;
+      --warning: #b45309;
       --error: #dc2626;
-      --chart-1: #2563eb;
+      --chart-1: #0071e3;
       --chart-2: #0d9488;
       --chart-3: #d97706;
-      --chart-4: #7c3aed;
+      --chart-4: #6366f1;
       --chart-5: #e11d48;
-      --chart-6: #4f46e5;
+      --chart-6: #64748b;
+      --card-radius: 16px;
+      --card-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+      --page-bg: #f5f5f7;
     }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --background: #0b1120;
-        --content: #0f172a;
-        --card: #111827;
-        --card-border: #1f2937;
-        --border: #334155;
-        --foreground: #f1f5f9;
-        --muted-foreground: #94a3b8;
-        --placeholder: #64748b;
-        --primary: #3b82f6;
-        --primary-foreground: #ffffff;
-        --accent: #38bdf8;
-        --link: #60a5fa;
-        --success: #22c55e;
-        --warning: #f59e0b;
-        --error: #f87171;
-        --chart-1: #60a5fa;
-        --chart-2: #2dd4bf;
-        --chart-3: #fbbf24;
-        --chart-4: #a78bfa;
-        --chart-5: #fb7185;
-        --chart-6: #818cf8;
-      }
+
+    /* Cafe Warm */
+    [data-theme="cafe"] {
+      --background: #f6f2ea;
+      --content: #fffdf9;
+      --card: #fffdf9;
+      --card-border: #e6dfd2;
+      --border: #d8cebe;
+      --foreground: #2c2620;
+      --muted-foreground: #6d6255;
+      --placeholder: #9a8d7d;
+      --primary: #3a6b4c;
+      --primary-foreground: #ffffff;
+      --accent: #a66c28;
+      --link: #2f5d42;
+      --success: #2f5d42;
+      --warning: #b4690e;
+      --error: #b83a2d;
+      --chart-1: #3a6b4c;
+      --chart-2: #a66c28;
+      --chart-3: #7f5539;
+      --chart-4: #52796f;
+      --chart-5: #bc6c25;
+      --chart-6: #6c757d;
+      --card-radius: 16px;
+      --card-shadow: 0 3px 12px rgba(74, 58, 40, 0.06);
+      --page-bg: #f6f2ea;
     }
-    * { box-sizing: border-box; }
+
+    /* Editorial / Swiss */
+    [data-theme="editorial"] {
+      --background: #fafafa;
+      --content: #ffffff;
+      --card: #ffffff;
+      --card-border: #e4e4e7;
+      --border: #d4d4d8;
+      --foreground: #111111;
+      --muted-foreground: #52525b;
+      --placeholder: #a1a1aa;
+      --primary: #111111;
+      --primary-foreground: #ffffff;
+      --accent: #dc2626;
+      --link: #111111;
+      --success: #15803d;
+      --warning: #a16207;
+      --error: #dc2626;
+      --chart-1: #111111;
+      --chart-2: #52525b;
+      --chart-3: #dc2626;
+      --chart-4: #2563eb;
+      --chart-5: #71717a;
+      --chart-6: #3f3f46;
+      --card-radius: 4px;
+      --card-shadow: none;
+      --page-bg: #fafafa;
+    }
+    [data-theme="editorial"] .card-surface {
+      border-top: 2px solid #111111;
+    }
+
+    /* Spatial Glass */
+    [data-theme="glass"] {
+      --background: #eef2ff;
+      --content: rgba(255, 255, 255, 0.72);
+      --card: rgba(255, 255, 255, 0.68);
+      --card-border: rgba(255, 255, 255, 0.85);
+      --border: rgba(15, 23, 42, 0.14);
+      --foreground: #0f172a;
+      --muted-foreground: #475569;
+      --placeholder: #64748b;
+      --primary: #0f172a;
+      --primary-foreground: #ffffff;
+      --accent: #2563eb;
+      --link: #1d4ed8;
+      --success: #059669;
+      --warning: #d97706;
+      --error: #e11d48;
+      --chart-1: #2563eb;
+      --chart-2: #0d9488;
+      --chart-3: #7c3aed;
+      --chart-4: #0284c7;
+      --chart-5: #e11d48;
+      --chart-6: #475569;
+      --card-radius: 18px;
+      --card-shadow: 0 8px 30px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      --page-bg: radial-gradient(circle at 12% 10%, #dbeafe 0%, #eef2ff 36%, #f8fafc 76%);
+    }
+    [data-theme="glass"] .card-surface {
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+
+    /* Obsidian Pro */
+    [data-theme="obsidian"] {
+      --background: #09090b;
+      --content: #111113;
+      --card: #111113;
+      --card-border: #27272a;
+      --border: #27272a;
+      --foreground: #fafafa;
+      --muted-foreground: #a1a1aa;
+      --placeholder: #71717a;
+      --primary: #fafafa;
+      --primary-foreground: #09090b;
+      --accent: #38bdf8;
+      --link: #e4e4e7;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --error: #f87171;
+      --chart-1: #e4e4e7;
+      --chart-2: #38bdf8;
+      --chart-3: #a78bfa;
+      --chart-4: #2dd4bf;
+      --chart-5: #fb7185;
+      --chart-6: #a1a1aa;
+      --card-radius: 10px;
+      --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      --page-bg: #09090b;
+    }
+
+    /* 7 Font presets */
+    [data-font="system"] { --app-font: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif; }
+    [data-font="noto"] { --app-font: "Noto Sans JP", "Hiragino Sans", sans-serif; }
+    [data-font="inter_noto"] { --app-font: "Inter", "Noto Sans JP", -apple-system, sans-serif; }
+    [data-font="zen_kaku"] { --app-font: "Zen Kaku Gothic New", "Noto Sans JP", sans-serif; }
+    [data-font="zen_maru"] { --app-font: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Noto Sans JP", sans-serif; }
+    [data-font="shippori"] { --app-font: "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", Georgia, serif; }
+    [data-font="mono_mix"] { --app-font: "IBM Plex Mono", "Noto Sans JP", ui-monospace, SFMono-Regular, monospace; }
+
     body {
       margin: 0;
-      background-color: var(--background);
+      background: var(--page-bg, var(--background));
+      background-attachment: fixed;
       color: var(--foreground);
+      font-family: var(--app-font, -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif);
       font-size: 14px;
       line-height: 1.5;
       -webkit-tap-highlight-color: transparent;
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
     .tabular-nums { font-variant-numeric: tabular-nums; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -76,11 +191,12 @@
     .card-surface {
       background: var(--card);
       border: 1px solid var(--card-border);
-      border-radius: 14px;
+      border-radius: var(--card-radius, 14px);
+      box-shadow: var(--card-shadow, none);
     }
     .sheet-backdrop {
-      background: color-mix(in srgb, var(--background) 50%, rgba(0, 0, 0, 0.58));
-      backdrop-filter: blur(4px);
+      background: color-mix(in srgb, var(--background) 45%, rgba(0, 0, 0, 0.58));
+      backdrop-filter: blur(5px);
     }
     @keyframes fadeSlideUp {
       from { opacity: 0; transform: translateY(10px); }
@@ -89,7 +205,7 @@
     .animate-in { animation: fadeSlideUp 0.18s ease-out both; }
   </style>
 </head>
-<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen flex flex-col">
+<body class="text-[var(--foreground)] antialiased min-h-screen flex flex-col">
 
   <!-- Passcode Lock Overlay (#30) -->
   <div id="lock-screen" class="hidden fixed inset-0 z-[100] bg-[var(--background)] flex items-center justify-center p-4">
@@ -151,6 +267,10 @@
       </nav>
 
       <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-theme-menu" title="テーマ・フォント切替" class="h-8 px-2.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--background)] text-xs font-medium flex items-center gap-1 transition">
+          <svg class="w-4 h-4 text-[var(--primary)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+          <span class="hidden md:inline">見た目</span>
+        </button>
         <button id="btn-my-qr" title="マイ名刺QR" class="h-8 px-2.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--background)] text-xs font-medium flex items-center gap-1 transition">
           <svg class="w-4 h-4 text-[var(--primary)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 20h2"/></svg>
           <span class="hidden md:inline">マイQR</span>
@@ -797,6 +917,27 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL: THEME & FONT SWITCHER ==================== -->
+  <div id="modal-theme" class="hidden fixed inset-0 z-50 sheet-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="animate-in bg-[var(--card)] border border-[var(--border)] rounded-t-2xl sm:rounded-2xl w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden shadow-xl">
+      <div class="px-4 py-3 border-b border-[var(--card-border)] flex items-center justify-between shrink-0">
+        <h3 class="text-sm font-bold">見た目設定（テーマ・フォント）</h3>
+        <button id="theme-btn-close" class="p-1 text-[var(--muted-foreground)] hover:text-[var(--foreground)]">✕</button>
+      </div>
+      <div class="p-4 space-y-4 overflow-y-auto text-xs">
+        <div class="space-y-2">
+          <div class="font-bold">テーマ（5種類）</div>
+          <div id="theme-options-grid" class="grid grid-cols-1 gap-1.5"></div>
+        </div>
+        <div class="space-y-2 pt-2 border-t border-[var(--card-border)]">
+          <div class="font-bold">フォント（7種類・無料）</div>
+          <div id="font-options-grid" class="grid grid-cols-1 gap-1.5"></div>
+          <p class="text-[var(--muted-foreground)] pt-1">※ 公開版（GitHub Pages / スマホブラウザ）では Google Fonts から各書体が自動で読み込まれ、そのまま表示されます。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== MODAL: MY DIGITAL CARD QR (#21) ==================== -->
   <div id="modal-my-qr" class="hidden fixed inset-0 z-50 sheet-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="animate-in bg-[var(--card)] border border-[var(--border)] rounded-t-2xl sm:rounded-2xl w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden shadow-xl">
@@ -1061,9 +1202,29 @@
           backupDest: 'gdrive',
           lastBackupAt: '',
           changesSinceBackup: 0,
-          passcodeHash: ''
+          passcodeHash: '',
+          theme: 'apple',
+          font: 'system'
         }
       };
+
+      const THEME_PRESETS = [
+        { key: 'apple', label: 'Apple / iOS 風クリーン', desc: '真っ白×余白たっぷりの王道', bg: '#f5f5f7', accent: '#0071e3' },
+        { key: 'cafe', label: 'カフェ・ウォーム風', desc: '柔らかいオフホワイト×深い緑', bg: '#f6f2ea', accent: '#3a6b4c' },
+        { key: 'editorial', label: 'Editorial / スイス風', desc: '雑誌・建築っぽい白×墨黒×罫線', bg: '#fafafa', accent: '#111111' },
+        { key: 'glass', label: 'Spatial / 透明感', desc: '淡い光に透けるすりガラス', bg: '#e0e7ff', accent: '#0f172a' },
+        { key: 'obsidian', label: 'Obsidian / 極上ダーク', desc: '漆黒×ヘアラインのプロ仕様', bg: '#09090b', accent: '#fafafa' }
+      ];
+
+      const FONT_PRESETS = [
+        { key: 'system', label: 'システム標準', desc: '読込ゼロ・一番自然で爆速', sample: '佐藤 健一 / 2026-12-18', css: '-apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif' },
+        { key: 'noto', label: 'Noto Sans JP', desc: 'バランス抜群の王道ゴシック', sample: '佐藤 健一 / 2026-12-18', css: '"Noto Sans JP", sans-serif' },
+        { key: 'inter_noto', label: 'Inter × Noto Sans JP', desc: '英数字だけシュッと洗練', sample: 'MIRAI SEKKEI / 2026-12-18', css: '"Inter", "Noto Sans JP", sans-serif' },
+        { key: 'zen_kaku', label: 'Zen Kaku Gothic New', desc: '細身で都会的な角ゴシック', sample: '佐藤 健一 / 2026-12-18', css: '"Zen Kaku Gothic New", "Noto Sans JP", sans-serif' },
+        { key: 'zen_maru', label: 'Zen Maru Gothic', desc: '角が丸く優しい雰囲気', sample: '佐藤 健一 / 2026-12-18', css: '"Zen Maru Gothic", "Noto Sans JP", sans-serif' },
+        { key: 'shippori', label: 'Shippori Mincho（明朝）', desc: '上品で高級手帳っぽい明朝体', sample: '佐藤 健一 / 2026-12-18', css: '"Shippori Mincho", "Hiragino Mincho ProN", serif' },
+        { key: 'mono_mix', label: 'IBM Plex Mono × Noto Sans JP', desc: '数字や社名が等幅でクール', sample: 'MIRAI SEKKEI / 2026-12-18', css: '"IBM Plex Mono", "Noto Sans JP", monospace' }
+      ];
 
       // ============================================================
       // 2. STATE & INDEXEDDB PERSISTENCE
@@ -3563,6 +3724,7 @@
               if (parsed.settings) state.settings = Object.assign(state.settings, parsed.settings);
               state.nodePositions = {};
               await save(false);
+              applyAppearance();
               document.getElementById('modal-data').classList.add('hidden');
               setView('list');
               showToast(`完全バックアップから ${state.cards.length}件を復元しました`);
@@ -3570,6 +3732,14 @@
           };
           reader.readAsText(file); e.target.value = '';
         };
+
+        // Appearance (5 Themes & 7 Fonts)
+        document.getElementById('btn-theme-menu').onclick = () => {
+          renderThemeModal();
+          document.getElementById('modal-theme').classList.remove('hidden');
+        };
+        document.getElementById('theme-btn-close').onclick = () => document.getElementById('modal-theme').classList.add('hidden');
+        document.getElementById('modal-theme').onclick = (e) => { if (e.target.id === 'modal-theme') document.getElementById('modal-theme').classList.add('hidden'); };
 
         // Passcode (#30)
         document.getElementById('btn-set-passcode').onclick = async () => {
@@ -3603,12 +3773,76 @@
         });
       }
 
+      function applyAppearance() {
+        const theme = THEME_PRESETS.some((t) => t.key === state.settings.theme) ? state.settings.theme : 'apple';
+        const font = FONT_PRESETS.some((f) => f.key === state.settings.font) ? state.settings.font : 'system';
+        state.settings.theme = theme;
+        state.settings.font = font;
+        document.documentElement.setAttribute('data-theme', theme);
+        document.documentElement.setAttribute('data-font', font);
+        const themeMeta = document.querySelector('meta[name="theme-color"]');
+        if (themeMeta) themeMeta.setAttribute('content', THEME_PRESETS.find((t) => t.key === theme)?.accent || '#0071e3');
+        if (state.view === 'graph') renderGraphOrTree();
+        else if (state.view === 'list') renderList();
+      }
+
+      function renderThemeModal() {
+        const curTheme = state.settings.theme || 'apple';
+        const curFont = state.settings.font || 'system';
+        const tGrid = document.getElementById('theme-options-grid');
+        tGrid.innerHTML = THEME_PRESETS.map((t) => {
+          const active = t.key === curTheme;
+          return `<button type="button" data-pick-theme="${t.key}" class="w-full p-2.5 rounded-xl border text-left flex items-center justify-between gap-2 transition ${active ? 'border-[var(--primary)] bg-[var(--primary)]/10' : 'border-[var(--border)] bg-[var(--background)]/60 hover:border-[var(--primary)]/60'}">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-7 h-7 rounded-lg border border-black/10 shrink-0 flex items-center justify-center" style="background:${t.bg}">
+                <span class="w-3 h-3 rounded-full" style="background:${t.accent}"></span>
+              </span>
+              <div class="min-w-0">
+                <div class="font-bold truncate">${esc(t.label)}</div>
+                <div class="text-[var(--muted-foreground)] truncate">${esc(t.desc)}</div>
+              </div>
+            </div>
+            <span class="shrink-0 font-bold ${active ? 'text-[var(--primary)]' : 'opacity-0'}">✓</span>
+          </button>`;
+        }).join('');
+        tGrid.querySelectorAll('[data-pick-theme]').forEach((b) => {
+          b.onclick = async () => {
+            state.settings.theme = b.dataset.pickTheme;
+            applyAppearance();
+            renderThemeModal();
+            await save(false);
+          };
+        });
+
+        const fGrid = document.getElementById('font-options-grid');
+        fGrid.innerHTML = FONT_PRESETS.map((f) => {
+          const active = f.key === curFont;
+          return `<button type="button" data-pick-font="${f.key}" class="w-full p-2.5 rounded-xl border text-left flex items-center justify-between gap-2 transition ${active ? 'border-[var(--primary)] bg-[var(--primary)]/10' : 'border-[var(--border)] bg-[var(--background)]/60 hover:border-[var(--primary)]/60'}">
+            <div class="min-w-0">
+              <div class="font-bold truncate">${esc(f.label)}</div>
+              <div class="text-[var(--muted-foreground)] truncate">${esc(f.desc)}</div>
+              <div class="mt-0.5 text-sm truncate" style="font-family:${esc(f.css)}">${esc(f.sample)}</div>
+            </div>
+            <span class="shrink-0 font-bold ${active ? 'text-[var(--primary)]' : 'opacity-0'}">✓</span>
+          </button>`;
+        }).join('');
+        fGrid.querySelectorAll('[data-pick-font]').forEach((b) => {
+          b.onclick = async () => {
+            state.settings.font = b.dataset.pickFont;
+            applyAppearance();
+            renderThemeModal();
+            await save(false);
+          };
+        });
+      }
+
       // Boot
       (async () => {
         setupPWA();
         renderLockKeypad();
         renderTraitPresets();
         await load();
+        applyAppearance();
         bindEvents();
         initNodePositions();
         resetScanForm(false);
