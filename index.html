@@ -1619,6 +1619,60 @@
         return s;
       }
 
+      // Data normalization on save / OCR / import
+      function toHalfWidthAscii(str) {
+        if (!str) return '';
+        return String(str)
+          .replace(/[\uFF01-\uFF5E]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
+          .replace(/\u3000/g, ' ');
+      }
+      function normalizeCompany(str) {
+        if (!str) return '';
+        return toHalfWidthAscii(str)
+          .replace(/㈱|\(株\)/g, '株式会社')
+          .replace(/㈲|\(有\)/g, '有限会社')
+          .replace(/\(同\)/g, '合同会社')
+          .replace(/\(合\)/g, '合資会社')
+          .replace(/\(一社\)/g, '一般社団法人')
+          .replace(/\(一財\)/g, '一般財団法人')
+          .replace(/\(公社\)/g, '公益社団法人')
+          .replace(/\(公財\)/g, '公益財団法人')
+          .replace(/\(特非\)/g, '特定非営利活動法人')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+      function normalizePhone(str) {
+        if (!str) return '';
+        let s = toHalfWidthAscii(str)
+          .replace(/[ー−―‐－–—〜~]/g, '-')
+          .replace(/(\d+)\s*\(\s*(\d+)\s*\)\s*(\d+)/g, '$1-$2-$3')
+          .replace(/[()]/g, '-')
+          .replace(/(\d)\s+(\d)/g, '$1-$2')
+          .replace(/-+/g, '-')
+          .replace(/^-|-$/g, '')
+          .trim();
+        if (/^0\d{9,10}$/.test(s)) {
+          if (s.length === 11 && /^0[25789]0/.test(s)) s = `${s.slice(0, 3)}-${s.slice(3, 7)}-${s.slice(7)}`;
+          else if (s.length === 10 && /^(0120|0800)/.test(s)) s = `${s.slice(0, 4)}-${s.slice(4, 7)}-${s.slice(7)}`;
+          else if (s.length === 10 && /^0[36]/.test(s)) s = `${s.slice(0, 2)}-${s.slice(2, 6)}-${s.slice(6)}`;
+          else if (s.length === 10) s = `${s.slice(0, 3)}-${s.slice(3, 6)}-${s.slice(6)}`;
+        }
+        return s;
+      }
+      function normalizeAddress(str) {
+        if (!str) return '';
+        let s = toHalfWidthAscii(str)
+          .replace(/〒\s*(\d{3})[ー−―‐－–—-]?\s*(\d{4})/g, '〒$1-$2');
+        s = s.replace(/(\d)[ー−―‐－–—](\d)/g, '$1-$2').replace(/(\d)[ー−―‐－–—](\d)/g, '$1-$2');
+        return s.replace(/\s+/g, ' ').trim();
+      }
+      function normalizeEmail(str) {
+        return str ? toHalfWidthAscii(str).replace(/\s+/g, '').trim() : '';
+      }
+      function normalizeUrl(str) {
+        return str ? toHalfWidthAscii(str).replace(/\s+/g, '').trim() : '';
+      }
+
       function getRelMeta(type) {
         const mapped = (type === 'tax' || type === 'lawyer') ? 'pro' : type;
         const list = getRelTypes();
@@ -1708,14 +1762,14 @@
           name: c.name || '',
           kana: c.kana || '',
           aliases: Array.isArray(c.aliases) ? c.aliases : [],
-          company: c.company || '',
+          company: normalizeCompany(c.company || ''),
           industry: c.industry || '',
           roleTags: Array.isArray(c.roleTags) ? c.roleTags : (c.industry ? [c.industry] : []),
-          title: c.title || '',
-          phone: c.phone || '',
-          email: c.email || '',
-          address: c.address || '',
-          url: c.url || '',
+          title: toHalfWidthAscii(c.title || '').replace(/\s+/g, ' ').trim(),
+          phone: normalizePhone(c.phone || ''),
+          email: normalizeEmail(c.email || ''),
+          address: normalizeAddress(c.address || ''),
+          url: normalizeUrl(c.url || ''),
           sns: c.sns || { x: '', instagram: '', facebook: '', linkedin: '' },
           event: c.event || '',
           traits: Array.isArray(c.traits) ? c.traits : [],
@@ -3694,26 +3748,26 @@
       function removeTrait(i) { state.pendingTraits.splice(i, 1); renderChipList('f-traits-chips', state.pendingTraits, removeTrait); }
 
       function parseCardText(raw) {
-        const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+        const lines = raw.split(/\r?\n/).map((l) => toHalfWidthAscii(l).trim()).filter(Boolean);
         let email = '', phone = '', address = '', company = '', title = '', name = '', url = '';
         const emailRe = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
         const urlRe = /https?:\/\/[^\s]+/i;
-        const phoneRe = /(?:0\d{1,4}[-\s]?\d{1,4}[-\s]?\d{3,4})/;
-        const zipRe = /〒?\d{3}-\d{4}/;
-        const companyRe = /(株式会社|有限会社|合同会社|一般社団法人|銀行|信用金庫|事務所|Inc\.?|Corp\.?|LLC|Co\.,?\s*Ltd\.?)/i;
+        const phoneRe = /(?:0\d{1,4}[-\s()ー−―‐－–—]*\d{1,4}[-\s()ー−―‐－–—]*\d{3,4})/;
+        const zipRe = /〒?\s*\d{3}[-\sー−―‐－–—]?\d{4}/;
+        const companyRe = /(株式会社|有限会社|合同会社|一般社団法人|㈱|\(株\)|㈲|\(有\)|\(同\)|銀行|信用金庫|事務所|Inc\.?|Corp\.?|LLC|Co\.,?\s*Ltd\.?)/i;
         const titleRe = /(代表取締役|取締役|社長|副社長|部長|次長|課長|係長|マネージャー|リーダー|ディレクター|代表|支店|営業|調査役|主任)/;
         const rem = [];
         for (const line of lines) {
           let used = false;
-          const u = line.match(urlRe); if (u && !url) { url = u[0]; used = true; }
-          const em = line.match(emailRe); if (em && !email) { email = em[0]; used = true; }
-          const ph = line.match(phoneRe); if (ph && !phone) { phone = ph[0].replace(/\s+/g, '-'); used = true; }
-          if ((zipRe.test(line) || /(都|道|府|県).+(市|区|町|村)/.test(line)) && !address) { address = line.replace(/^住所[:：\s]*/, ''); used = true; }
+          const u = line.match(urlRe); if (u && !url) { url = normalizeUrl(u[0]); used = true; }
+          const em = line.match(emailRe); if (em && !email) { email = normalizeEmail(em[0]); used = true; }
+          const ph = line.match(phoneRe); if (ph && !phone) { phone = normalizePhone(ph[0]); used = true; }
+          if ((zipRe.test(line) || /(都|道|府|県).+(市|区|町|村)/.test(line)) && !address) { address = normalizeAddress(line.replace(/^住所[:：\s]*/, '')); used = true; }
           if (!used) rem.push(line);
         }
         const left = [];
         for (const line of rem) {
-          if (!company && companyRe.test(line)) company = line;
+          if (!company && companyRe.test(line)) company = normalizeCompany(line);
           else if (!title && titleRe.test(line)) {
             const parts = line.split(/[\s　]{2,}/);
             if (parts.length >= 2) { title = parts[0]; if (!name) name = parts.slice(1).join(' '); }
@@ -3721,7 +3775,7 @@
           } else left.push(line);
         }
         if (!name && left.length) name = left.find((l) => l.length >= 2 && l.length <= 14) || left[0];
-        return { name, company, title, phone, email, address, url };
+        return { name, company: normalizeCompany(company), title: title.trim(), phone: normalizePhone(phone), email: normalizeEmail(email), address: normalizeAddress(address), url: normalizeUrl(url) };
       }
 
       async function saveCardForm(stayForNext = false) {
@@ -3735,14 +3789,14 @@
           name: nameVal,
           kana: document.getElementById('f-kana').value.trim(),
           aliases: [...state.pendingAliases],
-          company: document.getElementById('f-company').value.trim(),
+          company: normalizeCompany(document.getElementById('f-company').value),
           industry: indVal || roleTags[0] || '',
           roleTags,
-          title: document.getElementById('f-title').value.trim(),
-          phone: document.getElementById('f-phone').value.trim(),
-          email: document.getElementById('f-email').value.trim(),
-          url: document.getElementById('f-url').value.trim(),
-          address: document.getElementById('f-address').value.trim(),
+          title: toHalfWidthAscii(document.getElementById('f-title').value).replace(/\s+/g, ' ').trim(),
+          phone: normalizePhone(document.getElementById('f-phone').value),
+          email: normalizeEmail(document.getElementById('f-email').value),
+          url: normalizeUrl(document.getElementById('f-url').value),
+          address: normalizeAddress(document.getElementById('f-address').value),
           createdAt: document.getElementById('f-created-at').value || todayStr(),
           event: document.getElementById('f-event').value.trim(),
           favorite: document.getElementById('f-favorite').checked,
