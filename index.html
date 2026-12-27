@@ -203,9 +203,95 @@
       to { opacity: 1; transform: translateY(0); }
     }
     .animate-in { animation: fadeSlideUp 0.18s ease-out both; }
+
+    /* Opening Splash Movie (~3s) */
+    #opening-splash {
+      background: var(--page-bg, var(--background));
+      transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #opening-splash.splash-hide {
+      opacity: 0;
+      transform: scale(1.03);
+      pointer-events: none;
+    }
+    @keyframes splashDraw {
+      from { stroke-dashoffset: 120; opacity: 0.2; }
+      to { stroke-dashoffset: 0; opacity: 0.9; }
+    }
+    @keyframes splashPop {
+      0% { transform: scale(0); opacity: 0; }
+      70% { transform: scale(1.12); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes splashRingPulse {
+      0% { transform: scale(0.85); opacity: 0.65; }
+      100% { transform: scale(1.75); opacity: 0; }
+    }
+    @keyframes splashTextIn {
+      0% { opacity: 0; transform: translateY(12px); letter-spacing: 0.16em; }
+      100% { opacity: 1; transform: translateY(0); letter-spacing: 0.04em; }
+    }
+    @keyframes splashBar {
+      from { width: 0%; }
+      to { width: 100%; }
+    }
+    .sp-line { stroke-dasharray: 120; stroke-dashoffset: 120; animation: splashDraw 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .sp-node { transform-box: fill-box; transform-origin: center; transform: scale(0); opacity: 0; animation: splashPop 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .sp-pulse { transform-box: fill-box; transform-origin: center; animation: splashRingPulse 1.5s ease-out 0.35s infinite; }
+    .sp-title { opacity: 0; animation: splashTextIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) 1.05s forwards; }
+    .sp-sub { opacity: 0; animation: fadeSlideUp 0.6s ease-out 1.45s forwards; }
+    .sp-bar { animation: splashBar 2.8s linear forwards; }
   </style>
 </head>
 <body class="text-[var(--foreground)] antialiased min-h-screen flex flex-col">
+
+  <!-- Opening Splash Movie (~3s) -->
+  <div id="opening-splash" class="hidden fixed inset-0 z-[120] flex flex-col items-center justify-center p-6 select-none cursor-pointer">
+    <button id="btn-skip-splash" type="button" class="absolute top-4 right-4 px-3 py-1 rounded-full text-xs border border-[var(--border)] bg-[var(--card)]/80 text-[var(--muted-foreground)] hover:text-[var(--foreground)] backdrop-blur">
+      スキップ
+    </button>
+    <div id="splash-stage" class="flex flex-col items-center text-center max-w-xs w-full">
+      <svg class="w-48 h-36 overflow-visible" viewBox="0 0 240 160" fill="none">
+        <!-- Connection lines -->
+        <line x1="120" y1="80" x2="52" y2="42" stroke="var(--primary)" stroke-width="2" class="sp-line" style="animation-delay:0.45s" />
+        <line x1="120" y1="80" x2="188" y2="44" stroke="var(--chart-2, var(--primary))" stroke-width="2" class="sp-line" style="animation-delay:0.6s" />
+        <line x1="120" y1="80" x2="56" y2="122" stroke="var(--chart-3, var(--primary))" stroke-width="2" stroke-dasharray="4 3" class="sp-line" style="animation-delay:0.75s" />
+        <line x1="120" y1="80" x2="186" y2="120" stroke="var(--chart-4, var(--primary))" stroke-width="2" class="sp-line" style="animation-delay:0.9s" />
+        <!-- Pulse ring -->
+        <circle cx="120" cy="80" r="22" stroke="var(--primary)" stroke-width="1.5" opacity="0" class="sp-pulse" />
+        <!-- Center node (Me / Card) -->
+        <g class="sp-node" style="animation-delay:0.1s">
+          <circle cx="120" cy="80" r="22" fill="var(--primary)" />
+          <rect x="110" y="73" width="20" height="14" rx="2.5" stroke="var(--primary-foreground)" stroke-width="1.8" />
+          <circle cx="115.5" cy="80" r="2" fill="var(--primary-foreground)" />
+          <line x1="120" y1="78" x2="126" y2="78" stroke="var(--primary-foreground)" stroke-width="1.6" stroke-linecap="round" />
+          <line x1="120" y1="82" x2="124.5" y2="82" stroke="var(--primary-foreground)" stroke-width="1.6" stroke-linecap="round" />
+        </g>
+        <!-- Satellite nodes -->
+        <g class="sp-node" style="animation-delay:0.65s">
+          <circle cx="52" cy="42" r="12" fill="var(--card)" stroke="var(--primary)" stroke-width="2" />
+          <circle cx="52" cy="42" r="4" fill="var(--primary)" />
+        </g>
+        <g class="sp-node" style="animation-delay:0.8s">
+          <circle cx="188" cy="44" r="12" fill="var(--card)" stroke="var(--chart-2, var(--primary))" stroke-width="2" />
+          <circle cx="188" cy="44" r="4" fill="var(--chart-2, var(--primary))" />
+        </g>
+        <g class="sp-node" style="animation-delay:0.95s">
+          <circle cx="56" cy="122" r="11" fill="var(--card)" stroke="var(--chart-3, var(--primary))" stroke-width="2" />
+          <circle cx="56" cy="122" r="3.5" fill="var(--chart-3, var(--primary))" />
+        </g>
+        <g class="sp-node" style="animation-delay:1.05s">
+          <circle cx="186" cy="120" r="11" fill="var(--card)" stroke="var(--chart-4, var(--primary))" stroke-width="2" />
+          <circle cx="186" cy="120" r="3.5" fill="var(--chart-4, var(--primary))" />
+        </g>
+      </svg>
+      <div class="sp-title text-xl sm:text-2xl font-bold mt-2 text-[var(--foreground)]">つながる名刺帳</div>
+      <div class="sp-sub text-xs text-[var(--muted-foreground)] mt-1.5">人脈を、記憶からたどる。</div>
+      <div class="w-36 h-1 rounded-full bg-[var(--border)]/60 overflow-hidden mt-6">
+        <div class="sp-bar h-full rounded-full bg-[var(--primary)]"></div>
+      </div>
+    </div>
+  </div>
 
   <!-- Passcode Lock Overlay (#30) -->
   <div id="lock-screen" class="hidden fixed inset-0 z-[100] bg-[var(--background)] flex items-center justify-center p-4">
@@ -934,6 +1020,13 @@
           <div id="font-options-grid" class="grid grid-cols-1 gap-1.5"></div>
           <p class="text-[var(--muted-foreground)] pt-1">※ 公開版（GitHub Pages / スマホブラウザ）では Google Fonts から各書体が自動で読み込まれ、そのまま表示されます。</p>
         </div>
+        <div class="pt-2 border-t border-[var(--card-border)] flex items-center justify-between gap-2">
+          <label class="flex items-center gap-2 cursor-pointer select-none">
+            <input id="toggle-splash-enabled" type="checkbox" checked class="accent-[var(--primary)] w-4 h-4" />
+            <span class="font-medium">起動時オープニング（約3秒）</span>
+          </label>
+          <button id="btn-replay-splash" type="button" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] font-medium">もう一度見る</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1204,7 +1297,8 @@
           changesSinceBackup: 0,
           passcodeHash: '',
           theme: 'apple',
-          font: 'system'
+          font: 'system',
+          showSplash: true
         }
       };
 
@@ -3834,6 +3928,47 @@
             await save(false);
           };
         });
+
+        const splashToggle = document.getElementById('toggle-splash-enabled');
+        splashToggle.checked = state.settings.showSplash !== false;
+        splashToggle.onchange = async (e) => {
+          state.settings.showSplash = e.target.checked;
+          await save(false);
+          showToast(e.target.checked ? '起動時オープニングをオンにしました' : '起動時オープニングをオフにしました');
+        };
+        document.getElementById('btn-replay-splash').onclick = () => {
+          document.getElementById('modal-theme').classList.add('hidden');
+          playOpeningSplash();
+        };
+      }
+
+      let splashTimer = null;
+      let splashHideTimer = null;
+      function dismissOpeningSplash() {
+        const el = document.getElementById('opening-splash');
+        if (!el || el.classList.contains('hidden')) return;
+        clearTimeout(splashTimer);
+        clearTimeout(splashHideTimer);
+        el.classList.add('splash-hide');
+        splashHideTimer = setTimeout(() => {
+          el.classList.add('hidden');
+          el.classList.remove('splash-hide');
+        }, 460);
+      }
+
+      function playOpeningSplash() {
+        const el = document.getElementById('opening-splash');
+        const stage = document.getElementById('splash-stage');
+        if (!el || !stage) return;
+        clearTimeout(splashTimer);
+        clearTimeout(splashHideTimer);
+        // Restart CSS animations cleanly on replay
+        const clone = stage.cloneNode(true);
+        stage.parentNode.replaceChild(clone, stage);
+        el.classList.remove('hidden', 'splash-hide');
+        el.onclick = dismissOpeningSplash;
+        document.getElementById('btn-skip-splash').onclick = (e) => { e.stopPropagation(); dismissOpeningSplash(); };
+        splashTimer = setTimeout(dismissOpeningSplash, 2850);
       }
 
       // Boot
@@ -3849,6 +3984,7 @@
         renderBackupModalState();
         checkBackupReminder();
         setView('list');
+        if (state.settings.showSplash !== false) playOpeningSplash();
         if (state.settings.passcodeHash) showLockScreen();
       })();
     })();
