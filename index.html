@@ -1230,11 +1230,29 @@
         <p class="text-[var(--muted-foreground)] leading-relaxed">
           保存しておいたバックアップファイルや、ScanSnap・他社アプリの名刺データを読み込みます。
         </p>
-        <label class="w-full p-3.5 rounded-xl border border-[var(--primary)]/40 bg-[var(--primary)]/5 hover:border-[var(--primary)] flex flex-col gap-0.5 cursor-pointer transition">
-          <input id="input-import-json" type="file" accept="application/json,.json" class="hidden" />
-          <span class="text-sm font-bold text-[var(--primary)]">完全バックアップ（JSON）から復元</span>
-          <span class="text-[var(--muted-foreground)]">名刺・画像・人脈の繋がり・タグをまるごと元に戻します</span>
-        </label>
+        <div class="rounded-xl border border-[var(--primary)]/35 bg-[var(--primary)]/5 p-3.5 space-y-2.5">
+          <div class="text-sm font-bold text-[var(--primary)]">完全バックアップ（JSON）から復元</div>
+          <div class="space-y-1.5">
+            <label class="flex items-start gap-2 p-2 rounded-lg bg-[var(--card)] border border-[var(--border)] cursor-pointer">
+              <input type="radio" name="restore-mode" value="merge" checked class="mt-0.5 accent-[var(--primary)]" />
+              <div>
+                <div class="font-bold">今のデータを残して追加（おすすめ）</div>
+                <div class="text-[var(--muted-foreground)]">既存の名刺は消さず、新しい名刺・繋がり・タグだけ合流（重複は自動スキップ）</div>
+              </div>
+            </label>
+            <label class="flex items-start gap-2 p-2 rounded-lg bg-[var(--card)] border border-[var(--border)] cursor-pointer">
+              <input type="radio" name="restore-mode" value="overwrite" class="mt-0.5 accent-[var(--primary)]" />
+              <div>
+                <div class="font-bold">まるごと上書き（入れ替え）</div>
+                <div class="text-[var(--muted-foreground)]">今のデータをすべてバックアップ時点の状態に完全に入れ替えます</div>
+              </div>
+            </label>
+          </div>
+          <label class="w-full h-10 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-medium flex items-center justify-center cursor-pointer hover:opacity-90 transition">
+            <input id="input-import-json" type="file" accept="application/json,.json" class="hidden" />
+            JSONファイルを選んで復元する
+          </label>
+        </div>
         <label class="w-full p-3.5 rounded-xl border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] flex flex-col gap-0.5 cursor-pointer transition">
           <input id="input-import-csv-modal" type="file" accept=".csv,text/csv" class="hidden" />
           <span class="text-sm font-bold">CSV 一括インポート（ScanSnap / Excel）</span>
@@ -4336,20 +4354,103 @@
 
         document.getElementById('input-import-json').onchange = (e) => {
           const file = e.target.files?.[0]; if (!file) return;
+          const mode = document.querySelector('input[name="restore-mode"]:checked')?.value || 'merge';
           const reader = new FileReader();
           reader.onload = async () => {
             try {
               const parsed = JSON.parse(reader.result);
               if (!Array.isArray(parsed.cards) || !Array.isArray(parsed.relations)) throw new Error();
-              state.cards = parsed.cards.map(migrateCard);
-              state.relations = parsed.relations;
-              if (parsed.settings) state.settings = Object.assign(state.settings, parsed.settings);
+              const incomingCards = parsed.cards.map(migrateCard);
+
+              if (mode === 'overwrite') {
+                if (state.cards.length > 0 && !confirm('今の名刺データをすべてバックアップの内容に上書きします。よろしいですか？')) return;
+                state.cards = incomingCards;
+                state.relations = parsed.relations;
+                if (parsed.settings) state.settings = Object.assign(state.settings, parsed.settings);
+                state.nodePositions = {};
+                await save(false);
+                applyAppearance();
+                refreshAllTagUIs();
+                document.getElementById('modal-restore').classList.add('hidden');
+                setView('list');
+                showToast(`上書き復元：${state.cards.length}件の名刺を復元しました`);
+                return;
+              }
+
+              // Merge mode: keep existing cards, add only new cards/relations/tags, skip duplicates
+              const idMap = new Map();
+              let addedCards = 0, skippedCards = 0, addedRels = 0;
+
+              const findExistingMatch = (inc) => {
+                const byId = state.cards.find((c) => c.id === inc.id);
+                if (byId) return byId;
+                const incName = normalizeFuzzy(inc.name);
+                const incCo = normalizeFuzzy(inc.company);
+                const incMail = (inc.email || '').trim().toLowerCase();
+                const incTel = normalizeFuzzy(inc.phone);
+                return state.cards.find((c) => {
+                  if (incMail && (c.email || '').trim().toLowerCase() === incMail) return true;
+                  if (incTel && incTel.length >= 9 && normalizeFuzzy(c.phone) === incTel) return true;
+                  if (incName && normalizeFuzzy(c.name) === incName && (!incCo || !normalizeFuzzy(c.company) || normalizeFuzzy(c.company) === incCo)) return true;
+                  return false;
+                });
+              };
+
+              for (const inc of incomingCards) {
+                const existing = findExistingMatch(inc);
+                if (existing) {
+                  idMap.set(inc.id, existing.id);
+                  skippedCards++;
+                } else {
+                  const newId = state.cards.some((c) => c.id === inc.id) ? uid('c') : inc.id;
+                  idMap.set(inc.id, newId);
+                  state.cards.push({ ...inc, id: newId });
+                  addedCards++;
+                }
+              }
+
+              const validCardIds = new Set(state.cards.map((c) => c.id));
+              for (const rel of parsed.relations) {
+                const fromId = idMap.get(rel.fromId) || rel.fromId;
+                const toId = idMap.get(rel.toId) || rel.toId;
+                if (!validCardIds.has(fromId) || !validCardIds.has(toId) || fromId === toId) continue;
+                const dupRel = state.relations.some((r) => r.fromId === fromId && r.toId === toId && r.type === rel.type);
+                if (!dupRel) {
+                  state.relations.push({ ...rel, id: uid('r'), fromId, toId });
+                  addedRels++;
+                }
+              }
+
+              // Merge any custom 3-tier tags from backup without removing current tags
+              const incTags = parsed.settings?.tags;
+              if (incTags && state.settings.tags) {
+                if (Array.isArray(incTags.relations)) {
+                  for (const t of incTags.relations) {
+                    if (!state.settings.tags.relations.some((x) => x.key === t.key || x.label === t.label)) {
+                      const otherIdx = state.settings.tags.relations.findIndex((x) => x.key === 'other');
+                      if (otherIdx >= 0) state.settings.tags.relations.splice(otherIdx, 0, t);
+                      else state.settings.tags.relations.push(t);
+                    }
+                  }
+                }
+                if (Array.isArray(incTags.roles)) {
+                  for (const r of incTags.roles) {
+                    if (!state.settings.tags.roles.some((x) => x.label === r.label)) state.settings.tags.roles.push(r);
+                  }
+                }
+                if (Array.isArray(incTags.hints)) {
+                  for (const h of incTags.hints) {
+                    if (!state.settings.tags.hints.some((x) => x.label === h.label)) state.settings.tags.hints.push(h);
+                  }
+                }
+              }
+
               state.nodePositions = {};
               await save(false);
-              applyAppearance();
+              refreshAllTagUIs();
               document.getElementById('modal-restore').classList.add('hidden');
               setView('list');
-              showToast(`完全バックアップから ${state.cards.length}件を復元しました`);
+              showToast(`追加復元：名刺 +${addedCards}件・繋がり +${addedRels}件（重複 ${skippedCards}件スキップ）`);
             } catch (_) { showToast('JSONファイルの形式が正しくありません'); }
           };
           reader.readAsText(file); e.target.value = '';
