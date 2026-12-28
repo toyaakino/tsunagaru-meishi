@@ -770,7 +770,7 @@ function getPublicMapInfoForCard(card) {
         canView: !!matched.canViewMap,
         sharedCount: matched.sharedCount || 0,
         mapVisibility: matched.mapVisibility,
-        label: matched.canViewMap ? `🌐 公開OKマップを見る（${matched.sharedCount || 0}名）` : '🔒 相手のマップ（承認待ち）'
+        label: matched.canViewMap ? `人脈マップを見る（公開中 ${matched.sharedCount || 0}名）` : '人脈マップ（承認リクエストが必要）'
       };
     }
   }
@@ -782,7 +782,7 @@ function getPublicMapInfoForCard(card) {
       cardId: demo.cardId,
       canView: true,
       sharedCount: demo.nodes.length,
-      label: `🌐 公開OKマップを体験（${demo.nodes.length}名）`
+      label: `人脈マップを見る（体験・${demo.nodes.length}名）`
     };
   }
   return null;
@@ -801,17 +801,17 @@ function openDemoPublicMap(cardId) {
 async function openCardPublicMap(card) {
   const info = getPublicMapInfoForCard(card);
   if (!info) {
-    toast('この方はまだ公開OKマップを設定していません');
+    toast('この方はまだ人脈マップを公開していません');
     return;
   }
-  window.LinkCardApp?.switchView?.('share');
+  window.LinkCardApp?.setView?.('share');
   document.getElementById('share-tab-friends')?.click();
   if (info.kind === 'demo') {
     openDemoPublicMap(info.cardId);
     return;
   }
   if (!info.canView) {
-    toast('相手が「承認した人だけOK」設定です。招待コードで繋がり申請を送ってみましょう！');
+    toast('相手が「承認制」に設定しています。招待コードで繋がり申請を送ってみましょう！');
     return;
   }
   await loadFriendMap(info.uid);
@@ -823,7 +823,7 @@ function renderFriendsPanel() {
   const incomingPending = cloud.connections.filter((c) => c.status === 'pending' && c.targetId === uid);
   const accepted = cloud.connections.filter((c) => c.status === 'accepted');
 
-  // 登録済み名刺から見つかった公開OKマップ（リアルユーザー一致 ＋ サンプル公開OK体験）
+  // 登録済み名刺から見つかった公開マップ（リアルユーザー一致 ＋ サンプル体験）
   const appCards = window.LinkCardApp?.getState?.()?.cards || [];
   const cardMapEntries = [];
   const seenUids = new Set();
@@ -836,7 +836,7 @@ function renderFriendsPanel() {
       name: m.displayName,
       company: m.company || m.matchedEmail,
       canView: !!m.canViewMap,
-      badge: m.canViewMap ? `🌐 公開OK (${m.sharedCount}名)` : '🔒 承認制',
+      badge: m.canViewMap ? `公開中・${m.sharedCount}名` : '承認制',
       isDemo: false
     });
   }
@@ -850,7 +850,7 @@ function renderFriendsPanel() {
         name: c.name || demo.profile.displayName,
         company: c.company || demo.profile.company,
         canView: true,
-        badge: `🌐 サンプル公開OK (${demo.nodes.length}名)`,
+        badge: `体験・${demo.nodes.length}名`,
         isDemo: true
       });
     }
@@ -861,7 +861,7 @@ function renderFriendsPanel() {
   const autoListEl = document.getElementById('cloud-card-maps-list');
   if (autoListEl) {
     if (!cardMapEntries.length) {
-      autoListEl.innerHTML = '<div class="text-xs text-[var(--muted-foreground)] py-1">名刺を登録すると、同じアプリを使って公開OKにしている相手のマップがここに自動で出てきます！</div>';
+      autoListEl.innerHTML = '<div class="text-xs text-[var(--muted-foreground)] py-1">名刺を登録すると、マップを公開している相手がここに自動で表示されます。</div>';
     } else {
       autoListEl.innerHTML = cardMapEntries.map((item) => {
         const active = cloud.selectedFriendUid === (item.isDemo ? `demo_${item.key}` : item.key);
