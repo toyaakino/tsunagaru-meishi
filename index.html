@@ -252,45 +252,45 @@
       <svg class="w-44 h-36 overflow-visible" viewBox="0 0 220 160" fill="none" xmlns="http://www.w3.org/2000/svg">
         <defs>
           <linearGradient id="sp-bg" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#0b1120"/>
-            <stop offset="100%" stop-color="#1e3a8a"/>
-          </linearGradient>
-          <linearGradient id="sp-cyan" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#38bdf8"/>
-            <stop offset="100%" stop-color="#2563eb"/>
-          </linearGradient>
-          <linearGradient id="sp-white" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" stop-color="#ffffff"/>
-            <stop offset="100%" stop-color="#e2e8f0"/>
+            <stop offset="100%" stop-color="#f1f5f9"/>
+          </linearGradient>
+          <linearGradient id="sp-silver" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#e2e8f0"/>
+            <stop offset="100%" stop-color="#cbd5e1"/>
+          </linearGradient>
+          <linearGradient id="sp-ink" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#1e293b"/>
+            <stop offset="100%" stop-color="#0f172a"/>
           </linearGradient>
           <radialGradient id="sp-glow" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.28"/>
-            <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+            <stop offset="0%" stop-color="#94a3b8" stop-opacity="0.18"/>
+            <stop offset="100%" stop-color="#94a3b8" stop-opacity="0"/>
           </radialGradient>
         </defs>
         <!-- Soft ambient glow & minimalist orbital rings -->
         <circle cx="110" cy="80" r="68" fill="url(#sp-glow)" />
-        <ellipse cx="110" cy="80" rx="84" ry="34" transform="rotate(-14 110 80)" stroke="var(--primary)" stroke-opacity="0.22" stroke-width="1.2" class="sp-line" style="animation-delay:0.35s" />
-        <ellipse cx="110" cy="80" rx="84" ry="34" transform="rotate(14 110 80)" stroke="#38bdf8" stroke-opacity="0.28" stroke-width="1.2" class="sp-line" style="animation-delay:0.55s" />
+        <ellipse cx="110" cy="80" rx="84" ry="34" transform="rotate(-14 110 80)" stroke="var(--foreground)" stroke-opacity="0.14" stroke-width="1.2" class="sp-line" style="animation-delay:0.35s" />
+        <ellipse cx="110" cy="80" rx="84" ry="34" transform="rotate(14 110 80)" stroke="var(--primary)" stroke-opacity="0.22" stroke-width="1.2" class="sp-line" style="animation-delay:0.55s" />
         <!-- Pulse ring -->
-        <circle cx="110" cy="80" r="34" stroke="#38bdf8" stroke-width="1.5" opacity="0" class="sp-pulse" />
-        <!-- Sleek Center Brand Mark -->
+        <circle cx="110" cy="80" r="34" stroke="var(--foreground)" stroke-opacity="0.25" stroke-width="1.4" opacity="0" class="sp-pulse" />
+        <!-- White-Based Center Brand Mark -->
         <g class="sp-node" style="animation-delay:0.1s">
-          <rect x="74" y="44" width="72" height="72" rx="20" fill="url(#sp-bg)" stroke="rgba(255,255,255,0.18)" stroke-width="1.2" />
+          <rect x="74" y="44" width="72" height="72" rx="20" fill="url(#sp-bg)" stroke="#e2e8f0" stroke-width="1.5" />
           <g transform="translate(110 80)">
-            <!-- Back luminous cyan card-link -->
-            <rect x="-21" y="-12" width="32" height="22" rx="6" transform="rotate(-24)" fill="url(#sp-cyan)" fill-opacity="0.92" />
-            <!-- Front crisp pearl-white card-link -->
-            <rect x="-11" y="-10" width="32" height="22" rx="6" transform="rotate(20)" fill="url(#sp-white)" />
-            <!-- Subtle interlocking link accent -->
-            <rect x="-5" y="-2.5" width="12" height="5" rx="2.5" transform="rotate(-24)" fill="#0b1120" fill-opacity="0.82" />
-            <circle cx="9.5" cy="-1.5" r="2.2" fill="#2563eb" />
+            <!-- Back soft silver card-link -->
+            <rect x="-21" y="-12" width="32" height="22" rx="6" transform="rotate(-24)" fill="url(#sp-silver)" />
+            <!-- Front sleek charcoal card-link -->
+            <rect x="-11" y="-10" width="32" height="22" rx="6" transform="rotate(20)" fill="url(#sp-ink)" />
+            <!-- Minimalist white & sky accent link -->
+            <rect x="-5" y="-2.5" width="12" height="5" rx="2.5" transform="rotate(-24)" fill="#ffffff" fill-opacity="0.92" />
+            <circle cx="9.5" cy="-1.5" r="2.2" fill="#38bdf8" />
           </g>
         </g>
-        <!-- Subtle orbiting light points -->
-        <g class="sp-node" style="animation-delay:0.7s"><circle cx="34" cy="96" r="3.2" fill="#38bdf8" /></g>
-        <g class="sp-node" style="animation-delay:0.85s"><circle cx="186" cy="64" r="3.2" fill="var(--primary)" /></g>
-        <g class="sp-node" style="animation-delay:1.0s"><circle cx="172" cy="108" r="2.4" fill="#93c5fd" /></g>
+        <!-- Subtle orbiting points -->
+        <g class="sp-node" style="animation-delay:0.7s"><circle cx="34" cy="96" r="2.8" fill="var(--muted-foreground)" fill-opacity="0.5" /></g>
+        <g class="sp-node" style="animation-delay:0.85s"><circle cx="186" cy="64" r="2.8" fill="var(--primary)" fill-opacity="0.7" /></g>
+        <g class="sp-node" style="animation-delay:1.0s"><circle cx="172" cy="108" r="2.2" fill="var(--muted-foreground)" fill-opacity="0.4" /></g>
       </svg>
       <div class="sp-title text-xl sm:text-2xl font-bold mt-2 tracking-tight text-[var(--foreground)]">Link×Card</div>
       <div class="sp-sub text-xs text-[var(--muted-foreground)] mt-1.5">人脈を、記憶からたどる。</div>
@@ -364,24 +364,24 @@
           <svg class="w-full h-full" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
             <defs>
               <linearGradient id="hdr-logo-bg" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stop-color="#0b1120"/>
-                <stop offset="100%" stop-color="#1e3a8a"/>
-              </linearGradient>
-              <linearGradient id="hdr-logo-cyan" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stop-color="#38bdf8"/>
-                <stop offset="100%" stop-color="#2563eb"/>
-              </linearGradient>
-              <linearGradient id="hdr-logo-white" x1="0" y1="0" x2="1" y2="1">
                 <stop offset="0%" stop-color="#ffffff"/>
-                <stop offset="100%" stop-color="#e2e8f0"/>
+                <stop offset="100%" stop-color="#f1f5f9"/>
+              </linearGradient>
+              <linearGradient id="hdr-logo-silver" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#e2e8f0"/>
+                <stop offset="100%" stop-color="#cbd5e1"/>
+              </linearGradient>
+              <linearGradient id="hdr-logo-ink" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#1e293b"/>
+                <stop offset="100%" stop-color="#0f172a"/>
               </linearGradient>
             </defs>
             <rect width="64" height="64" rx="16" fill="url(#hdr-logo-bg)"/>
             <g transform="translate(32 32)">
-              <rect x="-19" y="-11" width="29" height="20" rx="5.5" transform="rotate(-24)" fill="url(#hdr-logo-cyan)" fill-opacity="0.95"/>
-              <rect x="-10" y="-9" width="29" height="20" rx="5.5" transform="rotate(20)" fill="url(#hdr-logo-white)"/>
-              <rect x="-4.5" y="-2.2" width="11" height="4.4" rx="2.2" transform="rotate(-24)" fill="#0b1120" fill-opacity="0.82"/>
-              <circle cx="8.5" cy="-1.2" r="2" fill="#2563eb"/>
+              <rect x="-19" y="-11" width="29" height="20" rx="5.5" transform="rotate(-24)" fill="url(#hdr-logo-silver)"/>
+              <rect x="-10" y="-9" width="29" height="20" rx="5.5" transform="rotate(20)" fill="url(#hdr-logo-ink)"/>
+              <rect x="-4.5" y="-2.2" width="11" height="4.4" rx="2.2" transform="rotate(-24)" fill="#ffffff" fill-opacity="0.95"/>
+              <circle cx="8.5" cy="-1.2" r="2" fill="#38bdf8"/>
             </g>
           </svg>
         </div>
