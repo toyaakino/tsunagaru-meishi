@@ -3777,10 +3777,34 @@
         });
 
         try {
-          const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+          // Auto-discover available Gemini Flash models for this API key so model updates never cause 404
+          const candidateModels = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+          try {
+            const listResp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+            if (listResp.ok) {
+              const listData = await listResp.json();
+              const discovered = (listData.models || [])
+                .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+                .map((m) => String(m.name || '').replace(/^models\//, ''))
+                .filter((n) => /^gemini-/i.test(n) && !/(embedding|tts|audio|image-gen|imagen|veo|robotics|computer-use|aqa|bisheng)/i.test(n));
+              const flashFirst = discovered
+                .filter((n) => /flash/i.test(n) && !/lite-preview/i.test(n))
+                .sort((a, b) => b.localeCompare(a, 'en', { numeric: true }));
+              const others = discovered.filter((n) => !flashFirst.includes(n));
+              for (const m of [...flashFirst, ...others]) {
+                if (!candidateModels.includes(m)) candidateModels.unshift(m);
+              }
+              // Prefer discovered flash models first
+              if (flashFirst.length) {
+                candidateModels.length = 0;
+                candidateModels.push(...flashFirst, ...others.slice(0, 3));
+              }
+            }
+          } catch (_) {}
+
           let jsonRes = null, lastErr = '';
-          for (const model of models) {
-            const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          for (const model of candidateModels.slice(0, 6)) {
+            const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body
@@ -3788,10 +3812,8 @@
             if (resp.ok) { jsonRes = await resp.json(); break; }
             const errTxt = await resp.text().catch(() => '');
             lastErr = `HTTP ${resp.status}`;
-            if (resp.status !== 404) {
-              try { const ej = JSON.parse(errTxt); if (ej.error?.message) lastErr = ej.error.message; } catch (_) {}
-              break;
-            }
+            try { const ej = JSON.parse(errTxt); if (ej.error?.message) lastErr = `${resp.status}: ${ej.error.message}`; } catch (_) {}
+            if (resp.status !== 404 && resp.status !== 400) break;
           }
           if (reqId !== aiOcrInFlight) return; // Superseded by a newer card selection
           if (!jsonRes) throw new Error(lastErr || 'APIエラー');
