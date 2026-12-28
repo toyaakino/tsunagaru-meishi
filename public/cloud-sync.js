@@ -119,7 +119,67 @@ function clearSubscriptions() {
   cloud.unsubs = [];
 }
 
-function buildFirestoreCardPayload(uid, c) {
+const CLOUD_PHOTO_MAX_CHARS = 140000;
+const CLOUD_AVATAR_MAX_CHARS = 45000;
+const backfilledPhotoIds = new Set();
+
+function isSafeImageDataUrl(val) {
+  return typeof val === 'string' && (
+    (val.startsWith('data:image/jpeg;base64,') && val.length > 23) ||
+    (val.startsWith('data:image/png;base64,') && val.length > 22) ||
+    (val.startsWith('data:image/webp;base64,') && val.length > 23)
+  );
+}
+
+function compressDataUrlForCloud(dataUrl, maxDim = 800, maxChars = CLOUD_PHOTO_MAX_CHARS) {
+  if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) {
+    return Promise.resolve('');
+  }
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const dims = [maxDim, Math.round(maxDim * 0.75), Math.round(maxDim * 0.55)];
+        const qualities = [0.68, 0.54, 0.42, 0.30];
+        let best = '';
+        for (const dim of dims) {
+          const scale = Math.min(1, dim / Math.max(img.width || 1, img.height || 1));
+          const w = Math.max(1, Math.round((img.width || 1) * scale));
+          const h = Math.max(1, Math.round((img.height || 1) * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          for (const q of qualities) {
+            const out = canvas.toDataURL('image/jpeg', q);
+            best = out;
+            if (out.length <= maxChars && isSafeImageDataUrl(out)) {
+              resolve(out);
+              return;
+            }
+          }
+        }
+        resolve(best.length <= maxChars && isSafeImageDataUrl(best) ? best : '');
+      } catch (_) {
+        resolve(dataUrl.length <= maxChars && isSafeImageDataUrl(dataUrl) ? dataUrl : '');
+      }
+    };
+    img.onerror = () => {
+      resolve(dataUrl.length <= maxChars && isSafeImageDataUrl(dataUrl) ? dataUrl : '');
+    };
+    img.src = dataUrl;
+  });
+}
+
+async function buildFirestoreCardPayload(uid, c) {
+  const [photo, photoBack, avatarPhoto] = await Promise.all([
+    compressDataUrlForCloud(c.photo, 800, CLOUD_PHOTO_MAX_CHARS),
+    compressDataUrlForCloud(c.photoBack, 800, CLOUD_PHOTO_MAX_CHARS),
+    compressDataUrlForCloud(c.avatarPhoto, 240, CLOUD_AVATAR_MAX_CHARS)
+  ]);
   return {
     ownerId: uid,
     name: String(c.name || '名称未設定').slice(0, 80),
@@ -148,6 +208,9 @@ function buildFirestoreCardPayload(uid, c) {
     favorite: !!c.favorite,
     shareLevel: (c.shareLevel === 'silhouette' || c.shareLevel === 'public_ok') ? c.shareLevel : 'private',
     teamIds: (Array.isArray(c.teamIds) ? c.teamIds : []).slice(0, 20),
+    photo,
+    photoBack,
+    avatarPhoto,
     createdAt: String(c.createdAt || todayStr()).slice(0, 40),
     lastContactAt: String(c.lastContactAt || todayStr()).slice(0, 40)
   };
@@ -157,7 +220,7 @@ async function syncCardToCloud(c) {
   if (!cloud.user || !db || !c?.id) return;
   const uid = cloud.user.uid;
   const cardRef = doc(db, 'cards', c.id);
-  const payload = buildFirestoreCardPayload(uid, c);
+  const payload = await buildFirestoreCardPayload(uid, c);
   try {
     const existing = await getDoc(cardRef);
     if (existing.exists()) {
@@ -313,7 +376,7 @@ async function ensureUserProfile(user) {
 function attachListeners(user) {
   clearSubscriptions();
 
-  // Merge cloud cards into Link×Card state (preserving local photos on matching IDs)
+  // Merge cloud cards into Link×Card state (keep local high-res photos when present, otherwise use cloud compressed photos)
   cloud.unsubs.push(onSnapshot(
     query(collection(db, 'cards'), where('ownerId', '==', user.uid)),
     (snap) => {
@@ -322,26 +385,42 @@ function attachListeners(user) {
       if (!app) return;
       const st = app.getState();
       const localById = new Map(st.cards.map((c) => [c.id, c]));
+      const needsPhotoBackfill = [];
       const merged = snap.docs.map((d) => {
         const remote = { id: d.id, ...d.data() };
         const local = localById.get(d.id);
+        if (local && !backfilledPhotoIds.has(d.id)) {
+          const missingPhoto = (local.photo && !remote.photo)
+            || (local.photoBack && !remote.photoBack)
+            || (local.avatarPhoto && !remote.avatarPhoto);
+          if (missingPhoto) {
+            backfilledPhotoIds.add(d.id);
+            needsPhotoBackfill.push(local);
+          }
+        }
         return app.migrateCard({
           ...(local || {}),
           ...remote,
-          photo: local?.photo || '',
-          photoBack: local?.photoBack || '',
-          avatarPhoto: local?.avatarPhoto || '',
+          photo: local?.photo || remote.photo || '',
+          photoBack: local?.photoBack || remote.photoBack || '',
+          avatarPhoto: local?.avatarPhoto || remote.avatarPhoto || '',
           contacts: local?.contacts || [],
           careers: local?.careers || []
         });
       });
-      // Keep any purely local cards not yet uploaded? No, cloud is source of truth once present,
-      // but preserve local-only cards that haven't been synced yet.
+      // Preserve local-only cards that haven't been synced yet.
       const remoteIds = new Set(merged.map((c) => c.id));
       const localOnly = st.cards.filter((c) => !remoteIds.has(c.id));
       st.cards = [...merged, ...localOnly];
       app.save(false);
       app.refreshAll();
+      if (needsPhotoBackfill.length) {
+        (async () => {
+          for (const card of needsPhotoBackfill) {
+            await syncCardToCloud(card);
+          }
+        })();
+      }
     },
     (err) => handleFirestoreError(err, OperationType.LIST, 'cards')
   ));

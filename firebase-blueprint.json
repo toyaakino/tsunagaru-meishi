@@ -50,6 +50,9 @@
         "favorite": { "type": "boolean" },
         "shareLevel": { "type": "string", "pattern": "^(private|silhouette|public_ok)$" },
         "teamIds": { "type": "array", "items": { "type": "string" } },
+        "photo": { "type": "string", "maxLength": 140000 },
+        "photoBack": { "type": "string", "maxLength": 140000 },
+        "avatarPhoto": { "type": "string", "maxLength": 45000 },
         "createdAt": { "type": "string", "maxLength": 40 },
         "lastContactAt": { "type": "string", "maxLength": 40 }
       },

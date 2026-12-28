@@ -42,6 +42,17 @@ service cloud.firestore {
       return val is string && val.size() <= maxLen;
     }
 
+    function isOptionalImageDataUrl(val, maxLen) {
+      return val is string
+        && val.size() <= maxLen
+        && (
+          val.size() == 0
+          || (val.size() > 23 && val[0:23] == 'data:image/jpeg;base64,')
+          || (val.size() > 22 && val[0:22] == 'data:image/png;base64,')
+          || (val.size() > 23 && val[0:23] == 'data:image/webp;base64,')
+        );
+    }
+
     function isTeamMember(teamId) {
       return isAuthenticated()
         && teamId is string
@@ -92,7 +103,8 @@ service cloud.firestore {
           'department', 'department2', 'title', 'qualifications', 'industry',
           'phone', 'mobile', 'email', 'zip', 'address', 'url', 'event',
           'memo', 'memoPublic', 'roleTags', 'traits', 'myRels', 'myRelNote',
-          'favorite', 'shareLevel', 'teamIds', 'createdAt', 'lastContactAt'
+          'favorite', 'shareLevel', 'teamIds', 'photo', 'photoBack', 'avatarPhoto',
+          'createdAt', 'lastContactAt'
         ])
         && isNonEmptyString(data.ownerId, 128)
         && isNonEmptyString(data.name, 80)
@@ -121,6 +133,9 @@ service cloud.firestore {
         && data.get('favorite', false) is bool
         && (data.shareLevel == 'private' || data.shareLevel == 'silhouette' || data.shareLevel == 'public_ok')
         && data.get('teamIds', []) is list && data.get('teamIds', []).size() <= 20
+        && isOptionalImageDataUrl(data.get('photo', ''), 140000)
+        && isOptionalImageDataUrl(data.get('photoBack', ''), 140000)
+        && isOptionalImageDataUrl(data.get('avatarPhoto', ''), 45000)
         && isNonEmptyString(data.createdAt, 40)
         && isOptionalString(data.get('lastContactAt', ''), 40);
     }

@@ -53,7 +53,7 @@ if (missing.length) process.exit(1);
 ## 4. Cloud Run へのデプロイ
 
 ```bash
-gcloud run deploy linkcard-cloud \
+gcloud alpha run deploy linkcard-cloud \
   --source . \
   --region asia-east1 \
   --project micro-rune-ptpdm \
