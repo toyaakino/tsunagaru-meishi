@@ -1,0 +1,6 @@
+{
+  "projects": {
+    "default": "micro-rune-ptpdm",
+    "production": "micro-rune-ptpdm"
+  }
+}

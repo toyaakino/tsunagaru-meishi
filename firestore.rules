@@ -1,0 +1,323 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// - users/{userId}: uid (string, immutable), displayName (string <= 80), company (string <= 120), department (string <= 100), title (string <= 80), roleTags (list <= 10), inviteCode (string <= 16, immutable), avatarUrl (string <= 500), bio (string <= 300), updatedAt (string <= 40)
+// - cards/{cardId}: ownerId (string, immutable), name (string <= 80), kana/company/branch/dept/title/qualifications/industry/phone/mobile/email/zip/address/url/event/memo/memoPublic, roleTags/traits/myRels/teamIds (lists), favorite (bool), shareLevel ('private'|'silhouette'|'public_ok'), createdAt/lastContactAt
+// - relations/{relationId}: ownerId (string, immutable), fromId, toId (fromId != toId), type, label, note, isPlanned (bool), createdAt
+// - connections/{connectionId}: members (list of 2 unique UIDs), requesterId, targetId, requesterName, targetName, requesterCompany, targetCompany, status ('pending'|'accepted'), createdAt
+// - sharedNodes/{nodeId}: ownerId (immutable), ownerName, cardId (immutable), shareLevel ('silhouette'|'public_ok'), roleLabel, relationLabel, event, displayName/company/title (empty when silhouette), memoPublic, updatedAt
+// - introRequests/{requestId}: fromUid, fromName, fromCompany, toUid, toName, sharedNodeId, roleLabel, message, status ('pending'|'approved'|'declined'), replyNote, createdAt
+// - teams/{teamId}: name, description, ownerId (immutable), inviteCode (immutable), memberIds (unique list <= 50), memberNames (map <= 50), createdAt
+// - teamCards/{teamCardId}: teamId (immutable, caller must be team member), ownerId (immutable), ownerName, cardId (immutable), name, company, title, roleLabel, relationLabel, event, memoPublic, updatedAt
+//
+// Access Matrix:
+// - users/{userId}: get/list/create/update/delete -> owner only (invite lookup via backend Admin SDK)
+// - cards/{cardId}: get/list/create/update/delete -> ownerId only
+// - relations/{relationId}: get/list/create/update/delete -> ownerId only
+// - connections/{connectionId}: get/list/delete -> member only; create -> server only; update -> targetId only (pending -> accepted)
+// - sharedNodes/{nodeId}: get/list/create/update/delete -> ownerId only (connected friends read via backend Admin SDK)
+// - introRequests/{requestId}: get/list/delete -> fromUid or toUid; create -> fromUid (pending); update -> toUid (pending -> approved|declined)
+// - teams/{teamId}: get/list -> memberIds; create -> ownerId (memberIds == [auth.uid]); update -> ownerId (name/description only, joins via backend); delete -> ownerId
+// - teamCards/{teamCardId}: get/list/delete -> ownerId only (members read via backend Admin SDK); create/update -> ownerId who is member of teamId
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isNonEmptyString(val, maxLen) {
+      return val is string && val.size() > 0 && val.size() <= maxLen;
+    }
+
+    function isOptionalString(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isTeamMember(teamId) {
+      return isAuthenticated()
+        && teamId is string
+        && teamId.size() > 0
+        && exists(/databases/$(database)/documents/teams/$(teamId))
+        && request.auth.uid in get(/databases/$(database)/documents/teams/$(teamId)).data.memberIds;
+    }
+
+    function isAcceptedConnection(uidA, uidB) {
+      return (uidA < uidB
+          && exists(/databases/$(database)/documents/connections/$(uidA + '_' + uidB))
+          && get(/databases/$(database)/documents/connections/$(uidA + '_' + uidB)).data.status == 'accepted')
+        || (uidB < uidA
+          && exists(/databases/$(database)/documents/connections/$(uidB + '_' + uidA))
+          && get(/databases/$(database)/documents/connections/$(uidB + '_' + uidA)).data.status == 'accepted');
+    }
+
+    function isOwnedSharedNode(nodeId, ownerUid) {
+      return nodeId is string
+        && nodeId.size() > 0
+        && exists(/databases/$(database)/documents/sharedNodes/$(nodeId))
+        && get(/databases/$(database)/documents/sharedNodes/$(nodeId)).data.ownerId == ownerUid;
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'inviteCode'])
+        && data.keys().hasOnly(['uid', 'displayName', 'company', 'department', 'title', 'roleTags', 'inviteCode', 'avatarUrl', 'bio', 'updatedAt'])
+        && isNonEmptyString(data.uid, 128)
+        && isNonEmptyString(data.displayName, 80)
+        && isOptionalString(data.get('company', ''), 120)
+        && isOptionalString(data.get('department', ''), 100)
+        && isOptionalString(data.get('title', ''), 80)
+        && data.get('roleTags', []) is list
+        && data.get('roleTags', []).size() <= 10
+        && data.inviteCode is string
+        && data.inviteCode.size() >= 4
+        && data.inviteCode.size() <= 16
+        && data.inviteCode.matches('^[A-Z0-9-]+$')
+        && isOptionalString(data.get('avatarUrl', ''), 500)
+        && isOptionalString(data.get('bio', ''), 300)
+        && isOptionalString(data.get('updatedAt', ''), 40);
+    }
+
+    function isValidCard(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'shareLevel', 'createdAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'kana', 'company', 'companyKana', 'branch',
+          'department', 'department2', 'title', 'qualifications', 'industry',
+          'phone', 'mobile', 'email', 'zip', 'address', 'url', 'event',
+          'memo', 'memoPublic', 'roleTags', 'traits', 'myRels', 'myRelNote',
+          'favorite', 'shareLevel', 'teamIds', 'createdAt', 'lastContactAt'
+        ])
+        && isNonEmptyString(data.ownerId, 128)
+        && isNonEmptyString(data.name, 80)
+        && isOptionalString(data.get('kana', ''), 80)
+        && isOptionalString(data.get('company', ''), 120)
+        && isOptionalString(data.get('companyKana', ''), 120)
+        && isOptionalString(data.get('branch', ''), 80)
+        && isOptionalString(data.get('department', ''), 80)
+        && isOptionalString(data.get('department2', ''), 80)
+        && isOptionalString(data.get('title', ''), 80)
+        && isOptionalString(data.get('qualifications', ''), 120)
+        && isOptionalString(data.get('industry', ''), 60)
+        && isOptionalString(data.get('phone', ''), 40)
+        && isOptionalString(data.get('mobile', ''), 40)
+        && isOptionalString(data.get('email', ''), 120)
+        && isOptionalString(data.get('zip', ''), 20)
+        && isOptionalString(data.get('address', ''), 200)
+        && isOptionalString(data.get('url', ''), 240)
+        && isOptionalString(data.get('event', ''), 80)
+        && isOptionalString(data.get('memo', ''), 1000)
+        && isOptionalString(data.get('memoPublic', ''), 240)
+        && data.get('roleTags', []) is list && data.get('roleTags', []).size() <= 10
+        && data.get('traits', []) is list && data.get('traits', []).size() <= 15
+        && data.get('myRels', []) is list && data.get('myRels', []).size() <= 10
+        && isOptionalString(data.get('myRelNote', ''), 200)
+        && data.get('favorite', false) is bool
+        && (data.shareLevel == 'private' || data.shareLevel == 'silhouette' || data.shareLevel == 'public_ok')
+        && data.get('teamIds', []) is list && data.get('teamIds', []).size() <= 20
+        && isNonEmptyString(data.createdAt, 40)
+        && isOptionalString(data.get('lastContactAt', ''), 40);
+    }
+
+    function isValidRelation(data) {
+      return data.keys().hasAll(['ownerId', 'fromId', 'toId', 'type'])
+        && data.keys().hasOnly(['ownerId', 'fromId', 'toId', 'type', 'label', 'note', 'isPlanned', 'createdAt'])
+        && isNonEmptyString(data.ownerId, 128)
+        && isNonEmptyString(data.fromId, 128)
+        && isNonEmptyString(data.toId, 128)
+        && data.fromId != data.toId
+        && isNonEmptyString(data.type, 40)
+        && isOptionalString(data.get('label', ''), 40)
+        && isOptionalString(data.get('note', ''), 240)
+        && data.get('isPlanned', false) is bool
+        && isOptionalString(data.get('createdAt', ''), 40);
+    }
+
+    function isValidSharedNode(data) {
+      return data.keys().hasAll(['ownerId', 'cardId', 'shareLevel', 'roleLabel'])
+        && data.keys().hasOnly([
+          'ownerId', 'ownerName', 'cardId', 'shareLevel', 'roleLabel',
+          'relationLabel', 'event', 'displayName', 'company', 'title',
+          'memoPublic', 'updatedAt'
+        ])
+        && isNonEmptyString(data.ownerId, 128)
+        && isOptionalString(data.get('ownerName', ''), 80)
+        && isNonEmptyString(data.cardId, 128)
+        && (data.shareLevel == 'silhouette' || data.shareLevel == 'public_ok')
+        && isNonEmptyString(data.roleLabel, 60)
+        && isOptionalString(data.get('relationLabel', ''), 40)
+        && isOptionalString(data.get('event', ''), 80)
+        && isOptionalString(data.get('displayName', ''), 80)
+        && isOptionalString(data.get('company', ''), 120)
+        && isOptionalString(data.get('title', ''), 80)
+        && isOptionalString(data.get('memoPublic', ''), 240)
+        && isOptionalString(data.get('updatedAt', ''), 40)
+        && (data.shareLevel == 'public_ok' || (data.get('displayName', '') == '' && data.get('company', '') == '' && data.get('title', '') == ''));
+    }
+
+    function isValidIntroRequest(data) {
+      return data.keys().hasAll(['fromUid', 'toUid', 'sharedNodeId', 'roleLabel', 'status'])
+        && data.keys().hasOnly([
+          'fromUid', 'fromName', 'fromCompany', 'toUid', 'toName',
+          'sharedNodeId', 'roleLabel', 'message', 'status', 'replyNote', 'createdAt'
+        ])
+        && isNonEmptyString(data.fromUid, 128)
+        && isOptionalString(data.get('fromName', ''), 80)
+        && isOptionalString(data.get('fromCompany', ''), 120)
+        && isNonEmptyString(data.toUid, 128)
+        && data.fromUid != data.toUid
+        && isOptionalString(data.get('toName', ''), 80)
+        && isNonEmptyString(data.sharedNodeId, 128)
+        && isNonEmptyString(data.roleLabel, 60)
+        && isOptionalString(data.get('message', ''), 500)
+        && (data.status == 'pending' || data.status == 'approved' || data.status == 'declined')
+        && isOptionalString(data.get('replyNote', ''), 500)
+        && isOptionalString(data.get('createdAt', ''), 40);
+    }
+
+    function isValidTeam(data) {
+      return data.keys().hasAll(['name', 'ownerId', 'inviteCode', 'memberIds'])
+        && data.keys().hasOnly(['name', 'description', 'ownerId', 'inviteCode', 'memberIds', 'memberNames', 'createdAt'])
+        && isNonEmptyString(data.name, 80)
+        && isOptionalString(data.get('description', ''), 240)
+        && isNonEmptyString(data.ownerId, 128)
+        && data.inviteCode is string
+        && data.inviteCode.size() >= 4
+        && data.inviteCode.size() <= 16
+        && data.inviteCode.matches('^[A-Z0-9-]+$')
+        && data.memberIds is list
+        && data.memberIds.size() >= 1
+        && data.memberIds.size() <= 50
+        && data.memberIds.toSet().size() == data.memberIds.size()
+        && data.get('memberNames', {}) is map
+        && data.get('memberNames', {}).keys().size() <= 50
+        && isOptionalString(data.get('createdAt', ''), 40);
+    }
+
+    function isValidTeamCard(data) {
+      return data.keys().hasAll(['teamId', 'ownerId', 'cardId', 'name'])
+        && data.keys().hasOnly([
+          'teamId', 'ownerId', 'ownerName', 'cardId', 'name', 'company',
+          'title', 'roleLabel', 'relationLabel', 'event', 'memoPublic', 'updatedAt'
+        ])
+        && isNonEmptyString(data.teamId, 128)
+        && isNonEmptyString(data.ownerId, 128)
+        && isOptionalString(data.get('ownerName', ''), 80)
+        && isNonEmptyString(data.cardId, 128)
+        && isNonEmptyString(data.name, 80)
+        && isOptionalString(data.get('company', ''), 120)
+        && isOptionalString(data.get('title', ''), 80)
+        && isOptionalString(data.get('roleLabel', ''), 60)
+        && isOptionalString(data.get('relationLabel', ''), 40)
+        && isOptionalString(data.get('event', ''), 80)
+        && isOptionalString(data.get('memoPublic', ''), 240)
+        && isOptionalString(data.get('updatedAt', ''), 40);
+    }
+
+    match /users/{userId} {
+      allow get, list, delete: if isOwner(userId);
+      allow create: if isOwner(userId)
+        && request.resource.data.uid == userId
+        && isValidUser(request.resource.data);
+      allow update: if isOwner(userId)
+        && areImmutableFieldsUnchanged(['uid', 'inviteCode'])
+        && isValidUser(request.resource.data);
+    }
+
+    match /cards/{cardId} {
+      allow get, list, delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidCard(request.resource.data);
+      allow update: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt'])
+        && isValidCard(request.resource.data);
+    }
+
+    match /relations/{relationId} {
+      allow get, list, delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidRelation(request.resource.data);
+      allow update: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt'])
+        && isValidRelation(request.resource.data);
+    }
+
+    match /connections/{connectionId} {
+      allow get, list, delete: if isAuthenticated() && request.auth.uid in resource.data.members;
+      allow create: if false;
+      allow update: if isAuthenticated()
+        && resource.data.targetId == request.auth.uid
+        && resource.data.status == 'pending'
+        && request.resource.data.status == 'accepted'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
+    }
+
+    match /sharedNodes/{nodeId} {
+      allow get, list, delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidSharedNode(request.resource.data);
+      allow update: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && areImmutableFieldsUnchanged(['ownerId', 'cardId'])
+        && isValidSharedNode(request.resource.data);
+    }
+
+    match /introRequests/{requestId} {
+      allow get, list, delete: if isAuthenticated()
+        && (resource.data.fromUid == request.auth.uid || resource.data.toUid == request.auth.uid);
+      allow create: if isAuthenticated()
+        && request.resource.data.fromUid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.get('replyNote', '') == ''
+        && isValidIntroRequest(request.resource.data)
+        && isAcceptedConnection(request.auth.uid, request.resource.data.toUid)
+        && isOwnedSharedNode(request.resource.data.sharedNodeId, request.resource.data.toUid);
+      allow update: if isAuthenticated()
+        && resource.data.toUid == request.auth.uid
+        && resource.data.status == 'pending'
+        && (request.resource.data.status == 'approved' || request.resource.data.status == 'declined')
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'replyNote'])
+        && isValidIntroRequest(request.resource.data);
+    }
+
+    match /teams/{teamId} {
+      allow get, list: if isAuthenticated() && request.auth.uid in resource.data.memberIds;
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.memberIds == [request.auth.uid]
+        && request.resource.data.get('memberNames', {}).keys().hasOnly([request.auth.uid])
+        && (!(request.auth.uid in request.resource.data.get('memberNames', {}))
+          || isOptionalString(request.resource.data.memberNames[request.auth.uid], 80))
+        && isValidTeam(request.resource.data);
+      allow update: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && areImmutableFieldsUnchanged(['ownerId', 'inviteCode', 'memberIds', 'memberNames', 'createdAt'])
+        && isValidTeam(request.resource.data);
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /teamCards/{teamCardId} {
+      allow get, list, delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && isTeamMember(request.resource.data.teamId)
+        && isValidTeamCard(request.resource.data);
+      allow update: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && isTeamMember(resource.data.teamId)
+        && areImmutableFieldsUnchanged(['teamId', 'ownerId', 'cardId'])
+        && isValidTeamCard(request.resource.data);
+    }
+  }
+}

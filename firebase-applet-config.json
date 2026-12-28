@@ -1,0 +1,11 @@
+{
+  "apiKey": "AIzaSyB9OLMiyk7_ULEdae0wf-CKrVUX4WNR_XE",
+  "appId": "1:649505418674:web:7bd7172ec60a55647d48ab",
+  "authDomain": "micro-rune-ptpdm.firebaseapp.com",
+  "messagingSenderId": "649505418674",
+  "projectId": "micro-rune-ptpdm",
+  "projectNumber": "649505418674",
+  "storageBucket": "micro-rune-ptpdm.firebasestorage.app",
+  "version": "2",
+  "firestoreDatabaseId": "linkcard-db"
+}

@@ -1,0 +1,200 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Link×Card user account profile and digital business card",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "displayName": { "type": "string", "maxLength": 80 },
+        "company": { "type": "string", "maxLength": 120 },
+        "department": { "type": "string", "maxLength": 100 },
+        "title": { "type": "string", "maxLength": 80 },
+        "roleTags": { "type": "array", "items": { "type": "string" } },
+        "inviteCode": { "type": "string", "maxLength": 16, "pattern": "^[A-Z0-9-]+$" },
+        "avatarUrl": { "type": "string", "maxLength": 500 },
+        "bio": { "type": "string", "maxLength": 300 },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["uid", "displayName", "inviteCode"]
+    },
+    "BusinessCard": {
+      "title": "Business Card",
+      "description": "Private business card owned by a user with sharing level controls",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 80 },
+        "kana": { "type": "string", "maxLength": 80 },
+        "company": { "type": "string", "maxLength": 120 },
+        "companyKana": { "type": "string", "maxLength": 120 },
+        "branch": { "type": "string", "maxLength": 80 },
+        "department": { "type": "string", "maxLength": 80 },
+        "department2": { "type": "string", "maxLength": 80 },
+        "title": { "type": "string", "maxLength": 80 },
+        "qualifications": { "type": "string", "maxLength": 120 },
+        "industry": { "type": "string", "maxLength": 60 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "mobile": { "type": "string", "maxLength": 40 },
+        "email": { "type": "string", "maxLength": 120 },
+        "zip": { "type": "string", "maxLength": 20 },
+        "address": { "type": "string", "maxLength": 200 },
+        "url": { "type": "string", "maxLength": 240 },
+        "event": { "type": "string", "maxLength": 80 },
+        "memo": { "type": "string", "maxLength": 1000 },
+        "memoPublic": { "type": "string", "maxLength": 240 },
+        "roleTags": { "type": "array", "items": { "type": "string" } },
+        "traits": { "type": "array", "items": { "type": "string" } },
+        "myRels": { "type": "array", "items": { "type": "string" } },
+        "myRelNote": { "type": "string", "maxLength": 200 },
+        "favorite": { "type": "boolean" },
+        "shareLevel": { "type": "string", "pattern": "^(private|silhouette|public_ok)$" },
+        "teamIds": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "lastContactAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["ownerId", "name", "shareLevel", "createdAt"]
+    },
+    "CardRelation": {
+      "title": "Card Relation",
+      "description": "Directed relationship between two cards in a user's private network",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "fromId": { "type": "string", "maxLength": 128 },
+        "toId": { "type": "string", "maxLength": 128 },
+        "type": { "type": "string", "maxLength": 40 },
+        "label": { "type": "string", "maxLength": 40 },
+        "note": { "type": "string", "maxLength": 240 },
+        "isPlanned": { "type": "boolean" },
+        "createdAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["ownerId", "fromId", "toId", "type"]
+    },
+    "UserConnection": {
+      "title": "User Connection",
+      "description": "Mutual connection between two Link×Card users",
+      "type": "object",
+      "properties": {
+        "members": { "type": "array", "items": { "type": "string" } },
+        "requesterId": { "type": "string", "maxLength": 128 },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "requesterName": { "type": "string", "maxLength": 80 },
+        "targetName": { "type": "string", "maxLength": 80 },
+        "requesterCompany": { "type": "string", "maxLength": 120 },
+        "targetCompany": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "pattern": "^(pending|accepted)$" },
+        "createdAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["members", "requesterId", "targetId", "status"]
+    },
+    "SharedNode": {
+      "title": "Shared Map Node",
+      "description": "Privacy-safe node projected from a user's card for Silhouette or Opt-in Public map sharing",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "ownerName": { "type": "string", "maxLength": 80 },
+        "cardId": { "type": "string", "maxLength": 128 },
+        "shareLevel": { "type": "string", "pattern": "^(silhouette|public_ok)$" },
+        "roleLabel": { "type": "string", "maxLength": 60 },
+        "relationLabel": { "type": "string", "maxLength": 40 },
+        "event": { "type": "string", "maxLength": 80 },
+        "displayName": { "type": "string", "maxLength": 80 },
+        "company": { "type": "string", "maxLength": 120 },
+        "title": { "type": "string", "maxLength": 80 },
+        "memoPublic": { "type": "string", "maxLength": 240 },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["ownerId", "cardId", "shareLevel", "roleLabel"]
+    },
+    "IntroRequest": {
+      "title": "Introduction Request",
+      "description": "One-tap introduction request sent from a connected user on a Silhouette or Public node",
+      "type": "object",
+      "properties": {
+        "fromUid": { "type": "string", "maxLength": 128 },
+        "fromName": { "type": "string", "maxLength": 80 },
+        "fromCompany": { "type": "string", "maxLength": 120 },
+        "toUid": { "type": "string", "maxLength": 128 },
+        "toName": { "type": "string", "maxLength": 80 },
+        "sharedNodeId": { "type": "string", "maxLength": 128 },
+        "roleLabel": { "type": "string", "maxLength": 60 },
+        "message": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "pattern": "^(pending|approved|declined)$" },
+        "replyNote": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["fromUid", "toUid", "sharedNodeId", "roleLabel", "status"]
+    },
+    "Team": {
+      "title": "Invite-Only Team",
+      "description": "Trusted group or sales team with a merged relationship map",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 240 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "inviteCode": { "type": "string", "maxLength": 16, "pattern": "^[A-Z0-9-]+$" },
+        "memberIds": { "type": "array", "items": { "type": "string" } },
+        "memberNames": { "type": "object" },
+        "createdAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["name", "ownerId", "inviteCode", "memberIds"]
+    },
+    "TeamCard": {
+      "title": "Team Shared Card",
+      "description": "Card shared into an invite-only team's merged relationship map",
+      "type": "object",
+      "properties": {
+        "teamId": { "type": "string", "maxLength": 128 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "ownerName": { "type": "string", "maxLength": 80 },
+        "cardId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 80 },
+        "company": { "type": "string", "maxLength": 120 },
+        "title": { "type": "string", "maxLength": 80 },
+        "roleLabel": { "type": "string", "maxLength": 60 },
+        "relationLabel": { "type": "string", "maxLength": 40 },
+        "event": { "type": "string", "maxLength": 80 },
+        "memoPublic": { "type": "string", "maxLength": 240 },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["teamId", "ownerId", "cardId", "name"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": "UserProfile",
+      "description": "User profile and public digital card for connecting"
+    },
+    "/cards/{cardId}": {
+      "schema": "BusinessCard",
+      "description": "Private business cards owned by a user"
+    },
+    "/relations/{relationId}": {
+      "schema": "CardRelation",
+      "description": "Private relationship links between a user's business cards"
+    },
+    "/connections/{connectionId}": {
+      "schema": "UserConnection",
+      "description": "Mutual user-to-user connection requests and accepted links"
+    },
+    "/sharedNodes/{nodeId}": {
+      "schema": "SharedNode",
+      "description": "Anonymized Silhouette or opt-in Public nodes for connected users"
+    },
+    "/introRequests/{requestId}": {
+      "schema": "IntroRequest",
+      "description": "Introduction requests between connected users"
+    },
+    "/teams/{teamId}": {
+      "schema": "Team",
+      "description": "Invite-only trusted teams for merged network maps"
+    },
+    "/teamCards/{teamCardId}": {
+      "schema": "TeamCard",
+      "description": "Cards shared into a specific invite-only team map"
+    }
+  }
+}

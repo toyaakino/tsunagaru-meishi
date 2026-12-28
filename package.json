@@ -1,0 +1,19 @@
+{
+  "name": "linkcard-cloud",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Link×Card Cloud — Business card & relationship network app with Silhouette Map, Opt-in Public Map, and Team Merged Map",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "lint:rules": "npx eslint firestore.rules"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "firebase-admin": "^13.0.2"
+  },
+  "devDependencies": {
+    "eslint": "^9.0.0",
+    "@firebase/eslint-plugin-security-rules": "0.0.2"
+  }
+}
