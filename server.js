@@ -104,32 +104,124 @@ app.post('/api/connections/connect-by-code', requireAuth, async (req, res) => {
   }
 });
 
-// Fetch a connected friend's Silhouette & Opt-in Public map nodes (server-verified)
+async function canAccessTargetMap(callerUid, targetUid, targetUserData) {
+  if (callerUid === targetUid) return { allowed: true, reason: 'self' };
+  const vis = targetUserData?.mapVisibility || 'cards_auto';
+  if (vis === 'private') {
+    return { allowed: false, reason: 'private' };
+  }
+  const connSnap = await adminDb.collection('connections').doc(pairIdFor(callerUid, targetUid)).get();
+  if (connSnap.exists && connSnap.data().status === 'accepted') {
+    return { allowed: true, reason: 'connection' };
+  }
+  if (vis === 'cards_auto') {
+    const targetEmails = new Set(
+      (Array.isArray(targetUserData?.emails) ? targetUserData.emails : [])
+        .map((e) => String(e || '').trim().toLowerCase())
+        .filter(Boolean)
+    );
+    if (targetEmails.size > 0) {
+      const callerCardsSnap = await adminDb.collection('cards').where('ownerId', '==', callerUid).get();
+      for (const docSnap of callerCardsSnap.docs) {
+        const cardEmail = String(docSnap.data()?.email || '').trim().toLowerCase();
+        if (cardEmail && targetEmails.has(cardEmail)) {
+          return { allowed: true, reason: 'card_match' };
+        }
+      }
+    }
+  }
+  return { allowed: false, reason: vis };
+}
+
+// Match caller's registered business card emails against Link×Card users
+app.post('/api/cards/match-users', requireAuth, async (req, res) => {
+  try {
+    const callerUid = req.user.uid;
+    const rawEmails = Array.isArray(req.body?.emails) ? req.body.emails : [];
+    const emails = [...new Set(
+      rawEmails
+        .map((e) => String(e || '').trim().toLowerCase())
+        .filter((e) => e.includes('@') && e.length <= 120)
+    )].slice(0, 100);
+
+    if (!emails.length) return res.json({ matches: [] });
+
+    const matchedUsers = new Map();
+    for (let i = 0; i < emails.length; i += 10) {
+      const chunk = emails.slice(i, i + 10);
+      const snap = await adminDb.collection('users').where('emails', 'array-contains-any', chunk).get();
+      snap.docs.forEach((d) => {
+        if (d.id === callerUid) return;
+        const u = d.data();
+        if ((u.mapVisibility || 'cards_auto') === 'private') return;
+        const uEmails = (Array.isArray(u.emails) ? u.emails : []).map((x) => String(x || '').trim().toLowerCase());
+        const hitEmail = chunk.find((e) => uEmails.includes(e)) || '';
+        if (hitEmail) {
+          matchedUsers.set(d.id, { uid: d.id, user: u, matchedEmail: hitEmail });
+        }
+      });
+    }
+
+    const matches = [];
+    for (const { uid, user, matchedEmail } of matchedUsers.values()) {
+      const vis = user.mapVisibility || 'cards_auto';
+      if (vis === 'private') continue;
+      const connSnap = await adminDb.collection('connections').doc(pairIdFor(callerUid, uid)).get();
+      const isConnected = connSnap.exists && connSnap.data().status === 'accepted';
+      const canViewMap = isConnected || vis === 'cards_auto';
+      let sharedCount = 0;
+      if (canViewMap) {
+        const nodesSnap = await adminDb.collection('sharedNodes').where('ownerId', '==', uid).get();
+        sharedCount = nodesSnap.size;
+      }
+      matches.push({
+        uid,
+        matchedEmail,
+        displayName: user.displayName || 'ユーザー',
+        company: user.company || '',
+        title: user.title || '',
+        mapVisibility: vis,
+        isConnected,
+        canViewMap,
+        sharedCount
+      });
+    }
+    return res.json({ matches });
+  } catch (err) {
+    console.error('match-users error:', err);
+    return res.status(500).json({ error: '公開マップの照合に失敗しました' });
+  }
+});
+
+// Fetch a connected or card-matched (auto-public) user's Silhouette & Opt-in Public map nodes
 app.get('/api/friend-map/:targetUid', requireAuth, async (req, res) => {
   try {
     const callerUid = req.user.uid;
     const targetUid = String(req.params.targetUid || '').trim();
     if (!targetUid) return res.status(400).json({ error: 'targetUid is required' });
 
-    if (targetUid !== callerUid) {
-      const connSnap = await adminDb.collection('connections').doc(pairIdFor(callerUid, targetUid)).get();
-      if (!connSnap.exists || connSnap.data().status !== 'accepted') {
-        return res.status(403).json({ error: '相互承認された相手のみマップを閲覧できます' });
-      }
+    const userSnap = await adminDb.collection('users').doc(targetUid).get();
+    if (!userSnap.exists) {
+      return res.status(404).json({ error: '対象ユーザーが見つかりませんでした' });
+    }
+    const targetData = userSnap.data();
+    const access = await canAccessTargetMap(callerUid, targetUid, targetData);
+    if (!access.allowed) {
+      return res.status(403).json({
+        error: '相手が「公開OK」に設定していないか、まだ承認されていません（名刺同期後にお試しください）'
+      });
     }
 
-    const [userSnap, nodesSnap] = await Promise.all([
-      adminDb.collection('users').doc(targetUid).get(),
-      adminDb.collection('sharedNodes').where('ownerId', '==', targetUid).get()
-    ]);
+    const nodesSnap = await adminDb.collection('sharedNodes').where('ownerId', '==', targetUid).get();
 
-    const profile = userSnap.exists ? {
+    const profile = {
       uid: userSnap.id,
-      displayName: userSnap.data().displayName || 'ユーザー',
-      company: userSnap.data().company || '',
-      title: userSnap.data().title || '',
-      roleTags: userSnap.data().roleTags || []
-    } : { uid: targetUid, displayName: 'ユーザー', company: '', title: '', roleTags: [] };
+      displayName: targetData.displayName || 'ユーザー',
+      company: targetData.company || '',
+      title: targetData.title || '',
+      roleTags: targetData.roleTags || [],
+      mapVisibility: targetData.mapVisibility || 'cards_auto'
+    };
 
     // Defense-in-depth: strictly strip PII from silhouette nodes
     const nodes = nodesSnap.docs.map((d) => {
@@ -164,10 +256,60 @@ app.get('/api/friend-map/:targetUid', requireAuth, async (req, res) => {
       };
     });
 
-    return res.json({ profile, nodes });
+    return res.json({ profile, nodes, accessReason: access.reason });
   } catch (err) {
     console.error('friend-map error:', err);
     return res.status(500).json({ error: '相手マップの取得に失敗しました' });
+  }
+});
+
+// Send an intro request to either a connected friend or a card-matched auto-public user
+app.post('/api/intro-requests', requireAuth, async (req, res) => {
+  try {
+    const callerUid = req.user.uid;
+    const toUid = String(req.body?.toUid || '').trim();
+    const sharedNodeId = String(req.body?.sharedNodeId || '').trim();
+    const message = String(req.body?.message || '').trim().slice(0, 500);
+    if (!toUid || !sharedNodeId || !message) {
+      return res.status(400).json({ error: 'メッセージを入力してください' });
+    }
+    if (toUid === callerUid) {
+      return res.status(400).json({ error: '自分自身には送信できません' });
+    }
+
+    const [targetSnap, nodeSnap, callerSnap] = await Promise.all([
+      adminDb.collection('users').doc(toUid).get(),
+      adminDb.collection('sharedNodes').doc(sharedNodeId).get(),
+      adminDb.collection('users').doc(callerUid).get()
+    ]);
+    if (!targetSnap.exists || !nodeSnap.exists || nodeSnap.data().ownerId !== toUid) {
+      return res.status(404).json({ error: '対象の人脈が見つかりませんでした' });
+    }
+    const access = await canAccessTargetMap(callerUid, toUid, targetSnap.data());
+    if (!access.allowed) {
+      return res.status(403).json({ error: 'この相手へ紹介リクエストを送る権限がありません' });
+    }
+
+    const callerData = callerSnap.exists ? callerSnap.data() : {};
+    const nodeData = nodeSnap.data();
+    const payload = {
+      fromUid: callerUid,
+      fromName: String(callerData.displayName || req.user.name || 'ユーザー').slice(0, 80),
+      fromCompany: String(callerData.company || '').slice(0, 120),
+      toUid,
+      toName: String(targetSnap.data().displayName || 'ユーザー').slice(0, 80),
+      sharedNodeId,
+      roleLabel: String(nodeData.roleLabel || 'ビジネスパートナー').slice(0, 60),
+      message,
+      status: 'pending',
+      replyNote: '',
+      createdAt: new Date().toISOString().slice(0, 10)
+    };
+    const docRef = await adminDb.collection('introRequests').add(payload);
+    return res.status(201).json({ id: docRef.id, ...payload });
+  } catch (err) {
+    console.error('intro-requests error:', err);
+    return res.status(500).json({ error: '紹介リクエストの送信に失敗しました' });
   }
 });
 

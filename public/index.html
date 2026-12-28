@@ -617,7 +617,10 @@
       <div id="graph-network-wrap" class="grid grid-cols-1 lg:grid-cols-4 gap-3">
         <div class="lg:col-span-3 card-surface overflow-hidden relative">
           <div class="px-3 py-2 border-b border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div class="text-[var(--muted-foreground)]">背景ドラッグで移動・ホイールで拡大・人物タップで詳細</div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <button id="btn-graph-edit-layout" type="button" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] font-semibold transition">🔒 ピン固定（閲覧中）</button>
+              <span class="text-[var(--muted-foreground)]">スワイプで移動・2本指で拡大縮小・タップで詳細</span>
+            </div>
             <div id="graph-legend" class="flex flex-wrap items-center gap-x-2.5 gap-y-1"></div>
           </div>
           <div class="w-full h-[500px] sm:h-[580px] bg-[var(--background)]/40 relative">
@@ -630,11 +633,11 @@
               </g>
             </svg>
             <!-- Zoom controls -->
-            <div class="absolute top-3 right-3 flex items-center gap-1 bg-[var(--card)]/90 backdrop-blur border border-[var(--border)] rounded-lg p-1 text-xs shadow-sm">
-              <button id="btn-zoom-out" type="button" class="w-7 h-7 rounded hover:bg-[var(--background)] flex items-center justify-center font-bold" title="縮小">−</button>
+            <div class="absolute top-3 right-3 flex items-center gap-1 bg-[var(--card)]/95 backdrop-blur border border-[var(--border)] rounded-xl p-1 text-xs shadow-sm">
+              <button id="btn-zoom-out" type="button" class="w-8 h-8 rounded-lg hover:bg-[var(--background)] flex items-center justify-center font-bold text-sm" title="縮小">−</button>
               <span id="graph-zoom-label" class="w-10 text-center tabular-nums text-[var(--muted-foreground)]">100%</span>
-              <button id="btn-zoom-in" type="button" class="w-7 h-7 rounded hover:bg-[var(--background)] flex items-center justify-center font-bold" title="拡大">＋</button>
-              <button id="btn-zoom-fit" type="button" class="px-2 h-7 rounded hover:bg-[var(--background)] text-[var(--muted-foreground)]" title="リセット">全体</button>
+              <button id="btn-zoom-in" type="button" class="w-8 h-8 rounded-lg hover:bg-[var(--background)] flex items-center justify-center font-bold text-sm" title="拡大">＋</button>
+              <button id="btn-zoom-fit" type="button" class="px-2.5 h-8 rounded-lg hover:bg-[var(--background)] text-[var(--muted-foreground)] font-medium" title="リセット">全体</button>
             </div>
             <div class="absolute bottom-3 left-3 flex flex-wrap gap-1.5 pointer-events-none text-xs">
               <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--card)]/90 border border-[var(--border)] text-[var(--muted-foreground)]"><span class="w-2 h-2 rounded-full bg-[#22c55e]"></span>30日以内</span>
@@ -1166,8 +1169,19 @@
       <!-- Subview A: Friends Map (① Silhouette + ② Public OK) -->
       <div id="share-panel-friends" class="grid grid-cols-1 lg:grid-cols-3 gap-3">
         <div class="space-y-3">
+          <div class="card-surface p-3.5 space-y-2 border-emerald-500/30">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-xs font-bold">🌐 登録した名刺の公開OKマップ</div>
+              <span id="cloud-card-maps-count" class="text-xs text-emerald-600 font-semibold tabular-nums">0名</span>
+            </div>
+            <p class="text-[11px] text-[var(--muted-foreground)] leading-relaxed">
+              名刺を登録した相手も同じアプリを使って「公開OK」にしていれば、コード交換なしでここに自動表示されます（サンプル名刺で今すぐ体験OK！）。
+            </p>
+            <div id="cloud-card-maps-list" class="space-y-1.5"></div>
+          </div>
+
           <div class="card-surface p-3.5 space-y-2">
-            <div class="text-xs font-bold">あなたの招待コード（相手と交換）</div>
+            <div class="text-xs font-bold">招待コードで個別に繋がる（任意）</div>
             <div class="flex items-center gap-2">
               <div id="cloud-my-invite-code" class="flex-1 h-9 px-3 rounded-xl bg-[var(--background)] border border-[var(--border)] font-mono font-bold text-sm tracking-widest flex items-center justify-center">------</div>
               <button id="btn-cloud-copy-invite" type="button" class="h-9 px-3 rounded-xl border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] text-xs font-medium">コピー</button>
@@ -1185,7 +1199,7 @@
 
           <div class="card-surface p-3.5 space-y-2">
             <div class="flex items-center justify-between">
-              <div class="text-xs font-bold">繋がっているユーザー</div>
+              <div class="text-xs font-bold">招待コードで繋がったユーザー</div>
               <span id="cloud-friends-count" class="text-xs text-[var(--muted-foreground)] tabular-nums">0名</span>
             </div>
             <div id="cloud-friends-list" class="space-y-1.5"></div>
@@ -1204,7 +1218,7 @@
           <div class="px-4 py-3 border-b border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 id="cloud-friend-map-title" class="text-sm font-bold">相手の共有マップ</h3>
-              <p id="cloud-friend-map-sub" class="text-xs text-[var(--muted-foreground)]">左から相手を選ぶと、シルエット人脈＆公開OK人脈が表示されます</p>
+              <p id="cloud-friend-map-sub" class="text-xs text-[var(--muted-foreground)]">左から公開OKの相手を選ぶと、シルエット人脈＆公開OK人脈が表示されます</p>
             </div>
             <div class="flex items-center gap-1.5 text-[11px]">
               <span class="px-2 py-0.5 rounded-full bg-[var(--primary)]/10 text-[var(--primary)] font-medium">👤 シルエット（役割のみ）</span>
@@ -1214,9 +1228,9 @@
           <div class="w-full h-[500px] sm:h-[560px] bg-[var(--background)]/40 relative flex items-center justify-center">
             <svg id="cloud-friend-svg" class="w-full h-full select-none" viewBox="0 0 920 560" preserveAspectRatio="xMidYMid meet"></svg>
             <div id="cloud-friend-empty" class="absolute inset-0 flex flex-col items-center justify-center text-center p-6 pointer-events-none">
-              <div class="text-sm font-bold">繋がった相手のマップをここで探索</div>
+              <div class="text-sm font-bold">公開OKの相手のマップをここで探索</div>
               <p class="text-xs text-[var(--muted-foreground)] mt-1 max-w-sm leading-relaxed">
-                招待コードで相互承認されると、相手の「シルエット人脈（役割のみ）」や「公開OK人脈」がここに表示され、タップで紹介リクエストを送れます。
+                「登録した名刺の公開OKマップ」から相手（まずはサンプルの佐藤さん・高橋さんなど）を選ぶと、シルエット人脈＆公開OK人脈が表示され、タップで紹介リクエストを送れます。
               </p>
             </div>
           </div>
@@ -1317,6 +1331,22 @@
         <div>
           <label class="block text-[var(--muted-foreground)] mb-1">自己紹介・得意領域</label>
           <textarea id="cp-bio" maxlength="300" rows="2" class="w-full p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]"></textarea>
+        </div>
+        <div class="pt-2 border-t border-[var(--card-border)] space-y-2.5">
+          <div>
+            <label class="block text-[var(--muted-foreground)] mb-1 font-semibold">自分の人脈マップの公開設定</label>
+            <select id="cp-map-visibility" class="w-full h-9 px-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+              <option value="cards_auto">🌐 自分の名刺を登録した人へ自動公開OK（おすすめ）</option>
+              <option value="friends_only">🔑 招待コードで承認した人だけ公開</option>
+              <option value="private">🔒 非公開（自分だけ）</option>
+            </select>
+            <p class="text-[10px] text-[var(--muted-foreground)] mt-1">※ 公開されるのは「シルエット」または「公開OK」にした名刺だけです。</p>
+          </div>
+          <div>
+            <label class="block text-[var(--muted-foreground)] mb-1 font-semibold">名刺に記載のメールアドレス（自動紐づけ用・複数可）</label>
+            <input id="cp-emails" type="text" placeholder="例: yamada@company.co.jp, personal@gmail.com" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)]" />
+            <p class="text-[10px] text-[var(--muted-foreground)] mt-1">※ 会社メールも入れておくと、相手があなたの名刺を登録しただけで自動で見つけてもらえます（カンマ区切り・最大5件）。</p>
+          </div>
         </div>
         <div class="flex items-center justify-between pt-2 border-t border-[var(--card-border)]">
           <button id="btn-cloud-signout" type="button" class="px-3 py-1.5 rounded-lg text-[var(--error)] hover:bg-[var(--error)]/10 font-medium">ログアウト</button>
@@ -3087,6 +3117,15 @@
 
           ${photoHtml}
 
+          ${(() => {
+            const pubInfo = window.LinkCardCloud?.getPublicMapInfoForCard?.(c);
+            if (!pubInfo) return '';
+            return `<button type="button" id="act-open-public-map" class="w-full py-2.5 px-3.5 rounded-xl bg-emerald-500/12 border border-emerald-500/40 text-emerald-700 hover:bg-emerald-500/20 text-xs font-bold flex items-center justify-between gap-2 transition">
+              <span>${esc(pubInfo.label)}</span>
+              <span class="shrink-0">開く →</span>
+            </button>`;
+          })()}
+
           ${actionBtns}
 
           ${getCardMyRels(c).length ? `<div class="rounded-xl border border-[var(--primary)]/30 bg-[var(--primary)]/10 p-2.5 text-xs space-y-1">
@@ -3131,6 +3170,8 @@
         const body = document.getElementById('detail-body');
         const quickPhotoBtn = document.getElementById('act-add-photo-quick');
         if (quickPhotoBtn) quickPhotoBtn.onclick = () => document.getElementById('detail-btn-edit').click();
+        const openPubMapBtn = document.getElementById('act-open-public-map');
+        if (openPubMapBtn) openPubMapBtn.onclick = () => { closeDetail(); window.LinkCardCloud?.openCardPublicMap?.(c); };
         body.querySelectorAll('[data-jump]').forEach((b) => b.onclick = () => openDetail(b.dataset.jump));
         body.querySelectorAll('[data-edit-rel]').forEach((b) => b.onclick = () => openRelationModal({ relId: b.dataset.editRel }));
         body.querySelectorAll('[data-open-lb]').forEach((el) => el.onclick = () => openLightbox(c, el.dataset.openLb));
@@ -3596,14 +3637,22 @@
             g.appendChild(subText);
           }
 
-          // Drag & click (zoom-aware + persisted)
+          // Drag (layout-edit mode only) & tap (view mode pans/pinches cleanly even when touching pins)
           let dragging = false, moved = false, startPt = null, origPos = null;
+          let tapStart = null;
           const svg = document.getElementById('network-svg');
           const toSvgPt = (evt) => {
             const rect = svg.getBoundingClientRect();
             const cx0 = evt.touches ? evt.touches[0].clientX : evt.clientX;
             const cy0 = evt.touches ? evt.touches[0].clientY : evt.clientY;
             return { x: ((cx0 - rect.left) / rect.width) * 1040, y: ((cy0 - rect.top) / rect.height) * 620 };
+          };
+          const openOrFocusNode = () => {
+            if (n.kind === 'card') openDetail(n.id);
+            else {
+              state.graphFocusId = state.graphFocusId === n.id ? '' : n.id;
+              renderGraphControls(); renderGraph();
+            }
           };
           const onMove = (evt) => {
             if (!dragging) return;
@@ -3618,21 +3667,29 @@
             dragging = false;
             window.removeEventListener('pointermove', onMove);
             window.removeEventListener('pointerup', onUp);
-            if (!moved) {
-              if (n.kind === 'card') openDetail(n.id);
-              else {
-                state.graphFocusId = state.graphFocusId === n.id ? '' : n.id;
-                renderGraphControls(); renderGraph();
-              }
-            } else {
-              save(false);
-            }
+            if (!moved) openOrFocusNode();
+            else save(false);
           };
           g.addEventListener('pointerdown', (evt) => {
-            evt.stopPropagation();
-            dragging = true; moved = false; startPt = toSvgPt(evt); origPos = { ...state.nodePositions[n.id] };
-            window.addEventListener('pointermove', onMove); window.addEventListener('pointerup', onUp);
+            if (state.graphEditLayout) {
+              evt.stopPropagation();
+              dragging = true; moved = false; startPt = toSvgPt(evt); origPos = { ...state.nodePositions[n.id] };
+              window.addEventListener('pointermove', onMove); window.addEventListener('pointerup', onUp);
+            } else {
+              // Do NOT stopPropagation so dragging/pinching starting on a pin smoothly pans/zooms the map
+              tapStart = { x: evt.clientX, y: evt.clientY, pointerId: evt.pointerId, t: Date.now() };
+            }
           });
+          g.addEventListener('pointerup', (evt) => {
+            if (state.graphEditLayout || !tapStart || evt.pointerId !== tapStart.pointerId) return;
+            const dist = Math.hypot(evt.clientX - tapStart.x, evt.clientY - tapStart.y);
+            const dt = Date.now() - tapStart.t;
+            tapStart = null;
+            if (dist < 10 && dt < 450 && !window.__lcGraphPinching) {
+              openOrFocusNode();
+            }
+          });
+          g.addEventListener('pointercancel', () => { tapStart = null; });
           svgNodes.appendChild(g);
         });
 
@@ -5492,41 +5549,138 @@
         document.getElementById('graph-show-me').onchange = (e) => { state.graphShowMe = e.target.checked; renderGraphControls(); renderGraphOrTree(); };
         document.getElementById('graph-show-events').onchange = (e) => { state.graphShowEvents = e.target.checked; renderGraphControls(); renderGraph(); };
         document.getElementById('graph-show-recency').onchange = (e) => { state.graphShowRecency = e.target.checked; renderGraph(); };
-        document.getElementById('btn-zoom-in').onclick = () => { state.graphZoom = Math.min(2.2, +(state.graphZoom + 0.15).toFixed(2)); renderGraph(); };
-        document.getElementById('btn-zoom-out').onclick = () => { state.graphZoom = Math.max(0.4, +(state.graphZoom - 0.15).toFixed(2)); renderGraph(); };
+        document.getElementById('btn-zoom-in').onclick = () => { state.graphZoom = Math.min(2.6, +((state.graphZoom || 1) + 0.2).toFixed(2)); renderGraph(); };
+        document.getElementById('btn-zoom-out').onclick = () => { state.graphZoom = Math.max(0.35, +((state.graphZoom || 1) - 0.2).toFixed(2)); renderGraph(); };
         document.getElementById('btn-zoom-fit').onclick = () => { state.graphZoom = 1; state.graphPan = { x: 0, y: 0 }; renderGraph(); };
 
-        // SVG Background Pan + Wheel Zoom
+        // Pin lock / Layout edit toggle (default locked = view mode so mobile swipes never accidentally drag pins)
+        const editLayoutBtn = document.getElementById('btn-graph-edit-layout');
+        const syncEditLayoutBtn = () => {
+          if (!editLayoutBtn) return;
+          const on = !!state.graphEditLayout;
+          editLayoutBtn.textContent = on ? '📍 配置を編集中（タップで固定）' : '🔒 ピン固定（閲覧中）';
+          editLayoutBtn.className = on
+            ? 'px-2.5 py-1 rounded-lg border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold transition'
+            : 'px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] font-semibold transition';
+        };
+        syncEditLayoutBtn();
+        if (editLayoutBtn) {
+          editLayoutBtn.onclick = () => {
+            state.graphEditLayout = !state.graphEditLayout;
+            syncEditLayoutBtn();
+            showToast(state.graphEditLayout ? '配置編集モード：ピンをドラッグして並べ替えられます' : 'ピン固定モード：スワイプで移動・2本指で拡大縮小できます');
+          };
+        }
+
+        // SVG Pan + Mobile 2-Finger Pinch Zoom + Wheel Zoom
         const netSvg = document.getElementById('network-svg');
         if (netSvg) {
+          const activePtrs = new Map();
           let panning = false, panStart = null, panOrig = null;
+          let pinchStart = null;
+          window.__lcGraphPinching = false;
+
+          const applyGraphViewportTransform = () => {
+            const z = state.graphZoom || 1;
+            const pan = state.graphPan || { x: 0, y: 0 };
+            const vp = document.getElementById('svg-viewport');
+            if (vp) vp.setAttribute('transform', `translate(${520 * (1 - z) + pan.x}, ${310 * (1 - z) + pan.y}) scale(${z})`);
+            const lbl = document.getElementById('graph-zoom-label');
+            if (lbl) lbl.textContent = `${Math.round(z * 100)}%`;
+          };
+
+          const getTwoPtrs = () => {
+            const vals = [...activePtrs.values()];
+            if (vals.length < 2) return null;
+            const [a, b] = vals;
+            return {
+              dist: Math.hypot(b.x - a.x, b.y - a.y),
+              cx: (a.x + b.x) / 2,
+              cy: (a.y + b.y) / 2
+            };
+          };
+
           netSvg.addEventListener('pointerdown', (evt) => {
-            if (evt.target !== netSvg && evt.target.id !== 'svg-viewport') return;
-            panning = true;
+            activePtrs.set(evt.pointerId, { x: evt.clientX, y: evt.clientY });
             const rect = netSvg.getBoundingClientRect();
-            panStart = { x: evt.clientX, y: evt.clientY, scaleX: 1040 / rect.width, scaleY: 620 / rect.height };
-            panOrig = { ...(state.graphPan || { x: 0, y: 0 }) };
-            netSvg.style.cursor = 'grabbing';
+            const scaleX = 1040 / Math.max(1, rect.width);
+            const scaleY = 620 / Math.max(1, rect.height);
+
+            if (activePtrs.size === 2) {
+              panning = false;
+              window.__lcGraphPinching = true;
+              const two = getTwoPtrs();
+              pinchStart = {
+                dist: Math.max(10, two.dist),
+                cx: two.cx,
+                cy: two.cy,
+                zoom: state.graphZoom || 1,
+                pan: { ...(state.graphPan || { x: 0, y: 0 }) },
+                scaleX,
+                scaleY
+              };
+              return;
+            }
+
+            if (activePtrs.size === 1) {
+              if (state.graphEditLayout && evt.target !== netSvg && evt.target.id !== 'svg-viewport') return;
+              panning = true;
+              panStart = { x: evt.clientX, y: evt.clientY, scaleX, scaleY };
+              panOrig = { ...(state.graphPan || { x: 0, y: 0 }) };
+              netSvg.style.cursor = 'grabbing';
+            }
           });
+
           window.addEventListener('pointermove', (evt) => {
-            if (!panning) return;
+            if (activePtrs.has(evt.pointerId)) {
+              activePtrs.set(evt.pointerId, { x: evt.clientX, y: evt.clientY });
+            }
+            if (activePtrs.size >= 2 && pinchStart) {
+              const two = getTwoPtrs();
+              if (!two) return;
+              const ratio = two.dist / pinchStart.dist;
+              state.graphZoom = Math.max(0.35, Math.min(2.6, +(pinchStart.zoom * ratio).toFixed(2)));
+              state.graphPan = {
+                x: pinchStart.pan.x + (two.cx - pinchStart.cx) * pinchStart.scaleX,
+                y: pinchStart.pan.y + (two.cy - pinchStart.cy) * pinchStart.scaleY
+              };
+              applyGraphViewportTransform();
+              return;
+            }
+            if (!panning || !panStart) return;
             state.graphPan = {
               x: panOrig.x + (evt.clientX - panStart.x) * panStart.scaleX,
               y: panOrig.y + (evt.clientY - panStart.y) * panStart.scaleY
             };
-            const z = state.graphZoom || 1;
-            const vp = document.getElementById('svg-viewport');
-            if (vp) vp.setAttribute('transform', `translate(${520 * (1 - z) + state.graphPan.x}, ${310 * (1 - z) + state.graphPan.y}) scale(${z})`);
+            applyGraphViewportTransform();
           });
-          window.addEventListener('pointerup', () => {
-            if (!panning) return;
-            panning = false;
-            netSvg.style.cursor = '';
-          });
+
+          const endPtr = (evt) => {
+            activePtrs.delete(evt.pointerId);
+            if (activePtrs.size < 2) {
+              pinchStart = null;
+              if (window.__lcGraphPinching) {
+                setTimeout(() => { window.__lcGraphPinching = false; }, 120);
+              }
+            }
+            if (activePtrs.size === 0) {
+              panning = false;
+              panStart = null;
+              netSvg.style.cursor = '';
+            }
+          };
+          window.addEventListener('pointerup', endPtr);
+          window.addEventListener('pointercancel', endPtr);
+
+          // Prevent browser native pinch-zoom interference on mobile SVG canvas
+          netSvg.addEventListener('touchmove', (evt) => {
+            if (evt.touches.length >= 2) evt.preventDefault();
+          }, { passive: false });
+
           netSvg.addEventListener('wheel', (evt) => {
             evt.preventDefault();
             const delta = evt.deltaY < 0 ? 0.12 : -0.12;
-            state.graphZoom = Math.max(0.4, Math.min(2.2, +((state.graphZoom || 1) + delta).toFixed(2)));
+            state.graphZoom = Math.max(0.35, Math.min(2.6, +((state.graphZoom || 1) + delta).toFixed(2)));
             renderGraph();
           }, { passive: false });
         }

@@ -17,6 +17,7 @@ const cloud = {
   user: null,
   profile: null,
   connections: [],
+  matchedUsers: [],
   introIncoming: [],
   introOutgoing: [],
   teams: [],
@@ -27,6 +28,130 @@ const cloud = {
   pendingIntroTarget: null,
   shareTab: 'friends',
   unsubs: []
+};
+
+const DEMO_PUBLIC_MAPS = {
+  c_sato: {
+    demoId: 'demo_c_sato',
+    cardId: 'c_sato',
+    email: 'k.sato@mirai-arch.jp',
+    profile: {
+      uid: 'demo_c_sato',
+      displayName: '佐藤 健一',
+      company: 'みらい一級建築士事務所',
+      title: '代表取締役',
+      mapVisibility: 'cards_auto',
+      isDemo: true
+    },
+    nodes: [
+      {
+        id: 'demo_sato_1',
+        ownerId: 'demo_c_sato',
+        ownerName: '佐藤 健一',
+        shareLevel: 'public_ok',
+        roleLabel: '商業施設デベロッパー',
+        relationLabel: '取引先',
+        event: '渋谷経営者交流会',
+        displayName: '中村 拓也',
+        company: 'メトロポリタン開発株式会社',
+        title: '開発事業部長',
+        memoPublic: '都内の商業施設リニューアル案件を多数担当。紹介歓迎とのこと！'
+      },
+      {
+        id: 'demo_sato_2',
+        ownerId: 'demo_c_sato',
+        ownerName: '佐藤 健一',
+        shareLevel: 'silhouette',
+        roleLabel: 'メガバンク法人融資担当',
+        relationLabel: '銀行担当',
+        event: '',
+        displayName: '',
+        company: '',
+        title: '',
+        memoPublic: '建設・不動産向けの設備投資融資に強い担当者です。'
+      },
+      {
+        id: 'demo_sato_3',
+        ownerId: 'demo_c_sato',
+        ownerName: '佐藤 健一',
+        shareLevel: 'public_ok',
+        roleLabel: '空間デザイナー',
+        relationLabel: '紹介',
+        event: '建築デザインフォーラム',
+        displayName: '小林 凛',
+        company: 'アトリエ・リンク合同会社',
+        title: 'クリエイティブディレクター',
+        memoPublic: 'カフェ・オフィス内装が得意。予算感の相談もしやすい方です。'
+      },
+      {
+        id: 'demo_sato_4',
+        ownerId: 'demo_c_sato',
+        ownerName: '佐藤 健一',
+        shareLevel: 'silhouette',
+        roleLabel: '不動産専門の税理士',
+        relationLabel: '士業',
+        event: '',
+        displayName: '',
+        company: '',
+        title: '',
+        memoPublic: '事業承継や資産管理法人の相談に定評があります。'
+      }
+    ]
+  },
+  c_takahashi: {
+    demoId: 'demo_c_takahashi',
+    cardId: 'c_takahashi',
+    email: 'm.takahashi@k-interior.co.jp',
+    profile: {
+      uid: 'demo_c_takahashi',
+      displayName: '高橋 美咲',
+      company: '株式会社クリエイト内装',
+      title: '営業部 課長',
+      mapVisibility: 'cards_auto',
+      isDemo: true
+    },
+    nodes: [
+      {
+        id: 'demo_takahashi_1',
+        ownerId: 'demo_c_takahashi',
+        ownerName: '高橋 美咲',
+        shareLevel: 'public_ok',
+        roleLabel: '飲食店オーナー',
+        relationLabel: '取引先',
+        event: '表参道ビジネス会',
+        displayName: '藤田 亮太',
+        company: '株式会社ルミエールダイニング',
+        title: '代表',
+        memoPublic: '都内でビストロを4店舗展開中。新規出店のコラボ先を探しています。'
+      },
+      {
+        id: 'demo_takahashi_2',
+        ownerId: 'demo_c_takahashi',
+        ownerName: '高橋 美咲',
+        shareLevel: 'silhouette',
+        roleLabel: '補助金申請に強い行政書士',
+        relationLabel: '士業',
+        event: '',
+        displayName: '',
+        company: '',
+        title: '',
+        memoPublic: '店舗改装・IT導入系の補助金採択実績が豊富です。'
+      },
+      {
+        id: 'demo_takahashi_3',
+        ownerId: 'demo_c_takahashi',
+        ownerName: '高橋 美咲',
+        shareLevel: 'silhouette',
+        roleLabel: 'SNS集客コンサルタント',
+        relationLabel: '紹介',
+        event: '',
+        displayName: '',
+        company: '',
+        title: '',
+        memoPublic: 'Instagram・TikTokの店舗集客が得意なパートナー。'
+      }
+    ]
+  }
 };
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -182,6 +307,7 @@ async function buildFirestoreCardPayload(uid, c) {
   ]);
   return {
     ownerId: uid,
+    cardId: String(c.id || '').slice(0, 128),
     name: String(c.name || '名称未設定').slice(0, 80),
     kana: String(c.kana || '').slice(0, 80),
     company: String(c.company || '').slice(0, 120),
@@ -216,10 +342,25 @@ async function buildFirestoreCardPayload(uid, c) {
   };
 }
 
-async function syncCardToCloud(c) {
-  if (!cloud.user || !db || !c?.id) return;
+function cardDocIdFor(uid, localId) {
+  return `${uid}_${localId}`;
+}
+
+function relDocIdFor(uid, localId) {
+  return `${uid}_${localId}`;
+}
+
+function extractLocalId(docId, uid, explicitField) {
+  if (explicitField) return explicitField;
+  const prefix = `${uid}_`;
+  return docId.startsWith(prefix) ? docId.slice(prefix.length) : docId;
+}
+
+async function syncCardToCloud(c, opts = {}) {
+  if (!cloud.user || !db || !c?.id) return false;
   const uid = cloud.user.uid;
-  const cardRef = doc(db, 'cards', c.id);
+  const docId = cardDocIdFor(uid, c.id);
+  const cardRef = doc(db, 'cards', docId);
   const payload = await buildFirestoreCardPayload(uid, c);
   try {
     const existing = await getDoc(cardRef);
@@ -255,7 +396,7 @@ async function syncCardToCloud(c) {
     // Sync ③ Team Merged Map cards
     const selectedTeams = new Set(payload.teamIds || []);
     for (const t of cloud.teams) {
-      const tcRef = doc(db, 'teamCards', `${t.id}_${c.id}`);
+      const tcRef = doc(db, 'teamCards', `${t.id}_${uid}_${c.id}`);
       if (selectedTeams.has(t.id)) {
         await setDoc(tcRef, {
           teamId: t.id,
@@ -275,8 +416,11 @@ async function syncCardToCloud(c) {
         await deleteDoc(tcRef).catch(() => {});
       }
     }
+    return true;
   } catch (err) {
-    handleFirestoreError(err, OperationType.WRITE, `cards/${c.id}`);
+    if (!opts.silent) handleFirestoreError(err, OperationType.WRITE, `cards/${docId}`);
+    else console.error('syncCardToCloud error:', docId, err);
+    return false;
   }
 }
 
@@ -284,9 +428,11 @@ async function deleteCardFromCloud(c) {
   if (!cloud.user || !db || !c?.id) return;
   const uid = cloud.user.uid;
   try {
+    await deleteDoc(doc(db, 'cards', cardDocIdFor(uid, c.id))).catch(() => {});
     await deleteDoc(doc(db, 'cards', c.id)).catch(() => {});
     await deleteDoc(doc(db, 'sharedNodes', `${uid}_${c.id}`)).catch(() => {});
     for (const t of cloud.teams) {
+      await deleteDoc(doc(db, 'teamCards', `${t.id}_${uid}_${c.id}`)).catch(() => {});
       await deleteDoc(doc(db, 'teamCards', `${t.id}_${c.id}`)).catch(() => {});
     }
   } catch (err) {
@@ -294,12 +440,14 @@ async function deleteCardFromCloud(c) {
   }
 }
 
-async function syncRelationToCloud(r) {
-  if (!cloud.user || !db || !r?.id || r.fromId === r.toId) return;
+async function syncRelationToCloud(r, opts = {}) {
+  if (!cloud.user || !db || !r?.id || r.fromId === r.toId) return true;
   const uid = cloud.user.uid;
-  const relRef = doc(db, 'relations', r.id);
+  const docId = relDocIdFor(uid, r.id);
+  const relRef = doc(db, 'relations', docId);
   const payload = {
     ownerId: uid,
+    relId: String(r.id).slice(0, 128),
     fromId: String(r.fromId).slice(0, 128),
     toId: String(r.toId).slice(0, 128),
     type: String(r.type || 'other').slice(0, 40),
@@ -316,14 +464,19 @@ async function syncRelationToCloud(r) {
     } else {
       await setDoc(relRef, payload);
     }
+    return true;
   } catch (err) {
-    handleFirestoreError(err, OperationType.WRITE, `relations/${r.id}`);
+    if (!opts.silent) handleFirestoreError(err, OperationType.WRITE, `relations/${docId}`);
+    else console.error('syncRelationToCloud error:', docId, err);
+    return false;
   }
 }
 
 async function deleteRelationFromCloud(relId) {
   if (!cloud.user || !db || !relId) return;
+  const uid = cloud.user.uid;
   try {
+    await deleteDoc(doc(db, 'relations', relDocIdFor(uid, relId))).catch(() => {});
     await deleteDoc(doc(db, 'relations', relId)).catch(() => {});
   } catch (err) {
     handleFirestoreError(err, OperationType.DELETE, `relations/${relId}`);
@@ -336,21 +489,41 @@ async function syncAllLocalCardsToCloud() {
   const appState = window.LinkCardApp?.getState?.();
   if (!appState) return;
   toast('名刺と繋がりをクラウドへ同期中...');
+  let okCards = 0, failCards = 0, failRels = 0;
   for (const c of appState.cards) {
-    await syncCardToCloud(c);
+    const ok = await syncCardToCloud(c, { silent: true });
+    if (ok) okCards++; else failCards++;
   }
   for (const r of appState.relations) {
-    await syncRelationToCloud(r);
+    const ok = await syncRelationToCloud(r, { silent: true });
+    if (!ok) failRels++;
   }
-  toast(`☁ ${appState.cards.length}枚の名刺をクラウド同期しました！`);
+  if (failCards === 0 && failRels === 0) {
+    toast(`☁ ${okCards}枚の名刺と繋がりをクラウド同期しました！`);
+  } else {
+    toast(`☁ ${okCards}枚を同期しました（一部エラー: 名刺${failCards}件 / 繋がり${failRels}件）`);
+  }
+  await matchRegisteredCardsWithCloud();
 }
 
 async function ensureUserProfile(user) {
   const ref = doc(db, 'users', user.uid);
+  const authEmail = String(user.email || '').trim().toLowerCase();
   try {
     const snap = await getDoc(ref);
     if (snap.exists()) {
-      cloud.profile = { id: snap.id, ...snap.data() };
+      const data = snap.data();
+      const existingEmails = Array.isArray(data.emails) ? data.emails.map((e) => String(e).trim().toLowerCase()).filter(Boolean) : [];
+      const needEmailInit = authEmail && !existingEmails.includes(authEmail) && existingEmails.length < 5;
+      const needVisInit = !data.mapVisibility;
+      if (needEmailInit || needVisInit) {
+        const nextEmails = needEmailInit ? [authEmail, ...existingEmails].slice(0, 5) : existingEmails;
+        const nextVis = data.mapVisibility || 'cards_auto';
+        await updateDoc(ref, { emails: nextEmails, mapVisibility: nextVis, updatedAt: todayStr() });
+        cloud.profile = { id: snap.id, ...data, emails: nextEmails, mapVisibility: nextVis };
+      } else {
+        cloud.profile = { id: snap.id, ...data };
+      }
     } else {
       const profile = {
         uid: user.uid,
@@ -362,6 +535,8 @@ async function ensureUserProfile(user) {
         inviteCode: genInviteCode('LC'),
         avatarUrl: (user.photoURL || '').slice(0, 500),
         bio: '',
+        emails: authEmail ? [authEmail] : [],
+        mapVisibility: 'cards_auto',
         updatedAt: todayStr()
       };
       await setDoc(ref, profile);
@@ -375,30 +550,37 @@ async function ensureUserProfile(user) {
 
 function attachListeners(user) {
   clearSubscriptions();
+  const uid = user.uid;
 
   // Merge cloud cards into Link×Card state (keep local high-res photos when present, otherwise use cloud compressed photos)
   cloud.unsubs.push(onSnapshot(
-    query(collection(db, 'cards'), where('ownerId', '==', user.uid)),
+    query(collection(db, 'cards'), where('ownerId', '==', uid)),
     (snap) => {
-      if (snap.empty) return;
+      if (snap.empty) {
+        matchRegisteredCardsWithCloud();
+        return;
+      }
       const app = window.LinkCardApp;
       if (!app) return;
       const st = app.getState();
       const localById = new Map(st.cards.map((c) => [c.id, c]));
       const needsPhotoBackfill = [];
-      const merged = snap.docs.map((d) => {
-        const remote = { id: d.id, ...d.data() };
-        const local = localById.get(d.id);
-        if (local && !backfilledPhotoIds.has(d.id)) {
+      const mergedMap = new Map();
+      snap.docs.forEach((d) => {
+        const raw = d.data();
+        const localId = extractLocalId(d.id, uid, raw.cardId);
+        const remote = { ...raw, id: localId };
+        const local = localById.get(localId);
+        if (local && !backfilledPhotoIds.has(localId)) {
           const missingPhoto = (local.photo && !remote.photo)
             || (local.photoBack && !remote.photoBack)
             || (local.avatarPhoto && !remote.avatarPhoto);
           if (missingPhoto) {
-            backfilledPhotoIds.add(d.id);
+            backfilledPhotoIds.add(localId);
             needsPhotoBackfill.push(local);
           }
         }
-        return app.migrateCard({
+        mergedMap.set(localId, app.migrateCard({
           ...(local || {}),
           ...remote,
           photo: local?.photo || remote.photo || '',
@@ -406,18 +588,19 @@ function attachListeners(user) {
           avatarPhoto: local?.avatarPhoto || remote.avatarPhoto || '',
           contacts: local?.contacts || [],
           careers: local?.careers || []
-        });
+        }));
       });
-      // Preserve local-only cards that haven't been synced yet.
+      const merged = [...mergedMap.values()];
       const remoteIds = new Set(merged.map((c) => c.id));
       const localOnly = st.cards.filter((c) => !remoteIds.has(c.id));
       st.cards = [...merged, ...localOnly];
       app.save(false);
       app.refreshAll();
+      matchRegisteredCardsWithCloud();
       if (needsPhotoBackfill.length) {
         (async () => {
           for (const card of needsPhotoBackfill) {
-            await syncCardToCloud(card);
+            await syncCardToCloud(card, { silent: true });
           }
         })();
       }
@@ -426,13 +609,19 @@ function attachListeners(user) {
   ));
 
   cloud.unsubs.push(onSnapshot(
-    query(collection(db, 'relations'), where('ownerId', '==', user.uid)),
+    query(collection(db, 'relations'), where('ownerId', '==', uid)),
     (snap) => {
       if (snap.empty) return;
       const app = window.LinkCardApp;
       if (!app) return;
       const st = app.getState();
-      const remoteRels = snap.docs.map((d) => ({ id: d.id, ...d.data(), customLabel: d.data().label || '' }));
+      const relMap = new Map();
+      snap.docs.forEach((d) => {
+        const raw = d.data();
+        const localId = extractLocalId(d.id, uid, raw.relId);
+        relMap.set(localId, { ...raw, id: localId, customLabel: raw.label || '' });
+      });
+      const remoteRels = [...relMap.values()];
       const remoteIds = new Set(remoteRels.map((r) => r.id));
       const localOnly = st.relations.filter((r) => !remoteIds.has(r.id));
       st.relations = [...remoteRels, ...localOnly];
@@ -531,10 +720,167 @@ function renderTeamCheckboxes(selectedIds = null) {
   `).join('');
 }
 
+async function matchRegisteredCardsWithCloud() {
+  if (!cloud.user) {
+    cloud.matchedUsers = [];
+    renderFriendsPanel();
+    return;
+  }
+  const appState = window.LinkCardApp?.getState?.();
+  if (!appState) return;
+  const emails = [...new Set(
+    (appState.cards || [])
+      .map((c) => String(c.email || '').trim().toLowerCase())
+      .filter((e) => e.includes('@'))
+  )];
+  if (!emails.length) {
+    cloud.matchedUsers = [];
+    renderFriendsPanel();
+    return;
+  }
+  try {
+    const res = await apiFetch('/api/cards/match-users', {
+      method: 'POST',
+      body: JSON.stringify({ emails })
+    });
+    cloud.matchedUsers = Array.isArray(res.matches) ? res.matches : [];
+  } catch (err) {
+    console.warn('matchRegisteredCardsWithCloud skipped:', err.message);
+  }
+  renderFriendsPanel();
+}
+
+function getDemoMapForCard(card) {
+  if (!card) return null;
+  if (DEMO_PUBLIC_MAPS[card.id]) return DEMO_PUBLIC_MAPS[card.id];
+  const em = String(card.email || '').trim().toLowerCase();
+  if (!em) return null;
+  return Object.values(DEMO_PUBLIC_MAPS).find((d) => d.email === em) || null;
+}
+
+function getPublicMapInfoForCard(card) {
+  if (!card) return null;
+  const em = String(card.email || '').trim().toLowerCase();
+  if (em) {
+    const matched = cloud.matchedUsers.find((m) => m.matchedEmail === em);
+    if (matched) {
+      return {
+        kind: 'real',
+        uid: matched.uid,
+        canView: !!matched.canViewMap,
+        sharedCount: matched.sharedCount || 0,
+        mapVisibility: matched.mapVisibility,
+        label: matched.canViewMap ? `🌐 公開OKマップを見る（${matched.sharedCount || 0}名）` : '🔒 相手のマップ（承認待ち）'
+      };
+    }
+  }
+  const demo = getDemoMapForCard(card);
+  if (demo) {
+    return {
+      kind: 'demo',
+      demoId: demo.demoId,
+      cardId: demo.cardId,
+      canView: true,
+      sharedCount: demo.nodes.length,
+      label: `🌐 公開OKマップを体験（${demo.nodes.length}名）`
+    };
+  }
+  return null;
+}
+
+function openDemoPublicMap(cardId) {
+  const demo = DEMO_PUBLIC_MAPS[cardId] || Object.values(DEMO_PUBLIC_MAPS).find((d) => d.demoId === cardId);
+  if (!demo) return;
+  cloud.selectedFriendUid = demo.demoId;
+  cloud.friendMapData = { profile: demo.profile, nodes: demo.nodes, accessReason: 'demo' };
+  renderFriendsPanel();
+  renderFriendMapSvg();
+  document.getElementById('cloud-friend-svg')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+async function openCardPublicMap(card) {
+  const info = getPublicMapInfoForCard(card);
+  if (!info) {
+    toast('この方はまだ公開OKマップを設定していません');
+    return;
+  }
+  window.LinkCardApp?.switchView?.('share');
+  document.getElementById('share-tab-friends')?.click();
+  if (info.kind === 'demo') {
+    openDemoPublicMap(info.cardId);
+    return;
+  }
+  if (!info.canView) {
+    toast('相手が「承認した人だけOK」設定です。招待コードで繋がり申請を送ってみましょう！');
+    return;
+  }
+  await loadFriendMap(info.uid);
+  document.getElementById('cloud-friend-svg')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
 function renderFriendsPanel() {
   const uid = cloud.user?.uid;
   const incomingPending = cloud.connections.filter((c) => c.status === 'pending' && c.targetId === uid);
   const accepted = cloud.connections.filter((c) => c.status === 'accepted');
+
+  // 登録済み名刺から見つかった公開OKマップ（リアルユーザー一致 ＋ サンプル公開OK体験）
+  const appCards = window.LinkCardApp?.getState?.()?.cards || [];
+  const cardMapEntries = [];
+  const seenUids = new Set();
+  for (const m of cloud.matchedUsers) {
+    if (seenUids.has(m.uid)) continue;
+    seenUids.add(m.uid);
+    cardMapEntries.push({
+      key: m.uid,
+      kind: 'real',
+      name: m.displayName,
+      company: m.company || m.matchedEmail,
+      canView: !!m.canViewMap,
+      badge: m.canViewMap ? `🌐 公開OK (${m.sharedCount}名)` : '🔒 承認制',
+      isDemo: false
+    });
+  }
+  for (const c of appCards) {
+    const demo = getDemoMapForCard(c);
+    if (demo && !seenUids.has(demo.demoId)) {
+      seenUids.add(demo.demoId);
+      cardMapEntries.push({
+        key: demo.cardId,
+        kind: 'demo',
+        name: c.name || demo.profile.displayName,
+        company: c.company || demo.profile.company,
+        canView: true,
+        badge: `🌐 サンプル公開OK (${demo.nodes.length}名)`,
+        isDemo: true
+      });
+    }
+  }
+
+  const autoCntEl = document.getElementById('cloud-card-maps-count');
+  if (autoCntEl) autoCntEl.textContent = `${cardMapEntries.length}名`;
+  const autoListEl = document.getElementById('cloud-card-maps-list');
+  if (autoListEl) {
+    if (!cardMapEntries.length) {
+      autoListEl.innerHTML = '<div class="text-xs text-[var(--muted-foreground)] py-1">名刺を登録すると、同じアプリを使って公開OKにしている相手のマップがここに自動で出てきます！</div>';
+    } else {
+      autoListEl.innerHTML = cardMapEntries.map((item) => {
+        const active = cloud.selectedFriendUid === (item.isDemo ? `demo_${item.key}` : item.key);
+        return `<button type="button" data-open-cardmap-kind="${item.kind}" data-open-cardmap-key="${esc(item.key)}" class="w-full p-2.5 rounded-xl border text-left transition flex items-center justify-between gap-2 ${active ? 'border-[var(--primary)] bg-[var(--primary)]/10' : 'border-[var(--border)] bg-[var(--background)]/60 hover:border-[var(--primary)]'}">
+          <div class="min-w-0">
+            <div class="text-xs font-bold truncate">${esc(item.name)}</div>
+            <div class="text-[11px] text-[var(--muted-foreground)] truncate">${esc(item.company)}</div>
+          </div>
+          <span class="text-[10px] px-2 py-0.5 rounded-full ${item.canView ? 'bg-emerald-500/15 text-emerald-700 font-semibold' : 'bg-[var(--card)] text-[var(--muted-foreground)] border border-[var(--border)]'} shrink-0">${esc(item.badge)}</span>
+        </button>`;
+      }).join('');
+      autoListEl.querySelectorAll('[data-open-cardmap-key]').forEach((b) => {
+        b.onclick = () => {
+          if (b.dataset.openCardmapKind === 'demo') openDemoPublicMap(b.dataset.openCardmapKey);
+          else loadFriendMap(b.dataset.openCardmapKey);
+        };
+      });
+    }
+  }
 
   const pendBox = document.getElementById('cloud-pending-box');
   if (pendBox) pendBox.classList.toggle('hidden', incomingPending.length === 0);
@@ -575,7 +921,7 @@ function renderFriendsPanel() {
   const listEl = document.getElementById('cloud-friends-list');
   if (listEl) {
     if (!accepted.length) {
-      listEl.innerHTML = '<div class="text-xs text-[var(--muted-foreground)] py-1">まだ繋がっているユーザーがいません。招待コードを交換してみましょう！</div>';
+      listEl.innerHTML = '<div class="text-xs text-[var(--muted-foreground)] py-1">まだ招待コードで繋がったユーザーはいません</div>';
     } else {
       listEl.innerHTML = accepted.map((c) => {
         const otherUid = c.requesterId === uid ? c.targetId : c.requesterId;
@@ -822,6 +1168,10 @@ function bindCloudEvents() {
     document.getElementById('cp-company').value = p.company || '';
     document.getElementById('cp-title').value = p.title || '';
     document.getElementById('cp-bio').value = p.bio || '';
+    const visEl = document.getElementById('cp-map-visibility');
+    if (visEl) visEl.value = p.mapVisibility || 'cards_auto';
+    const emailsEl = document.getElementById('cp-emails');
+    if (emailsEl) emailsEl.value = (Array.isArray(p.emails) ? p.emails : (cloud.user?.email ? [cloud.user.email] : [])).join(', ');
     document.getElementById('modal-cloud-profile')?.classList.remove('hidden');
   });
   document.getElementById('btn-cloud-profile-close')?.addEventListener('click', () => document.getElementById('modal-cloud-profile')?.classList.add('hidden'));
@@ -833,11 +1183,21 @@ function bindCloudEvents() {
   document.getElementById('cloud-profile-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!cloud.user) return;
+    const rawEmails = (document.getElementById('cp-emails')?.value || '')
+      .split(/[,、\s]+/)
+      .map((s) => s.trim().toLowerCase())
+      .filter((s) => s.includes('@') && s.length <= 120);
+    const authEmail = String(cloud.user.email || '').trim().toLowerCase();
+    const emails = [...new Set(authEmail ? [authEmail, ...rawEmails] : rawEmails)].slice(0, 5);
+    const visRaw = document.getElementById('cp-map-visibility')?.value || 'cards_auto';
+    const mapVisibility = (visRaw === 'cards_auto' || visRaw === 'friends_only' || visRaw === 'private') ? visRaw : 'cards_auto';
     const upd = {
-      displayName: document.getElementById('cp-name').value.trim(),
-      company: document.getElementById('cp-company').value.trim(),
-      title: document.getElementById('cp-title').value.trim(),
-      bio: document.getElementById('cp-bio').value.trim(),
+      displayName: document.getElementById('cp-name').value.trim().slice(0, 80),
+      company: document.getElementById('cp-company').value.trim().slice(0, 120),
+      title: document.getElementById('cp-title').value.trim().slice(0, 80),
+      bio: document.getElementById('cp-bio').value.trim().slice(0, 300),
+      emails,
+      mapVisibility,
       updatedAt: todayStr()
     };
     try {
@@ -845,7 +1205,7 @@ function bindCloudEvents() {
       cloud.profile = { ...cloud.profile, ...upd };
       renderCloudAuthUI();
       document.getElementById('modal-cloud-profile')?.classList.add('hidden');
-      toast('プロフィールを更新しました');
+      toast('プロフィールと公開設定を保存しました');
     } catch (err) { handleFirestoreError(err, OperationType.UPDATE, `users/${cloud.user.uid}`); }
   });
 
@@ -877,26 +1237,29 @@ function bindCloudEvents() {
   document.getElementById('btn-cloud-intro-close')?.addEventListener('click', () => document.getElementById('modal-cloud-intro')?.classList.add('hidden'));
   document.getElementById('cloud-intro-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const user = await ensureSignedIn();
-    if (!user || !cloud.pendingIntroTarget) return;
+    if (!cloud.pendingIntroTarget) return;
     const { node, owner } = cloud.pendingIntroTarget;
+    const message = document.getElementById('cloud-intro-message').value.trim().slice(0, 500);
+    if (!message) return;
+    if (owner?.isDemo) {
+      document.getElementById('modal-cloud-intro')?.classList.add('hidden');
+      toast(`✨（サンプル体験）${owner.displayName}さんへ「${node.roleLabel}」の紹介リクエストを送信しました！`);
+      return;
+    }
+    const user = await ensureSignedIn();
+    if (!user) return;
     try {
-      await addDoc(collection(db, 'introRequests'), {
-        fromUid: user.uid,
-        fromName: (cloud.profile?.displayName || user.displayName || 'ユーザー').slice(0, 80),
-        fromCompany: (cloud.profile?.company || '').slice(0, 120),
-        toUid: owner.uid,
-        toName: (owner.displayName || 'ユーザー').slice(0, 80),
-        sharedNodeId: node.id,
-        roleLabel: (node.roleLabel || 'ビジネスパートナー').slice(0, 60),
-        message: document.getElementById('cloud-intro-message').value.trim().slice(0, 500),
-        status: 'pending',
-        replyNote: '',
-        createdAt: todayStr()
+      await apiFetch('/api/intro-requests', {
+        method: 'POST',
+        body: JSON.stringify({
+          toUid: owner.uid,
+          sharedNodeId: node.id,
+          message
+        })
       });
       document.getElementById('modal-cloud-intro')?.classList.add('hidden');
       toast(`${owner.displayName}さんへ紹介リクエストを送りました！`);
-    } catch (err) { handleFirestoreError(err, OperationType.CREATE, 'introRequests'); }
+    } catch (err) { toast(err.message || '紹介リクエストの送信に失敗しました'); }
   });
 
   // Team create & join
@@ -953,9 +1316,13 @@ window.LinkCardCloud = {
   syncRelation: syncRelationToCloud,
   deleteRelation: deleteRelationFromCloud,
   renderTeamCheckboxes,
+  getPublicMapInfoForCard,
+  openCardPublicMap,
+  matchRegisteredCards: matchRegisteredCardsWithCloud,
   onViewChange: (view) => {
     if (view === 'share') {
       renderCloudAuthUI();
+      matchRegisteredCardsWithCloud();
       renderFriendsPanel();
       renderTeamsPanel();
     }

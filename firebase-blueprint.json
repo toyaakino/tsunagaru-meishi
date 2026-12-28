@@ -14,6 +14,8 @@
         "inviteCode": { "type": "string", "maxLength": 16, "pattern": "^[A-Z0-9-]+$" },
         "avatarUrl": { "type": "string", "maxLength": 500 },
         "bio": { "type": "string", "maxLength": 300 },
+        "emails": { "type": "array", "items": { "type": "string" } },
+        "mapVisibility": { "type": "string", "pattern": "^(cards_auto|friends_only|private)$" },
         "updatedAt": { "type": "string", "maxLength": 40 }
       },
       "required": ["uid", "displayName", "inviteCode"]
@@ -24,6 +26,7 @@
       "type": "object",
       "properties": {
         "ownerId": { "type": "string", "maxLength": 128 },
+        "cardId": { "type": "string", "maxLength": 128 },
         "name": { "type": "string", "maxLength": 80 },
         "kana": { "type": "string", "maxLength": 80 },
         "company": { "type": "string", "maxLength": 120 },
@@ -64,6 +67,7 @@
       "type": "object",
       "properties": {
         "ownerId": { "type": "string", "maxLength": 128 },
+        "relId": { "type": "string", "maxLength": 128 },
         "fromId": { "type": "string", "maxLength": 128 },
         "toId": { "type": "string", "maxLength": 128 },
         "type": { "type": "string", "maxLength": 40 },

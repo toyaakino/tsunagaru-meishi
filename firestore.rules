@@ -79,7 +79,11 @@ service cloud.firestore {
 
     function isValidUser(data) {
       return data.keys().hasAll(['uid', 'displayName', 'inviteCode'])
-        && data.keys().hasOnly(['uid', 'displayName', 'company', 'department', 'title', 'roleTags', 'inviteCode', 'avatarUrl', 'bio', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'company', 'department', 'title',
+          'roleTags', 'inviteCode', 'avatarUrl', 'bio', 'emails',
+          'mapVisibility', 'updatedAt'
+        ])
         && isNonEmptyString(data.uid, 128)
         && isNonEmptyString(data.displayName, 80)
         && isOptionalString(data.get('company', ''), 120)
@@ -93,13 +97,18 @@ service cloud.firestore {
         && data.inviteCode.matches('^[A-Z0-9-]+$')
         && isOptionalString(data.get('avatarUrl', ''), 500)
         && isOptionalString(data.get('bio', ''), 300)
+        && data.get('emails', []) is list
+        && data.get('emails', []).size() <= 5
+        && (data.get('mapVisibility', 'cards_auto') == 'cards_auto'
+          || data.get('mapVisibility', 'cards_auto') == 'friends_only'
+          || data.get('mapVisibility', 'cards_auto') == 'private')
         && isOptionalString(data.get('updatedAt', ''), 40);
     }
 
     function isValidCard(data) {
       return data.keys().hasAll(['ownerId', 'name', 'shareLevel', 'createdAt'])
         && data.keys().hasOnly([
-          'ownerId', 'name', 'kana', 'company', 'companyKana', 'branch',
+          'ownerId', 'cardId', 'name', 'kana', 'company', 'companyKana', 'branch',
           'department', 'department2', 'title', 'qualifications', 'industry',
           'phone', 'mobile', 'email', 'zip', 'address', 'url', 'event',
           'memo', 'memoPublic', 'roleTags', 'traits', 'myRels', 'myRelNote',
@@ -107,6 +116,7 @@ service cloud.firestore {
           'createdAt', 'lastContactAt'
         ])
         && isNonEmptyString(data.ownerId, 128)
+        && isOptionalString(data.get('cardId', ''), 128)
         && isNonEmptyString(data.name, 80)
         && isOptionalString(data.get('kana', ''), 80)
         && isOptionalString(data.get('company', ''), 120)
@@ -142,8 +152,9 @@ service cloud.firestore {
 
     function isValidRelation(data) {
       return data.keys().hasAll(['ownerId', 'fromId', 'toId', 'type'])
-        && data.keys().hasOnly(['ownerId', 'fromId', 'toId', 'type', 'label', 'note', 'isPlanned', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'relId', 'fromId', 'toId', 'type', 'label', 'note', 'isPlanned', 'createdAt'])
         && isNonEmptyString(data.ownerId, 128)
+        && isOptionalString(data.get('relId', ''), 128)
         && isNonEmptyString(data.fromId, 128)
         && isNonEmptyString(data.toId, 128)
         && data.fromId != data.toId
@@ -246,7 +257,8 @@ service cloud.firestore {
     }
 
     match /cards/{cardId} {
-      allow get, list, delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow get: if isAuthenticated() && (resource == null || resource.data.ownerId == request.auth.uid);
+      allow list, delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
       allow create: if isAuthenticated()
         && request.resource.data.ownerId == request.auth.uid
         && isValidCard(request.resource.data);
@@ -257,7 +269,8 @@ service cloud.firestore {
     }
 
     match /relations/{relationId} {
-      allow get, list, delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow get: if isAuthenticated() && (resource == null || resource.data.ownerId == request.auth.uid);
+      allow list, delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
       allow create: if isAuthenticated()
         && request.resource.data.ownerId == request.auth.uid
         && isValidRelation(request.resource.data);
@@ -278,7 +291,8 @@ service cloud.firestore {
     }
 
     match /sharedNodes/{nodeId} {
-      allow get, list, delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow get: if isAuthenticated() && (resource == null || resource.data.ownerId == request.auth.uid);
+      allow list, delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
       allow create: if isAuthenticated()
         && request.resource.data.ownerId == request.auth.uid
         && isValidSharedNode(request.resource.data);
@@ -323,7 +337,8 @@ service cloud.firestore {
     }
 
     match /teamCards/{teamCardId} {
-      allow get, list, delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow get: if isAuthenticated() && (resource == null || resource.data.ownerId == request.auth.uid);
+      allow list, delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
       allow create: if isAuthenticated()
         && request.resource.data.ownerId == request.auth.uid
         && isTeamMember(request.resource.data.teamId)
