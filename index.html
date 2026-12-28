@@ -3771,51 +3771,77 @@
         if (front) { const p = toInlinePart(front); if (p) parts.push(p); }
         if (back) { const p = toInlinePart(back); if (p) parts.push(p); }
 
-        const body = JSON.stringify({
-          contents: [{ parts }],
-          generationConfig: { temperature: 0.1, responseMimeType: 'application/json' }
-        });
+        const buildBody = (modelName) => {
+          const genCfg = { temperature: 0.1, responseMimeType: 'application/json' };
+          if (/gemini-2\.5-flash/i.test(modelName) && !/lite/i.test(modelName)) {
+            genCfg.thinkingConfig = { thinkingBudget: 0 };
+          }
+          return JSON.stringify({ contents: [{ parts }], generationConfig: genCfg });
+        };
 
         try {
-          // Prioritize stable free-tier Flash models first (preview/exp models often have 0 free quota)
-          const preferredStable = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-2.0-flash-lite', 'gemini-2.0-flash'];
-          const candidateModels = [...preferredStable];
-          try {
-            const listResp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
-            if (listResp.ok) {
-              const listData = await listResp.json();
-              const discovered = (listData.models || [])
-                .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
-                .map((m) => String(m.name || '').replace(/^models\//, ''))
-                .filter((n) => /^gemini-/i.test(n) && !/(embedding|tts|audio|image-gen|imagen|veo|robotics|computer-use|aqa|bisheng)/i.test(n));
-              const stableFlash = discovered.filter((n) => /flash/i.test(n) && !/(preview|exp|thinking|2\.0-flash-001)/i.test(n));
-              const previewFlash = discovered.filter((n) => /flash/i.test(n) && !stableFlash.includes(n));
-              const merged = [];
-              for (const m of [...preferredStable.filter((x) => discovered.includes(x)), ...stableFlash, ...previewFlash]) {
-                if (!merged.includes(m)) merged.push(m);
-              }
-              if (merged.length) {
-                candidateModels.length = 0;
-                candidateModels.push(...merged);
+          // Ultra-fast free-tier Flash Lite first (~1-2s), cache working model to avoid repeated discovery
+          const preferredStable = ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-flash-lite-latest', 'gemini-flash-latest', 'gemini-2.0-flash-lite', 'gemini-2.0-flash'];
+          let candidateModels = [];
+          if (state.cachedGeminiModel) {
+            candidateModels.push(state.cachedGeminiModel);
+          }
+          for (const m of preferredStable) {
+            if (!candidateModels.includes(m)) candidateModels.push(m);
+          }
+
+          const fetchWithTimeout = async (url, opts, ms = 15000) => {
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), ms);
+            try { return await fetch(url, { ...opts, signal: ctrl.signal }); }
+            finally { clearTimeout(timer); }
+          };
+
+          const tryModels = async (list) => {
+            let err = '';
+            for (const model of list) {
+              if (reqId !== aiOcrInFlight) return { aborted: true };
+              try {
+                const resp = await fetchWithTimeout(
+                  `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+                  { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: buildBody(model) },
+                  15000
+                );
+                if (resp.ok) {
+                  state.cachedGeminiModel = model;
+                  return { json: await resp.json(), model };
+                }
+                const errTxt = await resp.text().catch(() => '');
+                err = `HTTP ${resp.status}`;
+                try { const ej = JSON.parse(errTxt); if (ej.error?.message) err = `${resp.status}: ${ej.error.message}`; } catch (_) {}
+                if (resp.status !== 404 && resp.status !== 400 && resp.status !== 429) return { err };
+              } catch (e) {
+                err = e.name === 'AbortError' ? 'タイムアウト(15秒)' : (e.message || '通信エラー');
               }
             }
-          } catch (_) {}
+            return { err };
+          };
 
-          let jsonRes = null, usedModel = '', lastErr = '';
-          for (const model of candidateModels.slice(0, 8)) {
-            const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body
-            });
-            if (resp.ok) { jsonRes = await resp.json(); usedModel = model; break; }
-            const errTxt = await resp.text().catch(() => '');
-            lastErr = `HTTP ${resp.status}`;
-            try { const ej = JSON.parse(errTxt); if (ej.error?.message) lastErr = `${resp.status}: ${ej.error.message}`; } catch (_) {}
-            // Keep trying next model on 404 (not found), 400 (unsupported), or 429 (model-specific free quota exhausted)
-            if (resp.status !== 404 && resp.status !== 400 && resp.status !== 429) break;
+          let res = await tryModels(candidateModels.slice(0, 4));
+          // Only query /v1beta/models if all direct fast models failed
+          if (!res.aborted && !res.json) {
+            try {
+              const listResp = await fetchWithTimeout(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`, {}, 8000);
+              if (listResp.ok) {
+                const listData = await listResp.json();
+                const discovered = (listData.models || [])
+                  .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+                  .map((m) => String(m.name || '').replace(/^models\//, ''))
+                  .filter((n) => /^gemini-/i.test(n) && /flash/i.test(n) && !/(embedding|tts|audio|image-gen|imagen|veo|robotics|computer-use|aqa|thinking)/i.test(n))
+                  .filter((n) => !candidateModels.slice(0, 4).includes(n));
+                if (discovered.length) res = await tryModels(discovered.slice(0, 3));
+              }
+            } catch (_) {}
           }
-          if (reqId !== aiOcrInFlight) return; // Superseded by a newer card selection
+
+          if (res.aborted || reqId !== aiOcrInFlight) return;
+          const jsonRes = res.json;
+          const lastErr = res.err;
           if (!jsonRes) throw new Error(lastErr || 'APIエラー');
 
           const rawText = jsonRes.candidates?.[0]?.content?.parts?.[0]?.text || '';
