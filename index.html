@@ -4992,7 +4992,14 @@
           vid.srcObject = stream;
           await vid.play();
         };
+        const isMobileDevice = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
         const openCameraModal = async (slot) => {
+          // On smartphones (iOS/Android), trigger native OS camera synchronously inside user gesture
+          // (avoids Safari async click blocking and gives native autofocus/HDR/flash)
+          if (isMobileDevice) {
+            const camInput = document.getElementById(`input-camera-${slot}`);
+            if (camInput) { camInput.click(); return; }
+          }
           cameraState.slot = slot;
           cameraState.facingMode = slot === 'avatar' ? 'user' : 'environment';
           const titles = { front: '名刺（表面）を撮影', back: '名刺（裏面）を撮影', avatar: '顔写真を撮影' };
@@ -5007,7 +5014,7 @@
             await startCameraStream();
           } catch (_) {
             stopCameraStream();
-            document.getElementById(`input-camera-${slot}`).click();
+            showToast('カメラを起動できませんでした。「参照」から写真を選ぶか、スマホのブラウザ（Safari/Chrome）で開いてください');
           }
         };
         document.querySelectorAll('[data-camera-slot]').forEach((b) => {
