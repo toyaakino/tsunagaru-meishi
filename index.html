@@ -772,18 +772,40 @@
           </div>
         </div>
 
-        <!-- Smart OCR text parser -->
-        <div class="rounded-xl bg-[var(--background)]/60 border border-[var(--border)] p-3.5 space-y-2">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="text-xs font-bold">OCR テキスト自動抽出（0円・ブラウザ内解析）</span>
-            <button id="btn-demo-scan" type="button" class="px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] text-xs font-medium text-[var(--primary)]">サンプル名刺で試す</button>
+        <!-- Gemini AI-OCR Action Bar -->
+        <div class="rounded-xl border border-[var(--primary)]/30 bg-[var(--primary)]/5 p-3 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-7 h-7 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>
+            </span>
+            <div class="min-w-0">
+              <div class="font-bold text-[var(--foreground)]">Gemini AI-OCR（名刺画像から自動読取）</div>
+              <div id="ai-ocr-status-text" class="text-[11px] text-[var(--muted-foreground)] truncate">無料APIキーを設定すると、画像をセットするだけで自動で文字を読み取ります</div>
+            </div>
           </div>
-          <div class="flex flex-col sm:flex-row gap-2">
-            <textarea id="ocr-raw-text" rows="2" placeholder="スマホのカメラ（iPhoneテキスト認識・Googleレンズ）やScanSnapで認識したテキストを貼って「自動入力」" class="flex-1 rounded-lg bg-[var(--card)] border border-[var(--border)] p-2 text-xs text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none"></textarea>
-            <button id="btn-parse-ocr" type="button" class="sm:self-end shrink-0 h-9 px-4 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium hover:opacity-90">自動入力</button>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="btn-run-ai-ocr" type="button" class="h-8 px-3 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium hover:opacity-90 transition">AIで読み取る</button>
+            <button id="btn-open-ai-ocr-settings" type="button" class="h-8 px-2.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] font-medium transition">API設定</button>
           </div>
-          <div id="ocr-status" class="hidden text-xs text-[var(--success)] font-medium"></div>
         </div>
+
+        <!-- Text Paste Auto-Fill (Email signature etc.) -->
+        <details class="rounded-xl bg-[var(--background)]/50 border border-[var(--border)] p-3">
+          <summary class="text-xs font-bold cursor-pointer select-none flex items-center justify-between">
+            <span>テキスト貼り付けから自動入力（メール署名など）</span>
+            <span class="text-[11px] font-normal text-[var(--muted-foreground)]">開く</span>
+          </summary>
+          <div class="space-y-2 pt-2.5">
+            <div class="flex items-center justify-end">
+              <button id="btn-demo-scan" type="button" class="px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] text-xs font-medium text-[var(--primary)]">サンプルテキストで試す</button>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <textarea id="ocr-raw-text" rows="2" placeholder="メール署名やコピーした連絡先テキストを貼って「自動入力」" class="flex-1 rounded-lg bg-[var(--card)] border border-[var(--border)] p-2 text-xs text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none"></textarea>
+              <button id="btn-parse-ocr" type="button" class="sm:self-end shrink-0 h-9 px-4 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium hover:opacity-90">自動入力</button>
+            </div>
+            <div id="ocr-status" class="hidden text-xs text-[var(--success)] font-medium"></div>
+          </div>
+        </details>
 
         <!-- Form Fields -->
         <form id="card-form" class="space-y-4">
@@ -1254,6 +1276,13 @@
             <div class="text-[11px] text-[var(--muted-foreground)]">自分のデジタル名刺をQR表示</div>
           </div>
         </button>
+        <button id="menu-item-ai-ocr" type="button" class="w-full px-3 py-2.5 rounded-xl hover:bg-[var(--background)] flex items-center gap-3 text-left transition">
+          <svg class="w-4 h-4 text-[var(--primary)] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>
+          <div class="min-w-0 flex-1">
+            <div class="text-xs font-bold">Gemini AI-OCR 設定</div>
+            <div id="menu-ai-ocr-status" class="text-[11px] text-[var(--muted-foreground)]">未設定（無料枠対応）</div>
+          </div>
+        </button>
 
         <div class="px-2 pt-3 pb-0.5 text-xs font-medium text-[var(--muted-foreground)] border-t border-[var(--card-border)]">データ管理</div>
         <button id="menu-item-backup" type="button" class="w-full px-3 py-2.5 rounded-xl hover:bg-[var(--background)] flex items-center gap-3 text-left transition">
@@ -1287,6 +1316,37 @@
           <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
           <span>サンプルデータに戻す</span>
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: GEMINI AI-OCR SETTINGS ==================== -->
+  <div id="modal-ai-ocr" class="hidden fixed inset-0 z-50 sheet-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="animate-in bg-[var(--card)] border border-[var(--border)] rounded-t-2xl sm:rounded-2xl w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden shadow-xl">
+      <div class="px-4 py-3 border-b border-[var(--card-border)] flex items-center justify-between shrink-0">
+        <h3 class="text-sm font-bold">Gemini 無料AI-OCR 設定</h3>
+        <button id="aiocr-btn-close" class="p-1 text-[var(--muted-foreground)]">✕</button>
+      </div>
+      <div class="p-4 space-y-3.5 overflow-y-auto text-xs">
+        <p class="text-[var(--muted-foreground)] leading-relaxed">
+          Google AI Studio の無料 Gemini API キーを設定すると、名刺画像をセットした瞬間に <strong>氏名・ふりがな・会社名・役職・電話・メール・住所・URL</strong> をAIが高精度に自動入力します。<br />
+          ※キーはこの端末内のみに保存され、GoogleのAPI以外には送信されません。
+        </p>
+        <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-[var(--link)] font-medium hover:underline">
+          Google AI Studio で無料APIキーを発行する ↗
+        </a>
+        <div class="space-y-1.5">
+          <label class="block font-bold">Gemini API キー</label>
+          <input id="input-gemini-key" type="password" autocomplete="off" placeholder="AIzaSy..." class="w-full h-10 px-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm font-mono focus:outline-none" />
+        </div>
+        <label class="flex items-center gap-2 cursor-pointer select-none">
+          <input id="input-auto-ai-ocr" type="checkbox" checked class="accent-[var(--primary)] w-4 h-4" />
+          <span>名刺画像をセットしたら自動でAI読み取りを実行する</span>
+        </label>
+        <div class="flex items-center gap-2 pt-1">
+          <button id="btn-save-gemini-key" type="button" class="flex-1 h-10 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-medium hover:opacity-90 transition">保存する</button>
+          <button id="btn-clear-gemini-key" type="button" class="hidden px-3.5 h-10 rounded-xl border border-[var(--error)]/40 text-[var(--error)] hover:bg-[var(--error)]/10 font-medium transition">解除</button>
+        </div>
       </div>
     </div>
   </div>
@@ -3647,73 +3707,200 @@
         }
       }
 
+      function renderAiOcrStatus() {
+        const hasKey = !!(state.settings.geminiApiKey && state.settings.geminiApiKey.trim());
+        const autoOn = state.settings.autoAiOcr !== false;
+        const barEl = document.getElementById('ai-ocr-status-text');
+        const menuEl = document.getElementById('menu-ai-ocr-status');
+        const clearBtn = document.getElementById('btn-clear-gemini-key');
+        if (barEl) {
+          barEl.textContent = hasKey
+            ? (autoOn ? '準備OK：名刺画像をセットすると自動で文字を読み取ります' : '準備OK：「AIで読み取る」ボタンで文字を抽出します')
+            : '無料APIキーを設定すると、画像をセットするだけで自動で文字を読み取ります';
+        }
+        if (menuEl) menuEl.textContent = hasKey ? (autoOn ? '設定済み（自動読取オン）' : '設定済み（手動）') : '未設定（無料枠対応）';
+        if (clearBtn) clearBtn.classList.toggle('hidden', !hasKey);
+      }
+
+      let aiOcrInFlight = 0;
+      async function runGeminiAiOcr({ silent = false } = {}) {
+        const apiKey = (state.settings.geminiApiKey || '').trim();
+        if (!apiKey) {
+          if (!silent) {
+            document.getElementById('input-gemini-key').value = '';
+            document.getElementById('input-auto-ai-ocr').checked = state.settings.autoAiOcr !== false;
+            renderAiOcrStatus();
+            document.getElementById('modal-ai-ocr').classList.remove('hidden');
+            showToast('最初に無料の Gemini API キーを設定してください');
+          }
+          return;
+        }
+        const front = state.pendingPhotos.front;
+        const back = state.pendingPhotos.back;
+        if (!front && !back) {
+          if (!silent) showToast('読み取る名刺画像を先にセットしてください');
+          return;
+        }
+
+        const reqId = ++aiOcrInFlight;
+        const statusEl = document.getElementById('ai-ocr-status-text');
+        const btn = document.getElementById('btn-run-ai-ocr');
+        if (statusEl) statusEl.textContent = '✨ Gemini AI-OCR で名刺の文字を読み取り中...';
+        if (btn) { btn.disabled = true; btn.textContent = '読取中...'; }
+
+        const toInlinePart = (dataUrl) => {
+          const m = String(dataUrl).match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+          return m ? { inlineData: { mimeType: m[1], data: m[2] } } : null;
+        };
+        const parts = [
+          {
+            text: `あなたは日本語・英語の名刺を正確に読み取るAI-OCRです。添付された名刺画像（表面・裏面）から情報を抽出し、必ず次のJSON形式のみで返してください。読み取れない項目は空文字 "" にしてください。
+{
+  "name": "氏名（姓と名の間に半角スペース1つ）",
+  "kana": "ふりがな（ひらがな、分からなければ空文字）",
+  "company": "会社名・団体名（正式名称）",
+  "title": "部署・役職",
+  "phone": "電話番号（携帯と固定があれば優先度の高い方1つ、半角ハイフン付き）",
+  "email": "メールアドレス",
+  "url": "WebサイトURL（https://から）",
+  "address": "郵便番号と住所（〒XXX-XXXX から）",
+  "industry": "業種・ジャンル（IT・Web / 金融・銀行 / 建設・不動産 / 士業 / コンサル / 製造・メーカー / 医療・福祉 / 飲食・小売 / 保険 など簡潔に1つ）"
+}`
+          }
+        ];
+        if (front) { const p = toInlinePart(front); if (p) parts.push(p); }
+        if (back) { const p = toInlinePart(back); if (p) parts.push(p); }
+
+        const body = JSON.stringify({
+          contents: [{ parts }],
+          generationConfig: { temperature: 0.1, responseMimeType: 'application/json' }
+        });
+
+        try {
+          const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+          let jsonRes = null, lastErr = '';
+          for (const model of models) {
+            const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body
+            });
+            if (resp.ok) { jsonRes = await resp.json(); break; }
+            const errTxt = await resp.text().catch(() => '');
+            lastErr = `HTTP ${resp.status}`;
+            if (resp.status !== 404) {
+              try { const ej = JSON.parse(errTxt); if (ej.error?.message) lastErr = ej.error.message; } catch (_) {}
+              break;
+            }
+          }
+          if (reqId !== aiOcrInFlight) return; // Superseded by a newer card selection
+          if (!jsonRes) throw new Error(lastErr || 'APIエラー');
+
+          const rawText = jsonRes.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+          const parsed = JSON.parse(cleaned);
+
+          const fieldMap = {
+            name: (parsed.name || '').trim(),
+            kana: (parsed.kana || '').trim(),
+            company: normalizeCompany(parsed.company || ''),
+            title: toHalfWidthAscii(parsed.title || '').replace(/\s+/g, ' ').trim(),
+            phone: normalizePhone(parsed.phone || ''),
+            email: normalizeEmail(parsed.email || ''),
+            url: normalizeUrl(parsed.url || ''),
+            address: normalizeAddress(parsed.address || ''),
+            industry: (parsed.industry || '').trim()
+          };
+          let filled = 0;
+          Object.entries(fieldMap).forEach(([k, v]) => {
+            const el = document.getElementById(`f-${k}`);
+            if (el && v) { el.value = v; filled++; }
+          });
+          if (statusEl) statusEl.textContent = `✨ AI-OCR完了：${filled}項目を自動入力しました（内容を確認して保存してください）`;
+          showToast(`✨ Gemini AI-OCRで ${filled}項目を自動入力しました`);
+        } catch (err) {
+          if (reqId !== aiOcrInFlight) return;
+          console.error('Gemini AI-OCR error:', err);
+          if (statusEl) statusEl.textContent = `読み取り失敗：${err.message || 'APIキーや通信状態を確認してください'}`;
+          if (!silent) showToast(`AI-OCR読み取り失敗: ${err.message || 'APIキーを確認してください'}`);
+        } finally {
+          if (reqId === aiOcrInFlight && btn) {
+            btn.disabled = false;
+            btn.textContent = 'AIで読み取る';
+          }
+        }
+      }
+
       function renderScanSnapQueue() {
         const box = document.getElementById('scansnap-queue-box');
-        if (!state.scansnapQueue.length) { box.classList.add('hidden'); return; }
+        if (!state.scansnapQueue.length) {
+          state.activeQueueIndex = -1;
+          box.classList.add('hidden');
+          return;
+        }
         box.classList.remove('hidden');
         document.getElementById('scansnap-queue-title').textContent = `まとめ登録リスト（残り ${state.scansnapQueue.length}人分）`;
-        document.getElementById('scansnap-queue-list').innerHTML = state.scansnapQueue.map((item, idx) => `
-          <div class="shrink-0 w-28 rounded-xl border border-[var(--border)] bg-[var(--card)] p-1.5 text-left space-y-1">
-            <button type="button" data-q-idx="${idx}" class="w-full text-left hover:opacity-85">
-              <div class="grid ${item.back ? 'grid-cols-2' : 'grid-cols-1'} gap-0.5 h-12">
-                <img src="${item.front || item.back}" class="w-full h-12 object-cover rounded" alt="表" />
-                ${item.back ? `<img src="${item.back}" class="w-full h-12 object-cover rounded" alt="裏" />` : ''}
-              </div>
-              <div class="text-[11px] font-medium truncate mt-1">${esc(item.name || item.label)}</div>
-            </button>
+        document.getElementById('scansnap-queue-list').innerHTML = state.scansnapQueue.map((item, idx) => {
+          const isActive = state.activeQueueIndex === idx;
+          return `
+          <div class="shrink-0 w-32 rounded-xl border ${isActive ? 'border-[var(--primary)] ring-2 ring-[var(--primary)]/25 bg-[var(--primary)]/5' : 'border-[var(--border)] bg-[var(--card)]'} p-1.5 text-left space-y-1.5 transition">
+            <div class="grid ${item.back ? 'grid-cols-2' : 'grid-cols-1'} gap-0.5 h-12">
+              <img src="${item.front || item.back}" class="w-full h-12 object-cover rounded" alt="表" />
+              ${item.back ? `<img src="${item.back}" class="w-full h-12 object-cover rounded" alt="裏" />` : ''}
+            </div>
+            <div class="text-[11px] font-bold truncate">${esc(item.name || item.label)}</div>
             <div class="flex items-center justify-between text-[10px] text-[var(--muted-foreground)]">
               <span>${item.back ? '表・裏' : '表面のみ'}</span>
               ${item.back ? `<button type="button" data-q-swap="${idx}" class="text-[var(--primary)] hover:underline">表裏入替</button>` : ''}
             </div>
-          </div>`).join('');
-        document.querySelectorAll('[data-q-idx]').forEach((b) => {
-          b.onclick = () => loadQueueItem(Number(b.dataset.qIdx));
+            <button type="button" data-q-apply="${idx}" class="w-full h-7 rounded-lg text-[11px] font-medium transition ${
+              isActive ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-[var(--primary)]/10 text-[var(--primary)] hover:bg-[var(--primary)] hover:text-[var(--primary-foreground)]'
+            }">${isActive ? '反映中（再反映）' : 'フォームに反映'}</button>
+          </div>`;
+        }).join('');
+        document.querySelectorAll('[data-q-apply]').forEach((b) => {
+          b.onclick = () => loadQueueItem(Number(b.dataset.qApply));
         });
         document.querySelectorAll('[data-q-swap]').forEach((b) => {
           b.onclick = (e) => {
             e.stopPropagation();
-            const it = state.scansnapQueue[Number(b.dataset.qSwap)];
+            const idx = Number(b.dataset.qSwap);
+            const it = state.scansnapQueue[idx];
             if (!it) return;
             const tmp = it.front; it.front = it.back; it.back = tmp;
+            if (state.activeQueueIndex === idx) {
+              setSlotPhoto('front', it.front);
+              setSlotPhoto('back', it.back);
+            }
             renderScanSnapQueue();
           };
         });
       }
 
       function loadQueueItem(idx) {
-        const item = state.scansnapQueue.splice(idx, 1)[0];
+        const item = state.scansnapQueue[idx];
         if (!item) return;
+        // Cleanly clear all previous form values before reflecting the chosen card
+        resetScanForm(false, true);
+        state.activeQueueIndex = idx;
         setSlotPhoto('front', item.front);
         setSlotPhoto('back', item.back);
-        if (item.company && !document.getElementById('f-company').value.trim()) document.getElementById('f-company').value = item.company;
-        if (item.name && !document.getElementById('f-name').value.trim()) document.getElementById('f-name').value = item.name;
+        if (item.company) document.getElementById('f-company').value = item.company;
+        if (item.name) document.getElementById('f-name').value = item.name;
         renderScanSnapQueue();
-        showToast(`「${item.name || item.label}」をフォームにセットしました${item.back ? '（表・裏）' : ''}`);
+        showToast(`「${item.name || item.label}」をフォームに反映しました${item.back ? '（表・裏）' : ''}`);
+        if (state.settings.geminiApiKey && state.settings.autoAiOcr !== false) {
+          runGeminiAiOcr({ silent: true });
+        }
       }
       function loadNextFromQueue() { if (state.scansnapQueue.length) loadQueueItem(0); }
 
       async function registerAllQueueItems() {
         const items = [...state.scansnapQueue];
-        // Also include the currently loaded form photo if user hasn't saved it yet and name/photo exists
-        const curFront = state.pendingPhotos.front;
-        const curBack = state.pendingPhotos.back;
-        const curName = document.getElementById('f-name').value.trim();
-        const curCompany = document.getElementById('f-company').value.trim();
-        const includeCurrent = !state.editingCardId && (curFront || curBack);
-        const total = items.length + (includeCurrent ? 1 : 0);
+        const total = items.length;
         if (!total) { showToast('一括登録できる名刺がありません'); return; }
         if (!confirm(`まとめ登録リストの ${total}人分の名刺（表・裏画像つき）を一括で登録しますか？\n※あとから各名刺の詳細画面で編集できます`)) return;
 
-        if (includeCurrent) {
-          state.cards.unshift(migrateCard({
-            id: uid('c'),
-            name: curName || '名称未設定',
-            company: curCompany,
-            photo: curFront,
-            photoBack: curBack,
-            createdAt: todayStr()
-          }));
-        }
         for (const it of items) {
           state.cards.unshift(migrateCard({
             id: uid('c'),
@@ -3725,6 +3912,7 @@
           }));
         }
         state.scansnapQueue = [];
+        state.activeQueueIndex = -1;
         resetScanForm(false);
         renderScanSnapQueue();
         await save();
@@ -3997,16 +4185,17 @@
         document.getElementById('f-link-type').innerHTML = getRelTypes().map((t) => `<option value="${esc(t.key)}" ${t.key === 'intro' ? 'selected' : ''}>${esc(t.label)}</option>`).join('');
       }
 
-      function resetScanForm(keepEventAndDate = false) {
+      function resetScanForm(keepEventAndDate = false, keepQueueIdx = false) {
         const prevEvent = keepEventAndDate ? document.getElementById('f-event').value : '';
         const prevDate = keepEventAndDate ? document.getElementById('f-created-at').value : todayStr();
         state.editingCardId = null;
+        if (!keepQueueIdx) state.activeQueueIndex = -1;
         state.pendingAliases = [];
         state.pendingRoles = [];
         state.pendingTraits = [];
         state.pendingMyRels = [];
         document.getElementById('card-form').reset();
-        document.getElementById('form-heading').textContent = '名刺を写真から読み込んで登録';
+        document.getElementById('form-heading').textContent = '名刺を登録';
         document.getElementById('f-created-at').value = prevDate || todayStr();
         document.getElementById('f-event').value = prevEvent;
         document.getElementById('f-career-change-wrap').classList.add('hidden');
@@ -4021,6 +4210,7 @@
         renderTraitPresets();
         renderChipList('f-traits-chips', state.pendingTraits, removeTrait);
         renderMyRelOptions([]);
+        renderAiOcrStatus();
       }
       function removeAlias(i) { state.pendingAliases.splice(i, 1); renderChipList('f-aliases-chips', state.pendingAliases, removeAlias); }
       function removeRole(i) { state.pendingRoles.splice(i, 1); renderRolePresets(); renderChipList('f-roles-chips', state.pendingRoles, removeRole); }
@@ -4132,6 +4322,12 @@
           }
         }
 
+        if (state.activeQueueIndex >= 0 && state.activeQueueIndex < state.scansnapQueue.length) {
+          state.scansnapQueue.splice(state.activeQueueIndex, 1);
+          state.activeQueueIndex = -1;
+          renderScanSnapQueue();
+        }
+
         await save();
         if (stayForNext) {
           resetScanForm(true);
@@ -4163,7 +4359,7 @@
             return [
               c.createdAt, c.lastContactAt, c.favorite ? '★' : '', c.name, c.kana,
               (c.aliases || []).join(' / '), (c.traits || []).join(' / '), c.event,
-              c.myRel ? `${getRelMeta(c.myRel).label}${c.myRelNote ? `(${c.myRelNote})` : ''}` : '',
+              getCardMyRels(c).length ? `${getCardMyRels(c).map((k) => getRelMeta(k).label).join('/')}${c.myRelNote ? `(${c.myRelNote})` : ''}` : '',
               c.company, c.industry, c.title, c.phone, c.email, c.address, c.url, rels, c.memo
             ].map(csvEsc).join(',');
           });
@@ -4174,7 +4370,8 @@
           const vcf = state.cards.map(buildVCard).join('\r\n');
           return { name: `tsunagaru-meishi-${d}.vcf`, mime: 'text/vcard;charset=utf-8', blob: new Blob([vcf], { type: 'text/vcard;charset=utf-8' }) };
         }
-        const json = JSON.stringify({ version: 2, exportedAt: new Date().toISOString(), cards: state.cards, relations: state.relations, settings: state.settings }, null, 2);
+        const safeSettings = { ...state.settings, geminiApiKey: '' };
+        const json = JSON.stringify({ version: 2, exportedAt: new Date().toISOString(), cards: state.cards, relations: state.relations, settings: safeSettings }, null, 2);
         return { name: `tsunagaru-meishi-backup-${d}.json`, mime: 'application/json', blob: new Blob([json], { type: 'application/json' }) };
       }
 
@@ -4421,8 +4618,15 @@
 
         // Slide-over Menu Drawer
         const closeMenuDrawer = () => document.getElementById('modal-menu').classList.add('hidden');
+        const openAiOcrModal = () => {
+          document.getElementById('input-gemini-key').value = state.settings.geminiApiKey || '';
+          document.getElementById('input-auto-ai-ocr').checked = state.settings.autoAiOcr !== false;
+          renderAiOcrStatus();
+          document.getElementById('modal-ai-ocr').classList.remove('hidden');
+        };
         document.getElementById('btn-menu-drawer').onclick = () => {
           renderBackupModalState();
+          renderAiOcrStatus();
           document.getElementById('modal-menu').classList.remove('hidden');
         };
         document.getElementById('menu-btn-close').onclick = closeMenuDrawer;
@@ -4430,9 +4634,35 @@
         document.getElementById('menu-item-tags').onclick = () => { closeMenuDrawer(); openTagManager('relations'); };
         document.getElementById('menu-item-theme').onclick = () => { closeMenuDrawer(); renderThemeModal(); document.getElementById('modal-theme').classList.remove('hidden'); };
         document.getElementById('menu-item-myqr').onclick = () => { closeMenuDrawer(); renderMyQRModal(); document.getElementById('modal-my-qr').classList.remove('hidden'); };
+        document.getElementById('menu-item-ai-ocr').onclick = () => { closeMenuDrawer(); openAiOcrModal(); };
         document.getElementById('menu-item-backup').onclick = () => { closeMenuDrawer(); renderBackupModalState(); document.getElementById('modal-backup').classList.remove('hidden'); };
         document.getElementById('menu-item-restore').onclick = () => { closeMenuDrawer(); document.getElementById('modal-restore').classList.remove('hidden'); };
         document.getElementById('menu-item-security').onclick = () => { closeMenuDrawer(); renderBackupModalState(); document.getElementById('modal-security').classList.remove('hidden'); };
+
+        // Gemini AI-OCR modal & trigger bindings
+        document.getElementById('btn-open-ai-ocr-settings').onclick = openAiOcrModal;
+        document.getElementById('btn-run-ai-ocr').onclick = () => runGeminiAiOcr({ silent: false });
+        document.getElementById('aiocr-btn-close').onclick = () => document.getElementById('modal-ai-ocr').classList.add('hidden');
+        document.getElementById('modal-ai-ocr').onclick = (e) => { if (e.target.id === 'modal-ai-ocr') document.getElementById('modal-ai-ocr').classList.add('hidden'); };
+        document.getElementById('btn-save-gemini-key').onclick = async () => {
+          const key = document.getElementById('input-gemini-key').value.trim();
+          state.settings.geminiApiKey = key;
+          state.settings.autoAiOcr = document.getElementById('input-auto-ai-ocr').checked;
+          await save(false);
+          renderAiOcrStatus();
+          document.getElementById('modal-ai-ocr').classList.add('hidden');
+          showToast(key ? 'Gemini AI-OCR を設定しました！' : 'APIキーをクリアしました');
+          if (key && (state.pendingPhotos.front || state.pendingPhotos.back)) {
+            runGeminiAiOcr({ silent: true });
+          }
+        };
+        document.getElementById('btn-clear-gemini-key').onclick = async () => {
+          state.settings.geminiApiKey = '';
+          document.getElementById('input-gemini-key').value = '';
+          await save(false);
+          renderAiOcrStatus();
+          showToast('Gemini APIキーを解除しました');
+        };
 
         // Tag Manager events
         document.querySelectorAll('[data-open-tag-mgr]').forEach((b) => { b.onclick = () => openTagManager(b.dataset.openTagMgr); });
@@ -4521,6 +4751,12 @@
           showToast('表面と裏面を入れ替えました');
         };
 
+        const maybeAutoAiOcr = (slot) => {
+          if (slot !== 'avatar' && state.settings.geminiApiKey && state.settings.autoAiOcr !== false) {
+            runGeminiAiOcr({ silent: true });
+          }
+        };
+
         // Unified multi-file handler for Drag & Drop and Multi-select Browse (JPG/PNG/PDF/CSV/vCard)
         const handleMultiFiles = async (fileList) => {
           const files = Array.from(fileList || []);
@@ -4543,6 +4779,7 @@
             if (guessed.company && !document.getElementById('f-company').value.trim()) document.getElementById('f-company').value = guessed.company;
             if (guessed.name && !document.getElementById('f-name').value.trim()) document.getElementById('f-name').value = guessed.name;
             showToast(slot === 'back' ? '名刺（裏面）に画像をセットしました' : '名刺（表面）に画像をセットしました');
+            maybeAutoAiOcr(slot);
           } else if (imgs.length >= 2) {
             await enqueueScanSnapImages(imgs);
           } else if (!csvs.length && !vcfs.length && !pdfs.length) {
@@ -4579,6 +4816,7 @@
             if (!f) return;
             setSlotPhoto(slot, await compressImage(f, slot === 'avatar' ? 320 : 840));
             showToast('画像を読み込みました（「補正」でトリミング・傾き調整できます）');
+            maybeAutoAiOcr(slot);
             e.target.value = '';
           };
           document.getElementById(`input-photo-${slot}`).onchange = onPick;
@@ -4599,6 +4837,7 @@
             if (files.length >= 2 && slot === 'front') { await enqueueScanSnapImages(files); return; }
             setSlotPhoto(slot, await compressImage(files[0], slot === 'avatar' ? 320 : 840));
             showToast('画像をドロップして読み込みました');
+            maybeAutoAiOcr(slot);
           });
         });
 
@@ -4664,6 +4903,7 @@
           stopCameraStream();
           setSlotPhoto(targetSlot, dataUrl);
           showToast('写真を撮影して取り込みました！（「補正」で傾き調整できます）');
+          maybeAutoAiOcr(targetSlot);
         };
 
         document.querySelectorAll('[data-crop-slot]').forEach((b) => b.onclick = () => openCropModal(b.dataset.cropSlot));
