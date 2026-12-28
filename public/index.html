@@ -2986,6 +2986,27 @@
         return lines.join('\n');
       }
 
+      function touchCardContact(card, type, note, opts = {}) {
+        if (!card) return;
+        const today = todayStr();
+        card.lastContactAt = today;
+        card.contacts = card.contacts || [];
+        const dup = card.contacts.some((ct) => ct.date === today && ct.type === type && ct.auto);
+        if (!dup) {
+          card.contacts.unshift({ id: uid('ct'), date: today, type, note, auto: true });
+          card.contacts.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+        }
+        if (!opts.skipSave) {
+          save();
+          window.LinkCardCloud?.syncCard?.(card);
+        }
+        if (!opts.silentToast) showToast(opts.toastMsg || `最終接点を「今日」に更新しました（${type}）`);
+        if (opts.reopenDetail && state.selectedCardId === card.id) openDetail(card.id);
+        renderList();
+        if (state.view === 'graph') renderGraphOrTree();
+        if (state.view === 'insights') renderInsights();
+      }
+
       function openDetail(cardId) {
         const c = getCardById(cardId);
         if (!c) return;
@@ -2998,7 +3019,7 @@
         favBtn.innerHTML = ICON(c.favorite ? 'starFilled' : 'star', 'w-4 h-4');
         favBtn.className = `p-1 rounded-lg hover:bg-[var(--background)] ${c.favorite ? 'text-amber-500' : 'text-[var(--muted-foreground)]'}`;
 
-        // Quick action bar (#19, #20, #22, #23) — Sleek uniform SVG icons
+        // Quick action bar (#19, #20, #22, #23) — Sleek uniform SVG icons + auto-touch lastContactAt
         const primaryTel = c.mobile || c.phone || '';
         const mapsUrl = c.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.address)}` : '';
         const calDate = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10).replace(/-/g, '');
@@ -3008,11 +3029,11 @@
         const disCls = 'flex flex-col items-center justify-center gap-1 py-2.5 px-1 rounded-xl border border-[var(--border)] opacity-35 text-xs';
         const actionBtns = `
           <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
-            ${primaryTel ? `<a href="tel:${esc(primaryTel)}" class="${tileCls}">${ICON('phone', 'w-4 h-4')}<span>電話</span></a>` : `<span class="${disCls}">${ICON('phone', 'w-4 h-4')}<span>電話</span></span>`}
-            ${c.email ? `<a href="mailto:${esc(c.email)}" class="${tileCls}">${ICON('mail', 'w-4 h-4')}<span>メール</span></a>` : `<span class="${disCls}">${ICON('mail', 'w-4 h-4')}<span>メール</span></span>`}
+            ${primaryTel ? `<a href="tel:${esc(primaryTel)}" data-auto-touch="電話" data-auto-note="ワンタップで電話発信しました" class="${tileCls}">${ICON('phone', 'w-4 h-4')}<span>電話</span></a>` : `<span class="${disCls}">${ICON('phone', 'w-4 h-4')}<span>電話</span></span>`}
+            ${c.email ? `<a href="mailto:${esc(c.email)}" data-auto-touch="メール・SNS" data-auto-note="ワンタップでメール作成しました" class="${tileCls}">${ICON('mail', 'w-4 h-4')}<span>メール</span></a>` : `<span class="${disCls}">${ICON('mail', 'w-4 h-4')}<span>メール</span></span>`}
             ${mapsUrl ? `<a href="${mapsUrl}" target="_blank" rel="noopener" class="${tileCls}">${ICON('mapPin', 'w-4 h-4')}<span>地図</span></a>` : `<span class="${disCls}">${ICON('mapPin', 'w-4 h-4')}<span>地図</span></span>`}
             <button type="button" id="act-vcf" class="${tileCls}">${ICON('userPlus', 'w-4 h-4')}<span>電話帳</span></button>
-            <a href="${gcalUrl}" target="_blank" rel="noopener" class="${tileCls}">${ICON('calendar', 'w-4 h-4')}<span>フォロー</span></a>
+            <a href="${gcalUrl}" target="_blank" rel="noopener" data-auto-touch="フォロー予定" data-auto-note="Googleカレンダーにフォロー予定を追加しました" class="${tileCls}">${ICON('calendar', 'w-4 h-4')}<span>フォロー</span></a>
             <button type="button" id="act-share-intro" class="${tileCls}">${ICON('share', 'w-4 h-4')}<span>紹介共有</span></button>
           </div>`;
 
@@ -3104,6 +3125,10 @@
               <div class="flex items-center gap-2 flex-wrap">
                 <h2 class="text-lg font-bold leading-tight">${esc(c.name)}</h2>
                 <span class="text-xs px-2 py-0.5 rounded-full bg-[var(--background)] border border-[var(--border)]" style="color:${rec.color}">最終接点: ${esc(rec.label)}</span>
+                <button type="button" id="act-met-today" class="inline-flex items-center gap-1 text-[11px] px-2.5 py-0.5 rounded-full border transition ${c.lastContactAt === todayStr() ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 font-medium' : 'border-[var(--primary)]/40 bg-[var(--primary)]/10 text-[var(--primary)] hover:bg-[var(--primary)]/20 font-semibold'}">
+                  <svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                  <span>${c.lastContactAt === todayStr() ? '今日接点あり' : '今日会った'}</span>
+                </button>
               </div>
               ${c.kana ? `<div class="text-xs text-[var(--muted-foreground)]">${esc(c.kana)}</div>` : ''}
               ${c.aliases?.length ? `<div class="flex flex-wrap gap-1 mt-1">${c.aliases.map((a) => `<span class="px-2 py-0.5 rounded-full text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]">${esc(a)}</span>`).join('')}</div>` : ''}
@@ -3140,9 +3165,9 @@
           </div>` : ''}
 
           <div class="grid grid-cols-1 gap-1.5 text-xs bg-[var(--background)]/50 rounded-xl p-3 border border-[var(--card-border)]">
-            <div class="flex gap-2"><span class="text-[var(--muted-foreground)] w-14 shrink-0">会社電話</span>${c.phone ? `<a href="tel:${esc(c.phone)}" class="select-all text-[var(--link)] hover:underline">${esc(c.phone)}</a>` : '<span>—</span>'}</div>
-            ${c.mobile ? `<div class="flex gap-2"><span class="text-[var(--muted-foreground)] w-14 shrink-0">携帯・直通</span><a href="tel:${esc(c.mobile)}" class="select-all text-[var(--link)] hover:underline font-medium">${esc(c.mobile)}</a></div>` : ''}
-            <div class="flex gap-2"><span class="text-[var(--muted-foreground)] w-14 shrink-0">メール</span><span class="select-all break-all">${esc(c.email || '—')}</span></div>
+            <div class="flex gap-2"><span class="text-[var(--muted-foreground)] w-14 shrink-0">会社電話</span>${c.phone ? `<a href="tel:${esc(c.phone)}" data-auto-touch="電話" data-auto-note="会社電話へ発信しました" class="select-all text-[var(--link)] hover:underline">${esc(c.phone)}</a>` : '<span>—</span>'}</div>
+            ${c.mobile ? `<div class="flex gap-2"><span class="text-[var(--muted-foreground)] w-14 shrink-0">携帯・直通</span><a href="tel:${esc(c.mobile)}" data-auto-touch="電話" data-auto-note="携帯・直通へ発信しました" class="select-all text-[var(--link)] hover:underline font-medium">${esc(c.mobile)}</a></div>` : ''}
+            <div class="flex gap-2"><span class="text-[var(--muted-foreground)] w-14 shrink-0">メール</span>${c.email ? `<a href="mailto:${esc(c.email)}" data-auto-touch="メール・SNS" data-auto-note="メールを作成しました" class="select-all break-all text-[var(--link)] hover:underline">${esc(c.email)}</a>` : '<span>—</span>'}</div>
             <div class="flex gap-2"><span class="text-[var(--muted-foreground)] w-14 shrink-0">住所</span><span>${esc([c.zip ? `〒${c.zip}` : '', c.address].filter(Boolean).join(' ') || '—')}</span></div>
             <div class="flex gap-2"><span class="text-[var(--muted-foreground)] w-14 shrink-0">登録日</span><span class="tabular-nums">${esc((c.createdAt || '').replace(/-/g, '/'))}</span></div>
             ${snsLinks.length ? `<div class="flex flex-wrap gap-1.5 pt-1">${snsLinks.map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener" class="px-2 py-0.5 rounded-md bg-[var(--card)] border border-[var(--border)] text-[var(--link)] hover:underline">${esc(s.label)} ↗</a>`).join('')}</div>` : ''}
@@ -3178,6 +3203,20 @@
         if (quickPhotoBtn) quickPhotoBtn.onclick = () => document.getElementById('detail-btn-edit').click();
         const openPubMapBtn = document.getElementById('act-open-public-map');
         if (openPubMapBtn) openPubMapBtn.onclick = () => { closeDetail(); window.LinkCardCloud?.openCardPublicMap?.(c); };
+        const metTodayBtn = document.getElementById('act-met-today');
+        if (metTodayBtn) {
+          metTodayBtn.onclick = () => {
+            touchCardContact(c, '対面', '今日会いました（ワンタップ記録）', {
+              reopenDetail: true,
+              toastMsg: `${c.name}さんの最終接点を「今日」に更新しました`
+            });
+          };
+        }
+        body.querySelectorAll('[data-auto-touch]').forEach((el) => {
+          el.addEventListener('click', () => {
+            touchCardContact(c, el.dataset.autoTouch, el.dataset.autoNote || '連絡しました', { reopenDetail: true });
+          });
+        });
         body.querySelectorAll('[data-jump]').forEach((b) => b.onclick = () => openDetail(b.dataset.jump));
         body.querySelectorAll('[data-edit-rel]').forEach((b) => b.onclick = () => openRelationModal({ relId: b.dataset.editRel }));
         body.querySelectorAll('[data-open-lb]').forEach((el) => el.onclick = () => openLightbox(c, el.dataset.openLb));
@@ -3185,7 +3224,7 @@
           btn.onclick = () => {
             c.contacts = (c.contacts || []).filter((x) => x.id !== btn.dataset.delContact);
             c.lastContactAt = c.contacts[0]?.date || c.createdAt;
-            save(); openDetail(c.id); renderList();
+            save(); window.LinkCardCloud?.syncCard?.(c); openDetail(c.id); renderList();
           };
         });
         document.getElementById('contact-add-form').onsubmit = (e) => {
@@ -3198,7 +3237,7 @@
           c.contacts.unshift({ id: uid('ct'), date, type, note });
           c.contacts.sort((a, b) => b.date.localeCompare(a.date));
           c.lastContactAt = c.contacts[0].date;
-          save(); openDetail(c.id); renderList();
+          save(); window.LinkCardCloud?.syncCard?.(c); openDetail(c.id); renderList();
           showToast('接点履歴を記録しました');
         };
         document.getElementById('act-vcf').onclick = () => {
@@ -3212,10 +3251,11 @@
         };
         document.getElementById('act-share-intro').onclick = async () => {
           const txt = buildIntroText(c);
+          touchCardContact(c, '紹介共有', '紹介用プロフィールを共有しました', { reopenDetail: true, silentToast: true });
           if (navigator.share) {
             try { await navigator.share({ title: `${c.name}様のご紹介`, text: txt }); return; } catch (_) {}
           }
-          try { await navigator.clipboard.writeText(txt); showToast('紹介用プロフィールをコピーしました'); }
+          try { await navigator.clipboard.writeText(txt); showToast('紹介用プロフィールをコピー＆最終接点を更新しました'); }
           catch (_) { showToast(txt); }
         };
 
@@ -4803,6 +4843,7 @@
         a.memo = [a.memo, b.memo].filter(Boolean).join('\n');
         a.contacts = [...(a.contacts || []), ...(b.contacts || [])].sort((x, y) => (y.date || '').localeCompare(x.date || ''));
         a.careers = [...(a.careers || []), ...(b.careers || [])];
+        touchCardContact(a, '名刺更新', '名刺情報を統合・更新しました', { skipSave: true, silentToast: true });
         const bOrg = [b.company, b.branch].filter(Boolean).join(' ');
         const aOrg = [a.company, a.branch].filter(Boolean).join(' ');
         const bRole = [b.department, b.department2, b.title].filter(Boolean).join(' ');
@@ -5102,6 +5143,7 @@
               existing.careers.unshift({ id: uid('cr'), date: todayStr(), company: prevOrg, title: prevRole });
             }
             Object.assign(existing, data);
+            touchCardContact(existing, '名刺更新', '名刺・メモ情報を更新しました', { skipSave: true, silentToast: true });
             savedCard = existing;
           }
         } else {
@@ -5122,6 +5164,11 @@
               isPlanned: document.getElementById('f-link-planned').checked
             };
             state.relations.push(createdRel);
+            const fromCard = getCardById(fromId);
+            if (fromCard) {
+              touchCardContact(fromCard, '人脈追加', `${savedCard.name}さんとの繋がりを登録しました`, { skipSave: true, silentToast: true });
+              window.LinkCardCloud?.syncCard?.(fromCard);
+            }
           }
         }
 
@@ -6082,12 +6129,26 @@
             isPlanned: document.getElementById('rel-planned').checked
           };
           let savedRel = null;
+          let isNewRel = false;
           if (state.editingRelId) {
             const r = state.relations.find((x) => x.id === state.editingRelId);
             if (r) { Object.assign(r, payload); savedRel = r; }
           } else {
             savedRel = { id: uid('r'), ...payload };
             state.relations.push(savedRel);
+            isNewRel = true;
+          }
+          if (isNewRel) {
+            const fromCard = getCardById(fromId);
+            const toCard = getCardById(toId);
+            if (fromCard) {
+              touchCardContact(fromCard, '人脈追加', `${toCard?.name || '相手'}さんとの繋がりを追加しました`, { skipSave: true, silentToast: true });
+              window.LinkCardCloud?.syncCard?.(fromCard);
+            }
+            if (toCard) {
+              touchCardContact(toCard, '人脈追加', `${fromCard?.name || '相手'}さんとの繋がりを追加しました`, { skipSave: true, silentToast: true });
+              window.LinkCardCloud?.syncCard?.(toCard);
+            }
           }
           await save(); document.getElementById('modal-relation').classList.add('hidden');
           if (savedRel) window.LinkCardCloud?.syncRelation?.(savedRel);
