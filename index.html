@@ -8,10 +8,10 @@
   <meta name="apple-mobile-web-app-title" content="Link×Card" />
   <meta name="theme-color" content="#0071e3" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&family=Shippori+Mincho:wght@400;500;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Inter:wght@400;500;600;700&family=Klee+One:wght@400;600&family=M+PLUS+Rounded+1c:wght@400;500;700&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@400;600;700&family=Shippori+Mincho:wght@400;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     * { box-sizing: border-box; }
@@ -246,8 +246,8 @@
 </head>
 <body class="text-[var(--foreground)] antialiased min-h-screen flex flex-col">
 
-  <!-- Opening Splash Movie (~3s) -->
-  <div id="opening-splash" class="hidden fixed inset-0 z-[120] flex flex-col items-center justify-center p-6 select-none">
+  <!-- Opening Splash Movie (~3s, tap to skip) -->
+  <div id="opening-splash" class="hidden fixed inset-0 z-[120] flex flex-col items-center justify-center p-6 select-none cursor-pointer" title="タップでスキップ">
     <div id="splash-stage" class="flex flex-col items-center text-center max-w-xs w-full">
       <svg class="w-44 h-36 overflow-visible" viewBox="0 0 220 160" fill="none" xmlns="http://www.w3.org/2000/svg">
         <defs>
@@ -297,6 +297,7 @@
       <div class="w-36 h-1 rounded-full bg-[var(--border)]/60 overflow-hidden mt-6">
         <div class="sp-bar h-full rounded-full bg-[var(--primary)]"></div>
       </div>
+      <div class="text-[11px] text-[var(--muted-foreground)]/60 mt-4">タップでスキップ</div>
     </div>
   </div>
 
@@ -470,8 +471,19 @@
           </button>
         </div>
 
-        <!-- 3-Tier Tag Filter Bar -->
-        <div class="card-surface p-2.5 space-y-2 text-xs">
+        <!-- Filter status & Mobile Tag Bar Toggle -->
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <button id="btn-toggle-list-tags" type="button" class="sm:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] font-medium text-[var(--foreground)]">
+            <span>タグで絞り込む</span>
+            <span id="list-tags-chevron">▾</span>
+          </button>
+          <button id="btn-reset-filters" type="button" class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--primary)]/10 text-[var(--primary)] border border-[var(--primary)]/30 font-medium hover:bg-[var(--primary)]/20 transition">
+            × 絞り込みをすべて解除
+          </button>
+        </div>
+
+        <!-- 3-Tier Tag Filter Bar (collapsible on mobile) -->
+        <div id="list-tags-panel" class="hidden sm:block card-surface p-2.5 space-y-2 text-xs">
           <div class="flex items-center gap-2">
             <span class="shrink-0 px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] font-medium">1.関係</span>
             <div id="filter-chips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar flex-1"></div>
@@ -492,7 +504,8 @@
 
       <div id="empty-state" class="hidden card-surface p-8 text-center space-y-3">
         <div class="text-sm font-medium">該当する名刺が見つかりません</div>
-        <p class="text-xs text-[var(--muted-foreground)]">表記ゆれ対応のあいまい検索が使えます。フィルターをリセットするか新しい名刺を登録してください。</p>
+        <p class="text-xs text-[var(--muted-foreground)]">表記ゆれ対応のあいまい検索が使えます。絞り込みを解除するか新しい名刺を登録してください。</p>
+        <button id="btn-empty-reset" type="button" class="px-4 h-9 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium hover:opacity-90 transition">絞り込みをすべて解除</button>
       </div>
     </section>
 
@@ -501,12 +514,13 @@
       <!-- Mode & Controls -->
       <div class="card-surface p-3 space-y-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <!-- Mode toggle: Network vs Intro Tree (#4) -->
+          <!-- Mode toggle: Network vs Intro Tree -->
           <div class="inline-flex bg-[var(--background)] p-1 rounded-lg border border-[var(--border)] text-xs">
             <button id="mode-network" class="px-3 py-1 rounded-md font-medium transition">相関図マップ</button>
             <button id="mode-tree" class="px-3 py-1 rounded-md font-medium transition">紹介ツリー（系統図）</button>
           </div>
           <div class="flex flex-wrap items-center gap-1.5">
+            <button id="btn-toggle-graph-panel" type="button" class="sm:hidden h-8 px-2.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-medium">絞込・探索 ▾</button>
             <button id="btn-graph-add-rel" class="h-8 px-3 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium hover:opacity-90 transition flex items-center gap-1">
               ＋ 関係を追加
             </button>
@@ -516,54 +530,64 @@
           </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs">
-          <label class="text-[var(--muted-foreground)] flex items-center gap-1.5">
-            起点
-            <select id="graph-focus-select" class="h-8 px-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--foreground)] focus:outline-none"></select>
-          </label>
-          <label class="text-[var(--muted-foreground)] flex items-center gap-1.5">
-            深さ
-            <select id="graph-depth-select" class="h-8 px-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--foreground)] focus:outline-none">
-              <option value="1">1人先（直接）</option>
-              <option value="2" selected>2人先まで</option>
-              <option value="3">3人先まで</option>
-            </select>
-          </label>
-          <label class="text-[var(--muted-foreground)] flex items-center gap-1.5">
-            1.関係
-            <select id="graph-type-select" class="h-8 px-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--foreground)] focus:outline-none"></select>
-          </label>
-          <label class="text-[var(--muted-foreground)] flex items-center gap-1.5">
-            2.役割
-            <select id="graph-role-select" class="h-8 px-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--foreground)] focus:outline-none"></select>
-          </label>
-          <label class="text-[var(--muted-foreground)] flex items-center gap-1.5">
-            3.記憶のヒント
-            <select id="graph-hint-select" class="h-8 px-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--foreground)] focus:outline-none"></select>
-          </label>
-          <label class="text-[var(--muted-foreground)] flex items-center gap-1.5 cursor-pointer select-none">
-            <input id="graph-show-me" type="checkbox" checked class="accent-[var(--primary)] w-3.5 h-3.5" />
-            私
-          </label>
-          <label class="text-[var(--muted-foreground)] flex items-center gap-1.5 cursor-pointer select-none">
-            <input id="graph-show-events" type="checkbox" checked class="accent-[var(--primary)] w-3.5 h-3.5" />
-            出会いの場
-          </label>
-          <label class="text-[var(--muted-foreground)] flex items-center gap-1.5 cursor-pointer select-none">
-            <input id="graph-show-recency" type="checkbox" checked class="accent-[var(--primary)] w-3.5 h-3.5" />
-            ご無沙汰枠
-          </label>
-        </div>
+        <div id="graph-controls-panel" class="hidden sm:block space-y-2.5">
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs">
+            <label class="text-[var(--muted-foreground)] flex items-center gap-1.5">
+              起点
+              <select id="graph-focus-select" class="h-8 px-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--foreground)] focus:outline-none"></select>
+            </label>
+            <label class="text-[var(--muted-foreground)] flex items-center gap-1.5">
+              深さ
+              <select id="graph-depth-select" class="h-8 px-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--foreground)] focus:outline-none">
+                <option value="1">1人先（直接）</option>
+                <option value="2" selected>2人先まで</option>
+                <option value="3">3人先まで</option>
+              </select>
+            </label>
+            <label class="text-[var(--muted-foreground)] flex items-center gap-1.5">
+              1.関係
+              <select id="graph-type-select" class="h-8 px-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--foreground)] focus:outline-none"></select>
+            </label>
+            <label class="text-[var(--muted-foreground)] flex items-center gap-1.5">
+              2.役割
+              <select id="graph-role-select" class="h-8 px-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--foreground)] focus:outline-none"></select>
+            </label>
+            <label class="text-[var(--muted-foreground)] flex items-center gap-1.5">
+              3.記憶のヒント
+              <select id="graph-hint-select" class="h-8 px-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--foreground)] focus:outline-none"></select>
+            </label>
+            <label class="text-[var(--muted-foreground)] flex items-center gap-1.5 cursor-pointer select-none">
+              <input id="graph-show-me" type="checkbox" checked class="accent-[var(--primary)] w-3.5 h-3.5" />
+              私
+            </label>
+            <label class="text-[var(--muted-foreground)] flex items-center gap-1.5 cursor-pointer select-none">
+              <input id="graph-show-events" type="checkbox" checked class="accent-[var(--primary)] w-3.5 h-3.5" />
+              出会いの場
+            </label>
+            <label class="text-[var(--muted-foreground)] flex items-center gap-1.5 cursor-pointer select-none">
+              <input id="graph-show-recency" type="checkbox" checked class="accent-[var(--primary)] w-3.5 h-3.5" />
+              ご無沙汰枠
+            </label>
+          </div>
 
-        <!-- Shortest Path Finder (#3) -->
-        <div class="pt-2 border-t border-[var(--card-border)] flex flex-wrap items-center gap-2 text-xs">
-          <span class="font-bold text-[var(--foreground)]">最短ルート:</span>
-          <select id="path-from" class="h-8 px-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs"></select>
-          <span class="text-[var(--muted-foreground)]">→</span>
-          <select id="path-to" class="h-8 px-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs"></select>
-          <button id="btn-find-path" class="h-8 px-3 rounded-lg border border-[var(--primary)] text-[var(--primary)] hover:bg-[var(--primary)]/10 font-medium transition">探索</button>
-          <button id="btn-clear-path" class="hidden h-8 px-2 rounded-lg text-[var(--muted-foreground)] hover:text-[var(--foreground)]">解除</button>
-          <span id="path-result-text" class="text-xs font-medium text-[var(--primary)]"></span>
+          <!-- Shortest Path Finder -->
+          <div class="pt-2 border-t border-[var(--card-border)] flex flex-wrap items-center gap-2 text-xs">
+            <span class="font-bold text-[var(--foreground)]">最短ルート:</span>
+            <select id="path-from" class="h-8 px-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs"></select>
+            <span class="text-[var(--muted-foreground)]">→</span>
+            <select id="path-to" class="h-8 px-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs"></select>
+            <button id="btn-find-path" class="h-8 px-3 rounded-lg border border-[var(--primary)] text-[var(--primary)] hover:bg-[var(--primary)]/10 font-medium transition">探索</button>
+            <button id="btn-clear-path" class="hidden h-8 px-2 rounded-lg text-[var(--muted-foreground)] hover:text-[var(--foreground)]">解除</button>
+            <label class="flex items-center gap-1 text-[var(--muted-foreground)] cursor-pointer select-none">
+              <input id="path-exclude-events" type="checkbox" checked class="accent-[var(--primary)] w-3.5 h-3.5" />
+              場を除く
+            </label>
+            <label class="flex items-center gap-1 text-[var(--muted-foreground)] cursor-pointer select-none">
+              <input id="path-exclude-planned" type="checkbox" checked class="accent-[var(--primary)] w-3.5 h-3.5" />
+              予定を除く
+            </label>
+            <span id="path-result-text" class="text-xs font-medium text-[var(--primary)]"></span>
+          </div>
         </div>
       </div>
 
@@ -571,7 +595,7 @@
       <div id="graph-network-wrap" class="grid grid-cols-1 lg:grid-cols-4 gap-3">
         <div class="lg:col-span-3 card-surface overflow-hidden relative">
           <div class="px-3 py-2 border-b border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div class="text-[var(--muted-foreground)]">ドラッグで移動・人物タップで詳細・線タップで編集</div>
+            <div class="text-[var(--muted-foreground)]">背景ドラッグで移動・ホイールで拡大・人物タップで詳細</div>
             <div id="graph-legend" class="flex flex-wrap items-center gap-x-2.5 gap-y-1"></div>
           </div>
           <div class="w-full h-[500px] sm:h-[580px] bg-[var(--background)]/40 relative">
@@ -635,7 +659,7 @@
             </div>
             <div class="min-w-0 space-y-0.5">
               <div class="flex items-center gap-1.5">
-                <span class="px-1.5 py-0.5 rounded bg-[var(--primary)]/15 text-[var(--primary)] text-[11px] font-bold">① ファイルから</span>
+                <span class="px-1.5 py-0.5 rounded bg-[var(--primary)]/15 text-[var(--primary)] text-[11px] font-bold">ファイルから</span>
                 <h2 class="text-sm font-bold">ファイルから名刺登録</h2>
               </div>
               <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
@@ -644,25 +668,34 @@
               </p>
             </div>
           </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <label class="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium cursor-pointer hover:opacity-90 transition">
-              <input id="input-drop-browse" type="file" accept="image/*,.pdf,.csv,.vcf,application/pdf,text/csv,text/vcard,text/x-vcard" multiple class="hidden" />
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-              参照（複数選択）
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium cursor-pointer hover:opacity-90 transition">
+                <input id="input-drop-browse" type="file" accept="image/*,.pdf,.csv,.vcf,application/pdf,text/csv,text/vcard,text/x-vcard" multiple class="hidden" />
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                参照（複数選択）
+              </label>
+              <span class="text-[11px] text-[var(--muted-foreground)]">ScanSnap Home の表裏ペアも自動認識</span>
+            </div>
+            <label class="inline-flex items-center gap-1.5 text-[11px] text-[var(--muted-foreground)]">
+              <span>PDF:</span>
+              <select id="pdf-page-mode" class="h-7 px-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[11px] text-[var(--foreground)]">
+                <option value="double">両面（2P=1人）</option>
+                <option value="single">片面（1P=1人）</option>
+              </select>
             </label>
-            <span class="text-[11px] text-[var(--muted-foreground)]">ScanSnap Home の表裏ペアも自動認識</span>
           </div>
         </div>
 
-        <!-- ② スマホで名刺撮影 -->
-        <div class="card-surface p-4 sm:p-5 flex flex-col justify-between gap-3">
+        <!-- ② スマホで名刺撮影 (スマホでは最上部に表示) -->
+        <div class="order-first md:order-last card-surface p-4 sm:p-5 flex flex-col justify-between gap-3">
           <div class="flex items-start gap-3">
             <div class="w-10 h-10 rounded-xl bg-[var(--primary)]/10 text-[var(--primary)] flex items-center justify-center shrink-0">
               <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
             </div>
             <div class="min-w-0 space-y-0.5">
               <div class="flex items-center gap-1.5">
-                <span class="px-1.5 py-0.5 rounded bg-[var(--primary)]/15 text-[var(--primary)] text-[11px] font-bold">② カメラ</span>
+                <span class="px-1.5 py-0.5 rounded bg-[var(--primary)]/15 text-[var(--primary)] text-[11px] font-bold">カメラ</span>
                 <h2 class="text-sm font-bold">スマホで名刺撮影</h2>
               </div>
               <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
@@ -690,6 +723,14 @@
             <button type="button" id="btn-clear-queue" class="text-[var(--muted-foreground)] hover:text-[var(--error)]">空にする</button>
           </div>
         </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+          <input id="queue-common-event" type="text" list="event-datalist" placeholder="共通の出会った場（任意・一括登録時に全員へ付与）" class="h-8 px-2.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs" />
+          <div class="flex items-center gap-1.5">
+            <span class="text-[11px] text-[var(--muted-foreground)] shrink-0">共通登録日:</span>
+            <input id="queue-common-date" type="date" class="flex-1 h-8 px-2.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs" />
+          </div>
+        </div>
+        <div id="queue-batch-status" class="hidden text-xs font-medium text-[var(--primary)]"></div>
         <div id="scansnap-queue-list" class="flex gap-2 overflow-x-auto pb-1"></div>
       </div>
 
@@ -881,8 +922,12 @@
               <input id="f-qualifications" type="text" placeholder="例: 税理士 / 一級建築士 / 宅地建物取引士" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm focus:outline-none" />
             </div>
             <div>
-              <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">電話番号</label>
+              <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">電話番号（会社・代表）</label>
               <input id="f-phone" type="tel" placeholder="例: 03-1234-5678" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">携帯電話・直通</label>
+              <input id="f-mobile" type="tel" placeholder="例: 090-1234-5678" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm focus:outline-none" />
             </div>
             <div>
               <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">メールアドレス</label>
@@ -997,7 +1042,7 @@
                 <input id="f-link-note" type="text" placeholder="繋がりメモ（例: 佐藤さんから融資の相談で紹介）" class="flex-1 min-w-[180px] h-9 px-2.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs" />
                 <label class="flex items-center gap-1.5 text-xs px-1 cursor-pointer shrink-0">
                   <input id="f-link-planned" type="checkbox" class="accent-[var(--primary)] w-3.5 h-3.5" />
-                  仮リンク(予定)
+                  紹介予定（点線）
                 </label>
               </div>
             </div>
@@ -1029,9 +1074,9 @@
     <!-- ==================== VIEW: INSIGHTS ==================== -->
     <section id="view-insights" class="hidden space-y-4">
       <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
-        <button data-subtab="hub" class="ins-tab px-3.5 py-1.5 rounded-full text-xs font-medium border transition">人脈ハブ順位</button>
+        <button data-subtab="hub" class="ins-tab px-3.5 py-1.5 rounded-full text-xs font-medium border transition">紹介が多い人</button>
         <button data-subtab="groups" class="ins-tab px-3.5 py-1.5 rounded-full text-xs font-medium border transition">会社・業界まとめ</button>
-        <button data-subtab="dupes" class="ins-tab px-3.5 py-1.5 rounded-full text-xs font-medium border transition">重複チェック・名寄せ</button>
+        <button data-subtab="dupes" class="ins-tab px-3.5 py-1.5 rounded-full text-xs font-medium border transition">ダブりチェック・統合</button>
         <button data-subtab="calendar" class="ins-tab px-3.5 py-1.5 rounded-full text-xs font-medium border transition">月別振り返り</button>
       </div>
       <div id="insights-content" class="space-y-3"></div>
@@ -1108,7 +1153,7 @@
         </div>
         <label class="flex items-center gap-2 text-xs cursor-pointer pt-0.5">
           <input id="rel-planned" type="checkbox" class="accent-[var(--primary)] w-4 h-4" />
-          <span>「紹介したい／今度繋げたい」仮リンク（点線）にする</span>
+          <span>「紹介したい／今度繋げたい」紹介予定（点線）にする</span>
         </label>
         <div id="rel-sentence-preview" class="text-xs px-3 py-2 rounded-lg bg-[var(--primary)]/10 leading-relaxed"></div>
       </div>
@@ -1251,7 +1296,6 @@
         <div class="space-y-2 pt-2 border-t border-[var(--card-border)]">
           <div class="font-bold">フォント（7種類・無料）</div>
           <div id="font-options-grid" class="grid grid-cols-1 gap-1.5"></div>
-          <p class="text-[var(--muted-foreground)] pt-1">※ 公開版（GitHub Pages / スマホブラウザ）では Google Fonts から各書体が自動で読み込まれ、そのまま表示されます。</p>
         </div>
       </div>
     </div>
@@ -1260,9 +1304,12 @@
   <!-- ==================== MODAL: MY DIGITAL CARD QR ==================== -->
   <div id="modal-my-qr" class="hidden fixed inset-0 z-50 sheet-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="animate-in bg-[var(--card)] border border-[var(--border)] rounded-t-2xl sm:rounded-2xl w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden shadow-xl">
-      <div class="px-4 py-3 border-b border-[var(--card-border)] flex items-center justify-between">
-        <h3 class="text-sm font-bold">マイ名刺 QRコード（オフライン交換）</h3>
-        <button id="myqr-btn-close" class="p-1 text-[var(--muted-foreground)]">✕</button>
+      <div class="px-4 py-3 border-b border-[var(--card-border)] flex items-center justify-between gap-2">
+        <h3 class="text-sm font-bold">マイ名刺 QRコード</h3>
+        <div class="flex items-center gap-1.5">
+          <button id="btn-myqr-fullscreen" type="button" class="px-2.5 py-1 rounded-lg border border-[var(--border)] text-xs font-medium hover:border-[var(--primary)] transition">見せるモード</button>
+          <button id="myqr-btn-close" class="p-1 text-[var(--muted-foreground)]">✕</button>
+        </div>
       </div>
       <div class="p-4 space-y-3 overflow-y-auto">
         <div class="flex flex-col items-center gap-2 p-4 rounded-xl bg-white text-black border border-[var(--border)]">
@@ -1270,15 +1317,17 @@
           <div id="my-qr-caption" class="text-xs font-bold text-center"></div>
           <div class="text-xs text-gray-500">スマホのカメラで読み取ると連絡先登録できます</div>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-          <input id="my-name" type="text" placeholder="あなたの氏名" class="h-9 px-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]" />
-          <input id="my-company" type="text" placeholder="会社・屋号" class="h-9 px-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]" />
-          <input id="my-title" type="text" placeholder="部署・役職" class="h-9 px-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]" />
-          <input id="my-phone" type="tel" placeholder="電話番号" class="h-9 px-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]" />
-          <input id="my-email" type="email" placeholder="メールアドレス" class="h-9 px-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] sm:col-span-2" />
-          <input id="my-url" type="url" placeholder="Webサイト / SNS URL" class="h-9 px-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] sm:col-span-2" />
+        <div id="myqr-edit-section" class="space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+            <input id="my-name" type="text" placeholder="あなたの氏名" class="h-9 px-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]" />
+            <input id="my-company" type="text" placeholder="会社・屋号" class="h-9 px-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]" />
+            <input id="my-title" type="text" placeholder="部署・役職" class="h-9 px-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]" />
+            <input id="my-phone" type="tel" placeholder="電話番号" class="h-9 px-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]" />
+            <input id="my-email" type="email" placeholder="メールアドレス" class="h-9 px-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] sm:col-span-2" />
+            <input id="my-url" type="url" placeholder="Webサイト / SNS URL" class="h-9 px-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] sm:col-span-2" />
+          </div>
+          <button id="btn-save-myqr" class="w-full h-9 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium">マイ名刺を更新してQRを再生成</button>
         </div>
-        <button id="btn-save-myqr" class="w-full h-9 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium">マイ名刺を更新してQRを再生成</button>
       </div>
     </div>
   </div>
@@ -1349,6 +1398,10 @@
           <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
           <span>今すぐ画面をロック</span>
         </button>
+        <button id="btn-clear-all-cards" type="button" class="w-full px-3 py-2.5 rounded-xl hover:bg-[var(--error)]/10 flex items-center gap-3 text-left text-xs text-[var(--error)] transition">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          <span>サンプルを消して空から始める</span>
+        </button>
         <button id="btn-reset-demo" type="button" class="w-full px-3 py-2.5 rounded-xl hover:bg-[var(--error)]/10 flex items-center gap-3 text-left text-xs text-[var(--error)] transition">
           <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
           <span>サンプルデータに戻す</span>
@@ -1396,8 +1449,11 @@
         <button id="backup-btn-close" class="p-1 text-[var(--muted-foreground)]">✕</button>
       </div>
       <div class="p-4 space-y-4 overflow-y-auto text-xs">
+        <div class="rounded-xl bg-[var(--primary)]/5 border border-[var(--primary)]/25 p-2.5 text-[var(--muted-foreground)] leading-relaxed">
+          データはスマホやPCのブラウザ内のみに保存されています。端末の機種変更・履歴消去に備えて定期的なバックアップをおすすめします。
+        </div>
         <div class="space-y-2">
-          <div class="font-bold">普段の保存先（メモ設定）</div>
+          <div class="font-bold">保存先ガイド（自動連携ではなく手順メモです）</div>
           <div class="grid grid-cols-2 sm:grid-cols-5 gap-1.5" id="backup-dest-grid">
             <button type="button" data-dest="gdrive" class="dest-btn p-2 rounded-xl border text-center font-medium transition">Google Drive</button>
             <button type="button" data-dest="icloud" class="dest-btn p-2 rounded-xl border text-center font-medium transition">iCloud Drive</button>
@@ -1413,9 +1469,12 @@
             <span class="font-bold">書き出し形式</span>
             <span id="last-backup-label" class="text-[var(--muted-foreground)] tabular-nums"></span>
           </div>
-          <div class="grid grid-cols-3 gap-1.5">
+          <div class="grid grid-cols-2 gap-1.5">
             <label class="flex items-center justify-center gap-1 p-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)] cursor-pointer font-medium">
-              <input type="radio" name="bk-fmt" value="json" checked class="accent-[var(--primary)]" /> 完全(JSON)
+              <input type="radio" name="bk-fmt" value="json" checked class="accent-[var(--primary)]" /> 完全(JSON・画像込)
+            </label>
+            <label class="flex items-center justify-center gap-1 p-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)] cursor-pointer font-medium">
+              <input type="radio" name="bk-fmt" value="json_lite" class="accent-[var(--primary)]" /> 軽量(JSON・画像なし)
             </label>
             <label class="flex items-center justify-center gap-1 p-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)] cursor-pointer font-medium">
               <input type="radio" name="bk-fmt" value="csv" class="accent-[var(--primary)]" /> Excel(CSV)
@@ -1450,7 +1509,7 @@
               <input type="radio" name="restore-mode" value="merge" checked class="mt-0.5 accent-[var(--primary)]" />
               <div>
                 <div class="font-bold">今のデータを残して追加（おすすめ）</div>
-                <div class="text-[var(--muted-foreground)]">既存の名刺は消さず、新しい名刺・繋がり・タグだけ合流（重複は自動スキップ）</div>
+                <div class="text-[var(--muted-foreground)]">既存の名刺は消さず、新しい名刺・連絡履歴・空欄項目を合流（重複は自動統合）</div>
               </div>
             </label>
             <label class="flex items-start gap-2 p-2 rounded-lg bg-[var(--card)] border border-[var(--border)] cursor-pointer">
@@ -1468,13 +1527,13 @@
         </div>
         <label class="w-full p-3.5 rounded-xl border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] flex flex-col gap-0.5 cursor-pointer transition">
           <input id="input-import-csv-modal" type="file" accept=".csv,text/csv" class="hidden" />
-          <span class="text-sm font-bold">CSV 一括インポート（ScanSnap / Excel）</span>
-          <span class="text-[var(--muted-foreground)]">既存データに追加する形で一括取り込みします</span>
+          <span class="text-sm font-bold">CSV 一括インポート（ScanSnap / Eight / Excel）</span>
+          <span class="text-[var(--muted-foreground)]">既存データと重複する名刺は自動でスキップして追加します</span>
         </label>
         <label class="w-full p-3.5 rounded-xl border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] flex flex-col gap-0.5 cursor-pointer transition">
           <input id="input-import-vcf-modal" type="file" accept=".vcf,text/vcard,text/x-vcard" class="hidden" />
           <span class="text-sm font-bold">vCard（.vcf）一括インポート</span>
-          <span class="text-[var(--muted-foreground)]">ScanSnap・iPhone・Google連絡先の.vcfを読み込みます</span>
+          <span class="text-[var(--muted-foreground)]">ScanSnap・iPhone・Google連絡先の.vcfを読み込みます（重複自動スキップ）</span>
         </label>
       </div>
     </div>
@@ -1491,10 +1550,14 @@
         <p class="text-[var(--muted-foreground)] leading-relaxed">
           アプリを開くときの4桁パスコードです。設定は完全に任意なので、不要な場合はオフのままで問題ありません。
         </p>
-        <div class="flex gap-2">
-          <input id="input-passcode" type="password" inputmode="numeric" maxlength="4" placeholder="4桁の数字（例: 1234）" class="flex-1 h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm" />
-          <button id="btn-set-passcode" class="px-3.5 h-9 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium">設定</button>
+        <div class="space-y-2">
+          <input id="input-passcode" type="password" inputmode="numeric" maxlength="4" placeholder="新しい4桁の数字" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm" />
+          <input id="input-passcode-confirm" type="password" inputmode="numeric" maxlength="4" placeholder="確認のためもう一度4桁を入力" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm" />
+          <button id="btn-set-passcode" class="w-full h-9 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium">パスコードを設定する</button>
         </div>
+        <p class="text-[11px] text-[var(--error)]/90 leading-relaxed">
+          ※忘れるとロック解除できなくなります（運営サーバーがないため再発行不可）。設定前にバックアップ保存をおすすめします。
+        </p>
         <button id="btn-clear-passcode" class="hidden w-full h-9 rounded-lg border border-[var(--error)]/40 text-[var(--error)] hover:bg-[var(--error)]/10 font-medium">パスコードを解除してオフにする</button>
       </div>
     </div>
@@ -1914,7 +1977,7 @@
 
       async function save(bumpChange = true) {
         if (bumpChange) state.settings.changesSinceBackup = (state.settings.changesSinceBackup || 0) + 1;
-        const payload = { cards: state.cards, relations: state.relations, settings: state.settings };
+        const payload = { cards: state.cards, relations: state.relations, settings: state.settings, nodePositions: state.nodePositions };
         try {
           const db = await openDB();
           await new Promise((res, rej) => {
@@ -1970,6 +2033,7 @@
           title: toHalfWidthAscii(c.title || '').replace(/\s+/g, ' ').trim(),
           qualifications: toHalfWidthAscii(c.qualifications || '').replace(/\s+/g, ' ').trim(),
           phone: normalizePhone(c.phone || ''),
+          mobile: normalizePhone(c.mobile || ''),
           email: normalizeEmail(c.email || ''),
           zip: loc.zip,
           address: loc.address,
@@ -2022,10 +2086,13 @@
           if (!Array.isArray(state.settings.tags.relations) || !state.settings.tags.relations.length) state.settings.tags.relations = JSON.parse(JSON.stringify(DEFAULT_REL_TYPES));
           if (!Array.isArray(state.settings.tags.roles) || !state.settings.tags.roles.length) state.settings.tags.roles = JSON.parse(JSON.stringify(DEFAULT_ROLE_TAGS));
           if (!Array.isArray(state.settings.tags.hints) || !state.settings.tags.hints.length) state.settings.tags.hints = JSON.parse(JSON.stringify(DEFAULT_HINT_TAGS));
+          if (!Array.isArray(state.settings.ignoredDupes)) state.settings.ignoredDupes = [];
+          if (parsed.nodePositions && typeof parsed.nodePositions === 'object') state.nodePositions = parsed.nodePositions;
         } else {
           state.cards = JSON.parse(JSON.stringify(DEMO_DATA.cards));
           state.relations = JSON.parse(JSON.stringify(DEMO_DATA.relations));
           state.settings = JSON.parse(JSON.stringify(DEMO_DATA.settings));
+          state.settings.ignoredDupes = [];
         }
       }
 
@@ -2448,6 +2515,10 @@
           traitBar.innerHTML = `<span class="text-[var(--muted-foreground)]">登録されたヒントはまだありません</span>`;
         }
 
+        const hasActiveFilter = !!(state.search || state.favOnly || state.statFilter !== 'all' || state.filterType !== 'all' || state.filterRole || state.filterTrait);
+        const resetFilterBtn = document.getElementById('btn-reset-filters');
+        if (resetFilterBtn) resetFilterBtn.classList.toggle('hidden', !hasActiveFilter);
+
         const qNorm = normalizeFuzzy(state.search);
         const filtered = state.cards.filter((c) => {
           if (state.favOnly && !c.favorite) return false;
@@ -2468,8 +2539,10 @@
           const contactTexts = (c.contacts || []).map((ct) => `${ct.type} ${ct.note}`).join(' ');
           const conv = c.conversation || {};
           const hay = normalizeFuzzy([
-            c.name, c.kana, ...(c.aliases || []), ...(c.roleTags || []), ...(c.traits || []), c.event, c.company, c.industry,
-            c.title, c.phone, c.email, c.address, c.memo, c.createdAt,
+            c.name, c.kana, ...(c.aliases || []), ...(c.roleTags || []), ...(c.traits || []), c.event,
+            c.company, c.companyKana, c.branch, c.industry,
+            c.department, c.department2, c.title, c.qualifications,
+            c.phone, c.mobile, c.email, c.zip, c.address, c.memo, c.createdAt,
             myRels.length ? `私 ${myRels.map((k) => getRelMeta(k).label).join(' ')} ${c.myRelNote}` : '',
             conv.hobby, conv.hometown, conv.food, conv.gift,
             relTexts, careerTexts, contactTexts
@@ -2529,6 +2602,8 @@
           const hintChips = (c.traits || []).slice(0, 2).map((t) =>
             `<span class="px-1.5 py-0.5 rounded text-xs bg-[var(--background)] text-[var(--muted-foreground)]">#${esc(t)}</span>`
           ).join('');
+          const companyLine = [c.company || '所属未登録', c.branch].filter(Boolean).join(' ');
+          const roleLine = [c.department, c.department2, c.title].filter(Boolean).join(' ');
 
           return `<article data-card-id="${c.id}" class="card-surface p-3.5 cursor-pointer hover:border-[var(--primary)]/60 transition flex flex-col gap-2.5">
             <div class="flex items-start gap-3 min-w-0">
@@ -2547,7 +2622,7 @@
                   </div>
                 </div>
                 ${c.aliases?.length ? `<p class="text-xs text-[var(--muted-foreground)] truncate">${esc(c.aliases.join(' / '))}</p>` : ''}
-                <p class="text-xs text-[var(--foreground)]/85 truncate">${esc(c.company || '所属未登録')}${c.title ? ` / ${esc(c.title)}` : ''}</p>
+                <p class="text-xs text-[var(--foreground)]/85 truncate">${esc(companyLine)}${roleLine ? ` / ${esc(roleLine)}` : ''}</p>
                 <div class="flex items-center justify-between gap-2 mt-0.5 text-xs text-[var(--muted-foreground)]">
                   <span class="truncate">${c.event ? `@${esc(c.event)}` : '—'}</span>
                   <span class="tabular-nums shrink-0">${esc((c.createdAt || '').replace(/-/g, '/'))}</span>
@@ -2594,17 +2669,19 @@
       // 7. DETAIL MODAL (Quick Actions #19, vCard #20, Cal #22, Share #23, Timeline #13, Career #14)
       // ============================================================
       function buildVCard(c) {
+        const orgParts = [c.company, c.branch, c.department, c.department2].filter(Boolean);
         const lines = [
           'BEGIN:VCARD',
           'VERSION:3.0',
           `FN:${c.name || ''}`,
           `N:${(c.name || '').replace(/\s+/g, ';')};;;`,
           c.kana ? `X-PHONETIC-LAST-NAME:${c.kana}` : '',
-          c.company ? `ORG:${c.company}` : '',
+          orgParts.length ? `ORG:${orgParts.join(';')}` : '',
           c.title ? `TITLE:${c.title}` : '',
           c.phone ? `TEL;TYPE=WORK,VOICE:${c.phone}` : '',
+          c.mobile ? `TEL;TYPE=CELL,VOICE:${c.mobile}` : '',
           c.email ? `EMAIL;TYPE=INTERNET:${c.email}` : '',
-          c.address ? `ADR;TYPE=WORK:;;${c.address};;;;` : '',
+          (c.address || c.zip) ? `ADR;TYPE=WORK:;;${c.address || ''};;;${c.zip || ''};` : '',
           c.url ? `URL:${c.url}` : '',
           c.memo ? `NOTE:${c.memo.replace(/\r?\n/g, '\\n')}` : '',
           'END:VCARD'
@@ -2615,8 +2692,9 @@
       function buildIntroText(c) {
         const lines = [
           `【ご紹介】${c.name}様`,
-          c.company ? `会社：${c.company}${c.title ? `（${c.title}）` : ''}` : '',
+          c.company ? `会社：${[c.company, c.branch].filter(Boolean).join(' ')}${[c.department, c.department2, c.title].filter(Boolean).length ? `（${[c.department, c.department2, c.title].filter(Boolean).join(' ')}）` : ''}` : '',
           c.phone ? `TEL：${c.phone}` : '',
+          c.mobile ? `携帯：${c.mobile}` : '',
           c.email ? `Mail：${c.email}` : '',
           c.url ? `Web：${c.url}` : '',
           c.memo ? `特徴・メモ：${c.memo}` : ''
@@ -2637,15 +2715,16 @@
         favBtn.className = `p-1 rounded-lg hover:bg-[var(--background)] ${c.favorite ? 'text-amber-500' : 'text-[var(--muted-foreground)]'}`;
 
         // Quick action bar (#19, #20, #22, #23) — Sleek uniform SVG icons
+        const primaryTel = c.mobile || c.phone || '';
         const mapsUrl = c.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.address)}` : '';
         const calDate = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10).replace(/-/g, '');
-        const gcalUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(`${c.name}さんへフォロー連絡`)}&dates=${calDate}/${calDate}&details=${encodeURIComponent(`${c.company || ''} ${c.title || ''}\nTEL: ${c.phone || ''}\nメモ: ${c.memo || ''}`)}`;
+        const gcalUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(`${c.name}さんへフォロー連絡`)}&dates=${calDate}/${calDate}&details=${encodeURIComponent(`${c.company || ''} ${c.title || ''}\nTEL: ${primaryTel}\nメモ: ${c.memo || ''}`)}`;
 
         const tileCls = 'flex flex-col items-center justify-center gap-1 py-2.5 px-1 rounded-xl border border-[var(--border)] bg-[var(--background)]/70 hover:border-[var(--primary)] hover:text-[var(--primary)] transition text-xs font-medium';
         const disCls = 'flex flex-col items-center justify-center gap-1 py-2.5 px-1 rounded-xl border border-[var(--border)] opacity-35 text-xs';
         const actionBtns = `
           <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
-            ${c.phone ? `<a href="tel:${esc(c.phone)}" class="${tileCls}">${ICON('phone', 'w-4 h-4')}<span>電話</span></a>` : `<span class="${disCls}">${ICON('phone', 'w-4 h-4')}<span>電話</span></span>`}
+            ${primaryTel ? `<a href="tel:${esc(primaryTel)}" class="${tileCls}">${ICON('phone', 'w-4 h-4')}<span>電話</span></a>` : `<span class="${disCls}">${ICON('phone', 'w-4 h-4')}<span>電話</span></span>`}
             ${c.email ? `<a href="mailto:${esc(c.email)}" class="${tileCls}">${ICON('mail', 'w-4 h-4')}<span>メール</span></a>` : `<span class="${disCls}">${ICON('mail', 'w-4 h-4')}<span>メール</span></span>`}
             ${mapsUrl ? `<a href="${mapsUrl}" target="_blank" rel="noopener" class="${tileCls}">${ICON('mapPin', 'w-4 h-4')}<span>地図</span></a>` : `<span class="${disCls}">${ICON('mapPin', 'w-4 h-4')}<span>地図</span></span>`}
             <button type="button" id="act-vcf" class="${tileCls}">${ICON('userPlus', 'w-4 h-4')}<span>電話帳</span></button>
@@ -2765,7 +2844,8 @@
           </div>` : ''}
 
           <div class="grid grid-cols-1 gap-1.5 text-xs bg-[var(--background)]/50 rounded-xl p-3 border border-[var(--card-border)]">
-            <div class="flex gap-2"><span class="text-[var(--muted-foreground)] w-14 shrink-0">電話</span><span class="select-all">${esc(c.phone || '—')}</span></div>
+            <div class="flex gap-2"><span class="text-[var(--muted-foreground)] w-14 shrink-0">会社電話</span>${c.phone ? `<a href="tel:${esc(c.phone)}" class="select-all text-[var(--link)] hover:underline">${esc(c.phone)}</a>` : '<span>—</span>'}</div>
+            ${c.mobile ? `<div class="flex gap-2"><span class="text-[var(--muted-foreground)] w-14 shrink-0">携帯・直通</span><a href="tel:${esc(c.mobile)}" class="select-all text-[var(--link)] hover:underline font-medium">${esc(c.mobile)}</a></div>` : ''}
             <div class="flex gap-2"><span class="text-[var(--muted-foreground)] w-14 shrink-0">メール</span><span class="select-all break-all">${esc(c.email || '—')}</span></div>
             <div class="flex gap-2"><span class="text-[var(--muted-foreground)] w-14 shrink-0">住所</span><span>${esc([c.zip ? `〒${c.zip}` : '', c.address].filter(Boolean).join(' ') || '—')}</span></div>
             <div class="flex gap-2"><span class="text-[var(--muted-foreground)] w-14 shrink-0">登録日</span><span class="tabular-nums">${esc((c.createdAt || '').replace(/-/g, '/'))}</span></div>
@@ -2855,21 +2935,42 @@
         const count = state.cards.length || 1;
         state.cards.forEach((c, i) => {
           if (!state.nodePositions[c.id]) {
-            const angle = (i / count) * Math.PI * 2 - Math.PI / 2;
-            const rx = count > 8 ? 340 : 285;
-            const ry = count > 8 ? 225 : 195;
-            state.nodePositions[c.id] = {
-              x: Math.round(cx + Math.cos(angle) * rx),
-              y: Math.round(cy + Math.sin(angle) * ry)
-            };
+            if (count <= 12) {
+              const angle = (i / count) * Math.PI * 2 - Math.PI / 2;
+              const rx = count > 8 ? 340 : 285;
+              const ry = count > 8 ? 225 : 195;
+              state.nodePositions[c.id] = {
+                x: Math.round(cx + Math.cos(angle) * rx),
+                y: Math.round(cy + Math.sin(angle) * ry)
+              };
+            } else {
+              // Multi-ring concentric layout for larger networks (13〜200+ cards)
+              const ringCap = [10, 18, 26, 34, 42];
+              let rem = i, ring = 0;
+              while (ring < ringCap.length - 1 && rem >= ringCap[ring]) {
+                rem -= ringCap[ring];
+                ring++;
+              }
+              const cap = ringCap[ring] || 42;
+              const angle = (rem / cap) * Math.PI * 2 - Math.PI / 2 + ring * 0.25;
+              const rx = 240 + ring * 155;
+              const ry = 170 + ring * 120;
+              state.nodePositions[c.id] = {
+                x: Math.round(cx + Math.cos(angle) * rx),
+                y: Math.round(cy + Math.sin(angle) * ry)
+              };
+            }
           }
         });
-        // Event nodes (#2) placed neatly along top/bottom margins
+        // Event nodes (#2) placed neatly along top/bottom rows within viewBox
         const events = [...new Set(state.cards.map((c) => c.event).filter(Boolean))];
         events.forEach((ev, idx) => {
           const evId = `ev:${ev}`;
           if (!state.nodePositions[evId]) {
-            state.nodePositions[evId] = { x: 210 + (idx % 4) * 230, y: 66 + Math.floor(idx / 4) * 475 };
+            const col = idx % 4;
+            const row = Math.floor(idx / 4) % 2;
+            const extraOffset = Math.floor(idx / 8) * 38;
+            state.nodePositions[evId] = { x: 210 + col * 220 + extraOffset, y: row === 0 ? 66 : 540 };
           }
         });
       }
@@ -2891,7 +2992,10 @@
         const edges = [];
         if (state.graphShowMe) {
           state.cards.forEach((c) => {
-            if (c.myRel) edges.push({ id: `me_${c.id}`, fromId: ME_ID, toId: c.id, type: c.myRel, customLabel: '', note: c.myRelNote || '', isMeEdge: true, isPlanned: false });
+            const myRels = getCardMyRels(c);
+            myRels.forEach((rk, rIdx) => {
+              edges.push({ id: `me_${c.id}_${rIdx}`, fromId: ME_ID, toId: c.id, type: rk, customLabel: '', note: c.myRelNote || '', isMeEdge: true, isPlanned: false });
+            });
           });
         }
         state.relations.forEach((r) => {
@@ -2955,7 +3059,7 @@
         document.getElementById('graph-show-recency').checked = state.graphShowRecency;
 
         const usedTypes = new Set(state.relations.map((r) => r.type));
-        state.cards.forEach((c) => { if (c.myRel) usedTypes.add(c.myRel); });
+        state.cards.forEach((c) => { getCardMyRels(c).forEach((rk) => usedTypes.add(rk)); });
         const legendItems = relTypes.filter((t) => usedTypes.has(t.key));
         document.getElementById('graph-legend').innerHTML = (legendItems.length ? legendItems : relTypes.slice(0, 4)).slice(0, 6).map((t) =>
           `<span class="inline-flex items-center gap-1"><span class="w-2.5 h-0.5 rounded-full" style="background:var(${t.colorVar})"></span>${esc(t.label)}</span>`
@@ -2973,16 +3077,23 @@
         else renderGraph();
       }
 
-      // Shortest Path BFS (#3)
+      // Shortest Path BFS (#3) with optional exclusion of Event & Planned edges
       function findShortestPath(startId, endId) {
         if (!startId || !endId || startId === endId) return null;
+        const exclEvents = document.getElementById('path-exclude-events')?.checked;
+        const exclPlanned = document.getElementById('path-exclude-planned')?.checked;
         const { edges } = buildGraphData();
+        const usableEdges = edges.filter((e) => {
+          if (exclEvents && e.isEventEdge && !startId.startsWith('ev:') && !endId.startsWith('ev:')) return false;
+          if (exclPlanned && e.isPlanned) return false;
+          return true;
+        });
         const q = [startId];
         const prev = new Map([[startId, null]]);
         while (q.length) {
           const cur = q.shift();
           if (cur === endId) break;
-          for (const e of edges) {
+          for (const e of usableEdges) {
             const nxt = e.fromId === cur ? e.toId : (e.toId === cur ? e.fromId : null);
             if (nxt && !prev.has(nxt)) {
               prev.set(nxt, { from: cur, edge: e });
@@ -3022,9 +3133,10 @@
         const svgLabels = document.getElementById('svg-edge-labels');
         const svgNodes = document.getElementById('svg-nodes');
 
-        // Apply zoom transform centered at 520,310
+        // Apply pan + zoom transform centered at 520,310
         const z = state.graphZoom || 1;
-        svgViewport.setAttribute('transform', `translate(${520 * (1 - z)}, ${310 * (1 - z)}) scale(${z})`);
+        const pan = state.graphPan || { x: 0, y: 0 };
+        svgViewport.setAttribute('transform', `translate(${520 * (1 - z) + pan.x}, ${310 * (1 - z) + pan.y}) scale(${z})`);
         document.getElementById('graph-zoom-label').textContent = `${Math.round(z * 100)}%`;
 
         const markers = relTypes.map((t) => {
@@ -3233,7 +3345,7 @@
             g.appendChild(subText);
           }
 
-          // Drag & click (zoom-aware)
+          // Drag & click (zoom-aware + persisted)
           let dragging = false, moved = false, startPt = null, origPos = null;
           const svg = document.getElementById('network-svg');
           const toSvgPt = (evt) => {
@@ -3248,7 +3360,7 @@
             const dx = (pt.x - startPt.x) / (state.graphZoom || 1);
             const dy = (pt.y - startPt.y) / (state.graphZoom || 1);
             if (Math.hypot(dx, dy) > 4) moved = true;
-            state.nodePositions[n.id] = { x: Math.max(46, Math.min(994, origPos.x + dx)), y: Math.max(46, Math.min(560, origPos.y + dy)) };
+            state.nodePositions[n.id] = { x: Math.max(-500, Math.min(1540, origPos.x + dx)), y: Math.max(-400, Math.min(1020, origPos.y + dy)) };
             renderGraph();
           };
           const onUp = () => {
@@ -3261,9 +3373,12 @@
                 state.graphFocusId = state.graphFocusId === n.id ? '' : n.id;
                 renderGraphControls(); renderGraph();
               }
+            } else {
+              save(false);
             }
           };
           g.addEventListener('pointerdown', (evt) => {
+            evt.stopPropagation();
             dragging = true; moved = false; startPt = toSvgPt(evt); origPos = { ...state.nodePositions[n.id] };
             window.addEventListener('pointermove', onMove); window.addEventListener('pointerup', onUp);
           });
@@ -3483,24 +3598,51 @@
         return rows;
       }
 
+      function isDuplicateCard(cand) {
+        const email = normalizeEmail(cand.email || '');
+        const phone = normalizePhone(cand.phone || '').replace(/[^\d]/g, '');
+        const mobile = normalizePhone(cand.mobile || '').replace(/[^\d]/g, '');
+        const nameKey = normalizeFuzzy(cand.name || '');
+        const compKey = normalizeFuzzy(normalizeCompany(cand.company || ''));
+        return state.cards.some((ex) => {
+          if (email && ex.email && normalizeEmail(ex.email) === email) return true;
+          const exPhone = (ex.phone || '').replace(/[^\d]/g, '');
+          const exMobile = (ex.mobile || '').replace(/[^\d]/g, '');
+          if (phone && (exPhone === phone || exMobile === phone)) return true;
+          if (mobile && (exPhone === mobile || exMobile === mobile)) return true;
+          if (nameKey && compKey && normalizeFuzzy(ex.name) === nameKey && normalizeFuzzy(ex.company) === compKey) return true;
+          return false;
+        });
+      }
+
       async function importCSVFile(file) {
         try {
           const text = await readFileAutoEncoding(file);
           const rows = parseCSVRows(text);
           if (rows.length < 2) { showToast('CSVにデータ行がありません'); return; }
           const headers = rows[0].map((h) => h.trim());
-          const findCol = (patterns) => headers.findIndex((h) => patterns.some((p) => h.toLowerCase().includes(p.toLowerCase())));
+          const findCol = (patterns, exclude = []) => headers.findIndex((h) => {
+            const hl = h.toLowerCase();
+            if (exclude.some((ex) => hl.includes(ex.toLowerCase()))) return false;
+            return patterns.some((p) => hl.includes(p.toLowerCase()));
+          });
 
           // ScanSnap Home / Eight / Sansan / Excel column auto-mapping
           const idx = {
-            name: findCol(['氏名', '名前', 'full name', 'name']),
-            lastName: findCol(['姓', '苗字', 'last name']),
-            firstName: findCol(['名', 'first name']),
-            kana: findCol(['フリガナ', 'ふりがな', 'カナ', '読み', 'phonetic']),
-            company: findCol(['会社', '企業', '組織', 'company', 'org']),
-            dept: findCol(['部署', '部門', 'department']),
+            name: findCol(['氏名', '名前', 'full name', 'name'], ['会社', '企業', 'フリガナ', 'ふりがな', 'カナ', 'last', 'first']),
+            lastName: findCol(['姓', '苗字', 'last name'], ['フリガナ', 'ふりがな', 'カナ']),
+            firstName: findCol(['名', 'first name'], ['会社', '企業', '氏名', '部署', 'フリガナ', 'ふりがな', 'カナ']),
+            kana: findCol(['氏名フリガナ', 'ふりがな', 'フリガナ', 'カナ', '読み', 'phonetic'], ['会社', '企業']),
+            company: findCol(['会社', '企業', '組織', 'company', 'org'], ['フリガナ', 'ふりがな', 'カナ', 'url', 'hp', 'web', '電話', '住所']),
+            companyKana: findCol(['会社フリガナ', '会社名ふりがな', '企業カナ', 'company kana']),
+            branch: findCol(['支店', '拠点', '営業所', 'branch']),
+            dept: findCol(['部署1', '部署名', '部署', '部門', 'department'], ['部署2', '部署２']),
+            dept2: findCol(['部署2', '部署２', '課', 'チーム', 'section']),
             title: findCol(['役職', '肩書', 'title']),
-            phone: findCol(['電話', 'tel', '携帯', 'mobile', 'phone']),
+            qualifications: findCol(['資格', 'qualification']),
+            industry: findCol(['業種', '業界', 'industry']),
+            mobile: findCol(['携帯', 'mobile', 'cell']),
+            phone: findCol(['電話', 'tel', 'phone', '代表', '直通'], ['携帯', 'mobile', 'cell', 'fax']),
             email: findCol(['メール', 'e-mail', 'email', 'mail']),
             zip: findCol(['郵便', 'zip', 'postal']),
             address: findCol(['住所', '所在地', 'address']),
@@ -3512,6 +3654,7 @@
           };
 
           let imported = 0;
+          let skipped = 0;
           for (let r = 1; r < rows.length; r++) {
             const cols = rows[r];
             const get = (i) => (i >= 0 && cols[i] != null) ? cols[i].trim() : '';
@@ -3521,33 +3664,41 @@
             }
             const company = get(idx.company);
             if (!name && !company) continue;
-            const title = [get(idx.dept), get(idx.title)].filter(Boolean).join(' ');
-            const address = [get(idx.zip) ? `〒${get(idx.zip).replace(/^〒/, '')}` : '', get(idx.address)].filter(Boolean).join(' ');
             const rawDate = get(idx.date).replace(/\//g, '-').slice(0, 10);
             const createdAt = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : todayStr();
 
-            state.cards.unshift(migrateCard({
+            const cand = migrateCard({
               id: uid('c'),
               name: name || company,
               kana: get(idx.kana),
               aliases: get(idx.alias) ? get(idx.alias).split(/[\/,、]/).map((s) => s.trim()).filter(Boolean) : [],
               company,
-              title,
+              companyKana: get(idx.companyKana),
+              branch: get(idx.branch),
+              department: get(idx.dept),
+              department2: get(idx.dept2),
+              title: get(idx.title),
+              qualifications: get(idx.qualifications),
+              industry: get(idx.industry),
               phone: get(idx.phone),
+              mobile: get(idx.mobile),
               email: get(idx.email),
-              address,
+              zip: get(idx.zip),
+              address: get(idx.address),
               url: get(idx.url),
               memo: get(idx.memo),
               event: get(idx.event),
               createdAt,
               lastContactAt: createdAt
-            }));
+            });
+            if (isDuplicateCard(cand)) { skipped++; continue; }
+            state.cards.unshift(cand);
             imported++;
           }
-          if (imported > 0) {
-            await save();
+          if (imported > 0 || skipped > 0) {
+            if (imported > 0) await save();
             setView('list');
-            showToast(`CSVから ${imported}件の名刺を取り込みました`);
+            showToast(`CSV取込完了：新規 ${imported}件${skipped ? `（重複 ${skipped}件スキップ）` : ''}`);
           } else {
             showToast('取り込める名刺データが見つかりませんでした');
           }
@@ -3563,9 +3714,10 @@
           const unfolded = text.replace(/\r?\n[ \t]/g, '');
           const blocks = unfolded.split(/BEGIN:VCARD/i).slice(1);
           let imported = 0;
+          let skipped = 0;
           for (const blk of blocks) {
             const lines = blk.split(/\r?\n/);
-            let name = '', kana = '', company = '', title = '', phone = '', email = '', address = '', url = '', memo = '';
+            let name = '', kana = '', company = '', department = '', title = '', phone = '', mobile = '', email = '', zip = '', address = '', url = '', memo = '';
             for (const line of lines) {
               const colon = line.indexOf(':');
               if (colon < 0) continue;
@@ -3575,24 +3727,38 @@
               if (key.startsWith('FN')) name = val;
               else if (key.startsWith('N') && !key.startsWith('NOTE') && !name) name = val.split(';').filter(Boolean).join(' ');
               else if (key.includes('PHONETIC')) kana = (kana ? kana + ' ' : '') + val;
-              else if (key.startsWith('ORG')) company = val.replace(/;/g, ' ').trim();
+              else if (key.startsWith('ORG')) {
+                const orgParts = val.split(';').map((s) => s.trim()).filter(Boolean);
+                company = orgParts[0] || '';
+                if (orgParts.length > 1) department = orgParts.slice(1).join(' ');
+              }
               else if (key.startsWith('TITLE')) title = val;
-              else if (key.startsWith('TEL') && !phone) phone = val;
+              else if (key.startsWith('TEL')) {
+                if ((key.includes('CELL') || key.includes('MOBILE')) && !mobile) mobile = val;
+                else if (!phone) phone = val;
+                else if (!mobile) mobile = val;
+              }
               else if (key.startsWith('EMAIL') && !email) email = val;
-              else if (key.startsWith('ADR') && !address) address = val.split(';').filter(Boolean).join(' ');
+              else if (key.startsWith('ADR') && !address) {
+                const adrParts = val.split(';');
+                if (adrParts[5]) zip = adrParts[5].trim();
+                address = [adrParts[6], adrParts[4], adrParts[3], adrParts[2]].filter(Boolean).join(' ').trim() || adrParts.filter(Boolean).join(' ');
+              }
               else if (key.startsWith('URL') && !url) url = val;
               else if (key.startsWith('NOTE')) memo = val.replace(/\\n/g, '\n');
             }
             if (!name && !company) continue;
-            state.cards.unshift(migrateCard({
-              id: uid('c'), name: name || company, kana, company, title, phone, email, address, url, memo, createdAt: todayStr()
-            }));
+            const cand = migrateCard({
+              id: uid('c'), name: name || company, kana, company, department, title, phone, mobile, email, zip, address, url, memo, createdAt: todayStr()
+            });
+            if (isDuplicateCard(cand)) { skipped++; continue; }
+            state.cards.unshift(cand);
             imported++;
           }
-          if (imported > 0) {
-            await save();
+          if (imported > 0 || skipped > 0) {
+            if (imported > 0) await save();
             setView('list');
-            showToast(`vCardから ${imported}件の名刺を取り込みました`);
+            showToast(`vCard取込完了：新規 ${imported}件${skipped ? `（重複 ${skipped}件スキップ）` : ''}`);
           } else {
             showToast('有効なvCardが見つかりませんでした');
           }
@@ -3746,9 +3912,18 @@
             pages.push(cv.toDataURL('image/jpeg', 0.85));
           }
           const guessed = parseCompanyNameFromLabel(baseLabel);
+          const pageMode = document.getElementById('pdf-page-mode')?.value || 'double';
           const pairs = [];
-          if (pages.length === 1) {
-            pairs.push({ label: baseLabel, front: pages[0], back: '', company: guessed.company, name: guessed.name });
+          if (pages.length === 1 || pageMode === 'single') {
+            pages.forEach((pg, idx) => {
+              pairs.push({
+                label: pages.length > 1 ? `${baseLabel} (${idx + 1})` : baseLabel,
+                front: pg,
+                back: '',
+                company: guessed.company,
+                name: guessed.name
+              });
+            });
           } else {
             for (let i = 0; i < pages.length; i += 2) {
               pairs.push({
@@ -3762,8 +3937,8 @@
           }
           state.scansnapQueue.push(...pairs);
           renderScanSnapQueue();
-          if (state.scansnapQueue.length && !state.pendingPhotos.front) loadNextFromQueue();
-          showToast(`PDFから ${pairs.length}人分（計${pages.length}ページ）を読み込みました`);
+          if (state.scansnapQueue.length && !state.pendingPhotos.front) loadNextFromQueue(false);
+          showToast(`PDFから ${pairs.length}人分（計${pages.length}ページ・${pageMode === 'single' ? '片面' : '両面'}モード）を読み込みました`);
         } catch (err) {
           console.error(err);
           showToast('PDFの読み込みに失敗しました（オンライン環境で再度お試しください）');
@@ -3776,6 +3951,7 @@
         const barEl = document.getElementById('ai-ocr-status-text');
         const menuEl = document.getElementById('menu-ai-ocr-status');
         const clearBtn = document.getElementById('btn-clear-gemini-key');
+        const batchBtn = document.getElementById('btn-queue-register-all');
         if (barEl) {
           barEl.textContent = hasKey
             ? (autoOn ? '準備OK：名刺画像をセットすると自動で文字を読み取ります' : '準備OK：「AIで読み取る」ボタンで文字を抽出します')
@@ -3783,6 +3959,132 @@
         }
         if (menuEl) menuEl.textContent = hasKey ? (autoOn ? '設定済み（自動読取オン）' : '設定済み（手動）') : '未設定（無料枠対応）';
         if (clearBtn) clearBtn.classList.toggle('hidden', !hasKey);
+        if (batchBtn && !batchBtn.disabled) batchBtn.textContent = hasKey ? '✨ AI読取して一括登録' : 'まとめて一括登録';
+      }
+
+      async function callGeminiOcr(front, back, apiKey, shouldAbort = () => false) {
+        const toInlinePart = (dataUrl) => {
+          const m = String(dataUrl).match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+          return m ? { inlineData: { mimeType: m[1], data: m[2] } } : null;
+        };
+        const parts = [
+          {
+            text: `あなたは日本語・英語の名刺を正確に読み取るAI-OCRです。添付された名刺画像（表面・裏面）から情報を抽出し、必ず次のJSON形式のみで返してください。読み取れない項目は空文字 "" にしてください。
+※「kana（氏名ふりがな）」と「companyKana（会社名ふりがな）」は、名刺にふりがなやローマ字が印字されていなくても、漢字・英語から最も自然な読みをひらがなで必ず予測して入力してください。
+※固定電話（会社・代表・直通）は "phone"、携帯電話（090/080/070等）は "mobile" に分けて入れてください。
+{
+  "name": "氏名（姓と名の間に半角スペース1つ）",
+  "kana": "氏名のふりがな（ひらがな・名刺に無くても漢字や英語から必ず予測、姓と名の間に半角スペース1つ）",
+  "company": "会社名・団体名（正式名称）",
+  "companyKana": "会社名・団体名のふりがな（ひらがな・名刺に無くても必ず予測）",
+  "branch": "支店・拠点・営業所名（例: 富山支店 / 東京本社。無ければ空文字）",
+  "department": "部署1（上位の部署・本部名、例: 法人営業本部）",
+  "department2": "部署2（下位の部署・課・チーム名、例: 第一営業部。1つしかなければ空文字）",
+  "title": "役職のみ（例: 課長 / 代表取締役）",
+  "qualifications": "名刺に記載されている主な資格（例: 税理士 / 一級建築士 / 宅地建物取引士。複数あればスラッシュ区切り、無ければ空文字）",
+  "phone": "会社の固定電話・代表番号（半角ハイフン付き）",
+  "mobile": "携帯電話番号（090/080/070等、無ければ空文字、半角ハイフン付き）",
+  "email": "メールアドレス",
+  "url": "WebサイトURL（https://から）",
+  "zip": "郵便番号のみ（XXX-XXXX 形式、〒記号は不要）",
+  "address": "郵便番号を除いた住所（都道府県から建物名まで）",
+  "industry": "業種・ジャンル（IT・Web / 金融・銀行 / 建設・不動産 / 士業 / コンサル / 製造・メーカー / 医療・福祉 / 飲食・小売 / 保険 など簡潔に1つ）"
+}`
+          }
+        ];
+        if (front) { const p = toInlinePart(front); if (p) parts.push(p); }
+        if (back) { const p = toInlinePart(back); if (p) parts.push(p); }
+
+        const buildBody = (modelName) => {
+          const genCfg = { temperature: 0.1, responseMimeType: 'application/json' };
+          if (/gemini-2\.5-flash/i.test(modelName) && !/lite/i.test(modelName)) {
+            genCfg.thinkingConfig = { thinkingBudget: 0 };
+          }
+          return JSON.stringify({ contents: [{ parts }], generationConfig: genCfg });
+        };
+
+        const preferredStable = ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-flash-lite-latest', 'gemini-flash-latest', 'gemini-2.0-flash-lite', 'gemini-2.0-flash'];
+        const candidateModels = [];
+        if (state.cachedGeminiModel) candidateModels.push(state.cachedGeminiModel);
+        for (const m of preferredStable) {
+          if (!candidateModels.includes(m)) candidateModels.push(m);
+        }
+
+        const fetchWithTimeout = async (url, opts, ms = 15000) => {
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), ms);
+          try { return await fetch(url, { ...opts, signal: ctrl.signal }); }
+          finally { clearTimeout(timer); }
+        };
+
+        const tryModels = async (list) => {
+          let err = '';
+          for (const model of list) {
+            if (shouldAbort()) return { aborted: true };
+            try {
+              const resp = await fetchWithTimeout(
+                `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+                { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: buildBody(model) },
+                15000
+              );
+              if (resp.ok) {
+                state.cachedGeminiModel = model;
+                return { json: await resp.json(), model };
+              }
+              const errTxt = await resp.text().catch(() => '');
+              err = `HTTP ${resp.status}`;
+              try { const ej = JSON.parse(errTxt); if (ej.error?.message) err = `${resp.status}: ${ej.error.message}`; } catch (_) {}
+              if (resp.status !== 404 && resp.status !== 400 && resp.status !== 429) return { err };
+            } catch (e) {
+              err = e.name === 'AbortError' ? 'タイムアウト(15秒)' : (e.message || '通信エラー');
+            }
+          }
+          return { err };
+        };
+
+        let res = await tryModels(candidateModels.slice(0, 4));
+        if (!res.aborted && !res.json) {
+          try {
+            const listResp = await fetchWithTimeout(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`, {}, 8000);
+            if (listResp.ok) {
+              const listData = await listResp.json();
+              const discovered = (listData.models || [])
+                .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+                .map((m) => String(m.name || '').replace(/^models\//, ''))
+                .filter((n) => /^gemini-/i.test(n) && /flash/i.test(n) && !/(embedding|tts|audio|image-gen|imagen|veo|robotics|computer-use|aqa|thinking)/i.test(n))
+                .filter((n) => !candidateModels.slice(0, 4).includes(n));
+              if (discovered.length) res = await tryModels(discovered.slice(0, 3));
+            }
+          } catch (_) {}
+        }
+
+        if (res.aborted || shouldAbort()) return { aborted: true };
+        if (!res.json) throw new Error(res.err || 'APIエラー');
+
+        const rawText = res.json.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+        const parsed = JSON.parse(cleaned);
+        const loc = splitZipAddress(parsed.zip || '', parsed.address || '');
+        return {
+          parsed: {
+            name: (parsed.name || '').trim(),
+            kana: (parsed.kana || '').trim(),
+            company: normalizeCompany(parsed.company || ''),
+            companyKana: (parsed.companyKana || '').trim(),
+            branch: toHalfWidthAscii(parsed.branch || '').replace(/\s+/g, ' ').trim(),
+            department: toHalfWidthAscii(parsed.department || '').replace(/\s+/g, ' ').trim(),
+            department2: toHalfWidthAscii(parsed.department2 || '').replace(/\s+/g, ' ').trim(),
+            title: toHalfWidthAscii(parsed.title || '').replace(/\s+/g, ' ').trim(),
+            qualifications: toHalfWidthAscii(parsed.qualifications || '').replace(/\s+/g, ' ').trim(),
+            phone: normalizePhone(parsed.phone || ''),
+            mobile: normalizePhone(parsed.mobile || ''),
+            email: normalizeEmail(parsed.email || ''),
+            url: normalizeUrl(parsed.url || ''),
+            zip: loc.zip,
+            address: loc.address,
+            industry: (parsed.industry || '').trim()
+          }
+        };
       }
 
       let aiOcrInFlight = 0;
@@ -3811,130 +4113,15 @@
         if (statusEl) statusEl.textContent = '✨ Gemini AI-OCR で名刺の文字を読み取り中...';
         if (btn) { btn.disabled = true; btn.textContent = '読取中...'; }
 
-        const toInlinePart = (dataUrl) => {
-          const m = String(dataUrl).match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
-          return m ? { inlineData: { mimeType: m[1], data: m[2] } } : null;
-        };
-        const parts = [
-          {
-            text: `あなたは日本語・英語の名刺を正確に読み取るAI-OCRです。添付された名刺画像（表面・裏面）から情報を抽出し、必ず次のJSON形式のみで返してください。読み取れない項目は空文字 "" にしてください。
-※「kana（氏名ふりがな）」と「companyKana（会社名ふりがな）」は、名刺にふりがなやローマ字が印字されていなくても、漢字・英語から最も自然な読みをひらがなで必ず予測して入力してください。
-{
-  "name": "氏名（姓と名の間に半角スペース1つ）",
-  "kana": "氏名のふりがな（ひらがな・名刺に無くても漢字や英語から必ず予測、姓と名の間に半角スペース1つ）",
-  "company": "会社名・団体名（正式名称）",
-  "companyKana": "会社名・団体名のふりがな（ひらがな・名刺に無くても必ず予測）",
-  "branch": "支店・拠点・営業所名（例: 富山支店 / 東京本社。無ければ空文字）",
-  "department": "部署1（上位の部署・本部名、例: 法人営業本部）",
-  "department2": "部署2（下位の部署・課・チーム名、例: 第一営業部。1つしかなければ空文字）",
-  "title": "役職のみ（例: 課長 / 代表取締役）",
-  "qualifications": "名刺に記載されている主な資格（例: 税理士 / 一級建築士 / 宅地建物取引士。複数あればスラッシュ区切り、無ければ空文字）",
-  "phone": "電話番号（携帯と固定があれば優先度の高い方1つ、半角ハイフン付き）",
-  "email": "メールアドレス",
-  "url": "WebサイトURL（https://から）",
-  "zip": "郵便番号のみ（XXX-XXXX 形式、〒記号は不要）",
-  "address": "郵便番号を除いた住所（都道府県から建物名まで）",
-  "industry": "業種・ジャンル（IT・Web / 金融・銀行 / 建設・不動産 / 士業 / コンサル / 製造・メーカー / 医療・福祉 / 飲食・小売 / 保険 など簡潔に1つ）"
-}`
-          }
-        ];
-        if (front) { const p = toInlinePart(front); if (p) parts.push(p); }
-        if (back) { const p = toInlinePart(back); if (p) parts.push(p); }
-
-        const buildBody = (modelName) => {
-          const genCfg = { temperature: 0.1, responseMimeType: 'application/json' };
-          if (/gemini-2\.5-flash/i.test(modelName) && !/lite/i.test(modelName)) {
-            genCfg.thinkingConfig = { thinkingBudget: 0 };
-          }
-          return JSON.stringify({ contents: [{ parts }], generationConfig: genCfg });
-        };
-
         try {
-          // Ultra-fast free-tier Flash Lite first (~1-2s), cache working model to avoid repeated discovery
-          const preferredStable = ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-flash-lite-latest', 'gemini-flash-latest', 'gemini-2.0-flash-lite', 'gemini-2.0-flash'];
-          let candidateModels = [];
-          if (state.cachedGeminiModel) {
-            candidateModels.push(state.cachedGeminiModel);
-          }
-          for (const m of preferredStable) {
-            if (!candidateModels.includes(m)) candidateModels.push(m);
-          }
-
-          const fetchWithTimeout = async (url, opts, ms = 15000) => {
-            const ctrl = new AbortController();
-            const timer = setTimeout(() => ctrl.abort(), ms);
-            try { return await fetch(url, { ...opts, signal: ctrl.signal }); }
-            finally { clearTimeout(timer); }
-          };
-
-          const tryModels = async (list) => {
-            let err = '';
-            for (const model of list) {
-              if (reqId !== aiOcrInFlight) return { aborted: true };
-              try {
-                const resp = await fetchWithTimeout(
-                  `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
-                  { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: buildBody(model) },
-                  15000
-                );
-                if (resp.ok) {
-                  state.cachedGeminiModel = model;
-                  return { json: await resp.json(), model };
-                }
-                const errTxt = await resp.text().catch(() => '');
-                err = `HTTP ${resp.status}`;
-                try { const ej = JSON.parse(errTxt); if (ej.error?.message) err = `${resp.status}: ${ej.error.message}`; } catch (_) {}
-                if (resp.status !== 404 && resp.status !== 400 && resp.status !== 429) return { err };
-              } catch (e) {
-                err = e.name === 'AbortError' ? 'タイムアウト(15秒)' : (e.message || '通信エラー');
-              }
-            }
-            return { err };
-          };
-
-          let res = await tryModels(candidateModels.slice(0, 4));
-          // Only query /v1beta/models if all direct fast models failed
-          if (!res.aborted && !res.json) {
-            try {
-              const listResp = await fetchWithTimeout(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`, {}, 8000);
-              if (listResp.ok) {
-                const listData = await listResp.json();
-                const discovered = (listData.models || [])
-                  .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
-                  .map((m) => String(m.name || '').replace(/^models\//, ''))
-                  .filter((n) => /^gemini-/i.test(n) && /flash/i.test(n) && !/(embedding|tts|audio|image-gen|imagen|veo|robotics|computer-use|aqa|thinking)/i.test(n))
-                  .filter((n) => !candidateModels.slice(0, 4).includes(n));
-                if (discovered.length) res = await tryModels(discovered.slice(0, 3));
-              }
-            } catch (_) {}
-          }
-
-          if (res.aborted || reqId !== aiOcrInFlight) return;
-          const jsonRes = res.json;
-          const lastErr = res.err;
-          if (!jsonRes) throw new Error(lastErr || 'APIエラー');
-
-          const rawText = jsonRes.candidates?.[0]?.content?.parts?.[0]?.text || '';
-          const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
-          const parsed = JSON.parse(cleaned);
-
-          const loc = splitZipAddress(parsed.zip || '', parsed.address || '');
+          const result = await callGeminiOcr(front, back, apiKey, () => reqId !== aiOcrInFlight);
+          if (result.aborted || reqId !== aiOcrInFlight) return;
+          const p = result.parsed;
           const fieldMap = {
-            name: (parsed.name || '').trim(),
-            kana: (parsed.kana || '').trim(),
-            company: normalizeCompany(parsed.company || ''),
-            'company-kana': (parsed.companyKana || '').trim(),
-            branch: toHalfWidthAscii(parsed.branch || '').replace(/\s+/g, ' ').trim(),
-            department: toHalfWidthAscii(parsed.department || '').replace(/\s+/g, ' ').trim(),
-            department2: toHalfWidthAscii(parsed.department2 || '').replace(/\s+/g, ' ').trim(),
-            title: toHalfWidthAscii(parsed.title || '').replace(/\s+/g, ' ').trim(),
-            qualifications: toHalfWidthAscii(parsed.qualifications || '').replace(/\s+/g, ' ').trim(),
-            phone: normalizePhone(parsed.phone || ''),
-            email: normalizeEmail(parsed.email || ''),
-            url: normalizeUrl(parsed.url || ''),
-            zip: loc.zip,
-            address: loc.address,
-            industry: (parsed.industry || '').trim()
+            name: p.name, kana: p.kana, company: p.company, 'company-kana': p.companyKana,
+            branch: p.branch, department: p.department, department2: p.department2,
+            title: p.title, qualifications: p.qualifications, phone: p.phone, mobile: p.mobile,
+            email: p.email, url: p.url, zip: p.zip, address: p.address, industry: p.industry
           };
           let filled = 0;
           Object.entries(fieldMap).forEach(([k, v]) => {
@@ -3965,10 +4152,15 @@
         }
         box.classList.remove('hidden');
         document.getElementById('scansnap-queue-title').textContent = `まとめ登録リスト（残り ${state.scansnapQueue.length}人分）`;
+        const batchBtn = document.getElementById('btn-queue-register-all');
+        if (batchBtn && !batchBtn.disabled) {
+          batchBtn.textContent = (state.settings.geminiApiKey || '').trim() ? '✨ AI読取して一括登録' : 'まとめて一括登録';
+        }
         document.getElementById('scansnap-queue-list').innerHTML = state.scansnapQueue.map((item, idx) => {
           const isActive = state.activeQueueIndex === idx;
           return `
-          <div class="shrink-0 w-32 rounded-xl border ${isActive ? 'border-[var(--primary)] ring-2 ring-[var(--primary)]/25 bg-[var(--primary)]/5' : 'border-[var(--border)] bg-[var(--card)]'} p-1.5 text-left space-y-1.5 transition">
+          <div class="relative shrink-0 w-32 rounded-xl border ${isActive ? 'border-[var(--primary)] ring-2 ring-[var(--primary)]/25 bg-[var(--primary)]/5' : 'border-[var(--border)] bg-[var(--card)]'} p-1.5 text-left space-y-1.5 transition">
+            <button type="button" data-q-del="${idx}" title="リストから除外" class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[10px] text-[var(--muted-foreground)] hover:text-[var(--error)] hover:border-[var(--error)] flex items-center justify-center shadow-sm">✕</button>
             <div class="grid ${item.back ? 'grid-cols-2' : 'grid-cols-1'} gap-0.5 h-12">
               <img src="${item.front || item.back}" class="w-full h-12 object-cover rounded" alt="表" />
               ${item.back ? `<img src="${item.back}" class="w-full h-12 object-cover rounded" alt="裏" />` : ''}
@@ -3984,7 +4176,17 @@
           </div>`;
         }).join('');
         document.querySelectorAll('[data-q-apply]').forEach((b) => {
-          b.onclick = () => loadQueueItem(Number(b.dataset.qApply));
+          b.onclick = () => loadQueueItem(Number(b.dataset.qApply), false);
+        });
+        document.querySelectorAll('[data-q-del]').forEach((b) => {
+          b.onclick = (e) => {
+            e.stopPropagation();
+            const idx = Number(b.dataset.qDel);
+            state.scansnapQueue.splice(idx, 1);
+            if (state.activeQueueIndex === idx) state.activeQueueIndex = -1;
+            else if (state.activeQueueIndex > idx) state.activeQueueIndex--;
+            renderScanSnapQueue();
+          };
         });
         document.querySelectorAll('[data-q-swap]').forEach((b) => {
           b.onclick = (e) => {
@@ -4002,47 +4204,94 @@
         });
       }
 
-      function loadQueueItem(idx) {
+      function loadQueueItem(idx, keepEventAndDate = false) {
         const item = state.scansnapQueue[idx];
         if (!item) return;
-        // Cleanly clear all previous form values before reflecting the chosen card
-        resetScanForm(false, true);
+        // Preserve event & createdAt when advancing from "保存して次を登録"
+        resetScanForm(keepEventAndDate, true);
         state.activeQueueIndex = idx;
         setSlotPhoto('front', item.front);
         setSlotPhoto('back', item.back);
         if (item.company) document.getElementById('f-company').value = item.company;
         if (item.name) document.getElementById('f-name').value = item.name;
+        const commonEv = (document.getElementById('queue-common-event')?.value || '').trim();
+        const commonDate = (document.getElementById('queue-common-date')?.value || '').trim();
+        if (commonEv && !document.getElementById('f-event').value) document.getElementById('f-event').value = commonEv;
+        if (commonDate && !keepEventAndDate) document.getElementById('f-created-at').value = commonDate;
         renderScanSnapQueue();
         showToast(`「${item.name || item.label}」をフォームに反映しました${item.back ? '（表・裏）' : ''}`);
         if (state.settings.geminiApiKey && state.settings.autoAiOcr !== false) {
           runGeminiAiOcr({ silent: true });
         }
       }
-      function loadNextFromQueue() { if (state.scansnapQueue.length) loadQueueItem(0); }
+      function loadNextFromQueue(keepEventAndDate = false) {
+        if (state.scansnapQueue.length) loadQueueItem(0, keepEventAndDate);
+      }
 
       async function registerAllQueueItems() {
         const items = [...state.scansnapQueue];
         const total = items.length;
         if (!total) { showToast('一括登録できる名刺がありません'); return; }
-        if (!confirm(`まとめ登録リストの ${total}人分の名刺（表・裏画像つき）を一括で登録しますか？\n※あとから各名刺の詳細画面で編集できます`)) return;
+        const apiKey = (state.settings.geminiApiKey || '').trim();
+        const commonEvent = (document.getElementById('queue-common-event')?.value || '').trim();
+        const commonDate = (document.getElementById('queue-common-date')?.value || '').trim() || todayStr();
 
-        for (const it of items) {
+        const useAi = apiKey && confirm(`まとめ登録リストの ${total}人分を Gemini AI-OCR で自動読み取りしながら一括登録しますか？\n\n・OK：AIで文字を読み取って登録（1枚あたり約2秒）\n・キャンセル：今回は中止`);
+        if (apiKey && !useAi) return;
+        if (!apiKey && !confirm(`まとめ登録リストの ${total}人分の名刺（表・裏画像つき）を一括で登録しますか？\n※Gemini APIキーを設定すると自動で文字も読み取れます`)) return;
+
+        const btn = document.getElementById('btn-queue-register-all');
+        const statusEl = document.getElementById('queue-batch-status');
+        if (btn) { btn.disabled = true; btn.textContent = '一括登録中...'; }
+        if (statusEl) statusEl.classList.remove('hidden');
+
+        let aiSuccess = 0;
+        for (let i = 0; i < items.length; i++) {
+          const it = items[i];
+          let extracted = {};
+          if (useAi) {
+            if (statusEl) statusEl.textContent = `✨ Gemini AI-OCR で読み取り中... (${i + 1} / ${total}人目)`;
+            try {
+              const res = await callGeminiOcr(it.front, it.back, apiKey);
+              if (res.parsed) { extracted = res.parsed; aiSuccess++; }
+            } catch (e) {
+              console.warn('Batch AI-OCR fallback for item', i, e);
+            }
+          }
           state.cards.unshift(migrateCard({
             id: uid('c'),
-            name: it.name || it.label || '名称未設定',
-            company: it.company || '',
+            name: extracted.name || it.name || it.label || '名称未設定',
+            kana: extracted.kana || '',
+            company: extracted.company || it.company || '',
+            companyKana: extracted.companyKana || '',
+            branch: extracted.branch || '',
+            department: extracted.department || '',
+            department2: extracted.department2 || '',
+            title: extracted.title || '',
+            qualifications: extracted.qualifications || '',
+            phone: extracted.phone || '',
+            mobile: extracted.mobile || '',
+            email: extracted.email || '',
+            url: extracted.url || '',
+            zip: extracted.zip || '',
+            address: extracted.address || '',
+            industry: extracted.industry || '',
+            event: commonEvent,
             photo: it.front || '',
             photoBack: it.back || '',
-            createdAt: todayStr()
+            createdAt: commonDate
           }));
         }
+
+        if (btn) { btn.disabled = false; btn.textContent = apiKey ? '✨ AI読取して一括登録' : 'まとめて一括登録'; }
+        if (statusEl) { statusEl.textContent = ''; statusEl.classList.add('hidden'); }
         state.scansnapQueue = [];
         state.activeQueueIndex = -1;
         resetScanForm(false);
         renderScanSnapQueue();
         await save();
         setView('list');
-        showToast(`${total}人分の名刺をまとめて一括登録しました！`);
+        showToast(useAi ? `✨ ${total}人分を一括登録しました（うちAI読取成功 ${aiSuccess}件）` : `${total}人分の名刺をまとめて一括登録しました！`);
       }
 
       // ============================================================
@@ -4110,31 +4359,57 @@
             </div>`;
           box.innerHTML = renderGroup('会社・組織別まとめ', byCompany) + renderGroup('業界・カテゴリ別まとめ', byIndustry);
         } else if (state.insightsTab === 'dupes') {
-          // Duplicate Detection & One-Click Merge
+          // Duplicate Detection & Lossless Merge
+          const ignored = new Set(state.settings.ignoredDupes || []);
+          const pairKey = (x, y) => [x, y].sort().join('|');
           const pairs = [];
           for (let i = 0; i < state.cards.length; i++) {
             for (let j = i + 1; j < state.cards.length; j++) {
               const a = state.cards[i], b = state.cards[j];
+              if (ignored.has(pairKey(a.id, b.id))) continue;
               const reasons = [];
               if (normalizeFuzzy(a.name) && normalizeFuzzy(a.name) === normalizeFuzzy(b.name)) reasons.push('同姓同名');
-              if (a.phone && b.phone && normalizeFuzzy(a.phone) === normalizeFuzzy(b.phone)) reasons.push('同じ電話番号');
+              const ap = (a.phone || '').replace(/[^\d]/g, ''), bp = (b.phone || '').replace(/[^\d]/g, '');
+              const am = (a.mobile || '').replace(/[^\d]/g, ''), bm = (b.mobile || '').replace(/[^\d]/g, '');
+              if ((ap && bp && ap === bp) || (am && bm && am === bm) || (ap && bm && ap === bm) || (am && bp && am === bp)) reasons.push('同じ電話番号');
               if (a.email && b.email && a.email.toLowerCase() === b.email.toLowerCase()) reasons.push('同じメール');
               if (reasons.length) pairs.push({ a, b, reasons });
             }
           }
           box.innerHTML = `<div class="card-surface p-4 space-y-3">
-            <div><h2 class="text-sm font-bold">重複名刺チェック・名寄せアシスト</h2><p class="text-xs text-[var(--muted-foreground)]">同姓同名・同じ電話・同じメールの名刺を検出し、人脈や接点履歴を失わずに1枚に統合できます</p></div>
+            <div><h2 class="text-sm font-bold">ダブりチェック・統合アシスト</h2><p class="text-xs text-[var(--muted-foreground)]">同姓同名・同じ電話・同じメールの名刺を検出し、どちらを主にするか選んで人脈や履歴を失わずに1枚に統合できます</p></div>
             ${pairs.length ? pairs.map(({ a, b, reasons }) => `
-              <div class="p-3 rounded-xl bg-[var(--background)]/60 border border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-xs">
-                <div class="space-y-0.5">
-                  <div class="flex items-center gap-1.5"><span class="px-1.5 py-0.5 rounded bg-[var(--warning)]/20 text-[var(--warning)] font-medium">${esc(reasons.join('・'))}</span></div>
-                  <div><strong>${esc(a.name)}</strong>（${esc(a.company || '—')}） ↔ <strong>${esc(b.name)}</strong>（${esc(b.company || '—')}）</div>
+              <div class="p-3 rounded-xl bg-[var(--background)]/60 border border-[var(--border)] space-y-2 text-xs">
+                <div class="flex items-center gap-1.5"><span class="px-1.5 py-0.5 rounded bg-[var(--warning)]/20 text-[var(--warning)] font-medium">${esc(reasons.join('・'))}</span></div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div class="p-2 rounded-lg bg-[var(--card)] border border-[var(--border)]">
+                    <div class="font-bold">左：${esc(a.name)}</div>
+                    <div class="text-[var(--muted-foreground)] truncate">${esc([a.company || '所属未登録', a.branch, a.title].filter(Boolean).join(' '))}</div>
+                    <div class="text-[11px] text-[var(--muted-foreground)] tabular-nums">登録: ${esc(a.createdAt || '—')}</div>
+                  </div>
+                  <div class="p-2 rounded-lg bg-[var(--card)] border border-[var(--border)]">
+                    <div class="font-bold">右：${esc(b.name)}</div>
+                    <div class="text-[var(--muted-foreground)] truncate">${esc([b.company || '所属未登録', b.branch, b.title].filter(Boolean).join(' '))}</div>
+                    <div class="text-[11px] text-[var(--muted-foreground)] tabular-nums">登録: ${esc(b.createdAt || '—')}</div>
+                  </div>
                 </div>
-                <button data-merge-a="${a.id}" data-merge-b="${b.id}" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium">1枚に統合</button>
+                <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+                  <button type="button" data-merge-keep="${a.id}" data-merge-drop="${b.id}" class="px-2.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium hover:opacity-90">左を残して統合</button>
+                  <button type="button" data-merge-keep="${b.id}" data-merge-drop="${a.id}" class="px-2.5 py-1.5 rounded-lg border border-[var(--primary)] text-[var(--primary)] hover:bg-[var(--primary)]/10 font-medium">右を残して統合</button>
+                  <button type="button" data-ignore-pair="${esc(pairKey(a.id, b.id))}" class="ml-auto px-2.5 py-1.5 rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]">別人として無視</button>
+                </div>
               </div>`).join('') : `<div class="text-xs text-[var(--success)] py-4 text-center">重複している名刺は見つかりませんでした</div>`}
           </div>`;
-          box.querySelectorAll('[data-merge-a]').forEach((btn) => {
-            btn.onclick = () => mergeCards(btn.dataset.mergeA, btn.dataset.mergeB);
+          box.querySelectorAll('[data-merge-keep]').forEach((btn) => {
+            btn.onclick = () => mergeCards(btn.dataset.mergeKeep, btn.dataset.mergeDrop);
+          });
+          box.querySelectorAll('[data-ignore-pair]').forEach((btn) => {
+            btn.onclick = async () => {
+              state.settings.ignoredDupes = [...new Set([...(state.settings.ignoredDupes || []), btn.dataset.ignorePair])];
+              await save();
+              renderInsights();
+              showToast('このペアを別人として記録しました');
+            };
           });
         } else if (state.insightsTab === 'calendar') {
           // Monthly / Yearly Calendar Review
@@ -4171,15 +4446,27 @@
       function mergeCards(keepId, dropId) {
         const a = getCardById(keepId), b = getCardById(dropId);
         if (!a || !b) return;
+        if (!confirm(`「${a.name}（${a.company || '所属未登録'}）」を主として残し、「${b.name}（${b.company || '所属未登録'}）」の情報を統合しますか？\n※人脈・履歴・空欄項目は自動で引き継がれます。`)) return;
         const uniq = (arr) => [...new Set(arr.filter(Boolean))];
         a.aliases = uniq([...(a.aliases || []), ...(b.aliases || []), b.name !== a.name ? b.name : '']);
+        a.roleTags = uniq([...(a.roleTags || []), ...(b.roleTags || [])]);
         a.traits = uniq([...(a.traits || []), ...(b.traits || [])]);
+        a.myRels = uniq([...getCardMyRels(a), ...getCardMyRels(b)]);
+        a.myRel = a.myRels[0] || '';
+        a.myRelNote = [a.myRelNote, b.myRelNote].filter(Boolean).join(' / ');
         a.kana = a.kana || b.kana;
         a.company = a.company || b.company;
+        a.companyKana = a.companyKana || b.companyKana;
+        a.branch = a.branch || b.branch;
         a.industry = a.industry || b.industry;
+        a.department = a.department || b.department;
+        a.department2 = a.department2 || b.department2;
         a.title = a.title || b.title;
+        a.qualifications = uniq([a.qualifications, b.qualifications]).join(' / ');
         a.phone = a.phone || b.phone;
+        a.mobile = a.mobile || b.mobile;
         a.email = a.email || b.email;
+        a.zip = a.zip || b.zip;
         a.address = a.address || b.address;
         a.url = a.url || b.url;
         a.event = a.event || b.event;
@@ -4187,16 +4474,38 @@
         a.photoBack = a.photoBack || b.photoBack;
         a.avatarPhoto = a.avatarPhoto || b.avatarPhoto;
         a.favorite = a.favorite || b.favorite;
+        a.conversation = {
+          hobby: a.conversation?.hobby || b.conversation?.hobby || '',
+          hometown: a.conversation?.hometown || b.conversation?.hometown || '',
+          food: a.conversation?.food || b.conversation?.food || '',
+          gift: a.conversation?.gift || b.conversation?.gift || ''
+        };
+        a.sns = {
+          x: a.sns?.x || b.sns?.x || '',
+          instagram: a.sns?.instagram || b.sns?.instagram || '',
+          facebook: a.sns?.facebook || b.sns?.facebook || '',
+          linkedin: a.sns?.linkedin || b.sns?.linkedin || ''
+        };
         a.memo = [a.memo, b.memo].filter(Boolean).join('\n');
-        a.contacts = [...(a.contacts || []), ...(b.contacts || [])].sort((x, y) => y.date.localeCompare(x.date));
+        a.contacts = [...(a.contacts || []), ...(b.contacts || [])].sort((x, y) => (y.date || '').localeCompare(x.date || ''));
         a.careers = [...(a.careers || []), ...(b.careers || [])];
-        if (b.company && b.company !== a.company) a.careers.push({ id: uid('cr'), date: b.createdAt, company: b.company, title: b.title });
+        const bOrg = [b.company, b.branch].filter(Boolean).join(' ');
+        const aOrg = [a.company, a.branch].filter(Boolean).join(' ');
+        const bRole = [b.department, b.department2, b.title].filter(Boolean).join(' ');
+        if (bOrg && bOrg !== aOrg) a.careers.push({ id: uid('cr'), date: b.createdAt, company: bOrg, title: bRole });
 
         state.relations.forEach((r) => {
           if (r.fromId === dropId) r.fromId = keepId;
           if (r.toId === dropId) r.toId = keepId;
         });
-        state.relations = state.relations.filter((r) => r.fromId !== r.toId);
+        const seenRel = new Set();
+        state.relations = state.relations.filter((r) => {
+          if (r.fromId === r.toId) return false;
+          const rk = `${r.fromId}|${r.toId}|${r.type}|${r.customLabel || ''}`;
+          if (seenRel.has(rk)) return false;
+          seenRel.add(rk);
+          return true;
+        });
         state.cards = state.cards.filter((c) => c.id !== dropId);
         save();
         renderInsights();
@@ -4429,6 +4738,7 @@
           title: toHalfWidthAscii(document.getElementById('f-title').value).replace(/\s+/g, ' ').trim(),
           qualifications: toHalfWidthAscii(document.getElementById('f-qualifications').value).replace(/\s+/g, ' ').trim(),
           phone: normalizePhone(document.getElementById('f-phone').value),
+          mobile: normalizePhone(document.getElementById('f-mobile').value),
           email: normalizeEmail(document.getElementById('f-email').value),
           url: normalizeUrl(document.getElementById('f-url').value),
           zip: loc.zip,
@@ -4462,12 +4772,16 @@
         if (cardId) {
           const existing = getCardById(cardId);
           if (existing) {
-            // Career change auto-log (#14)
+            // Career change auto-log (#14) — track company, branch, department1/2, title
+            const prevOrg = [existing.company, existing.branch].filter(Boolean).join(' ');
+            const nextOrg = [data.company, data.branch].filter(Boolean).join(' ');
+            const prevRole = [existing.department, existing.department2, existing.title].filter(Boolean).join(' ');
+            const nextRole = [data.department, data.department2, data.title].filter(Boolean).join(' ');
             if (document.getElementById('f-save-career-log').checked &&
-                (existing.company !== data.company || existing.title !== data.title) &&
-                (existing.company || existing.title)) {
+                (prevOrg !== nextOrg || prevRole !== nextRole) &&
+                (prevOrg || prevRole)) {
               existing.careers = existing.careers || [];
-              existing.careers.unshift({ id: uid('cr'), date: todayStr(), company: existing.company, title: existing.title });
+              existing.careers.unshift({ id: uid('cr'), date: todayStr(), company: prevOrg, title: prevRole });
             }
             Object.assign(existing, data);
           }
@@ -4500,7 +4814,7 @@
           resetScanForm(true);
           renderScanLinkOptions();
           refreshDatalists();
-          if (state.scansnapQueue.length) loadNextFromQueue();
+          if (state.scansnapQueue.length) loadNextFromQueue(true);
           showToast(`${data.name}さんを保存しました。続けて次の名刺を登録できます`);
           document.getElementById('f-name').focus();
         } else {
@@ -4517,7 +4831,7 @@
         const d = todayStr();
         if (fmt === 'csv') {
           const csvEsc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-          const header = ['登録日', '最終接点日', 'お気に入り', '氏名', 'ふりがな', '別名', '特徴タグ', '出会った場', '私との関係', '会社名', '業界', '部署・役職', '電話番号', 'メール', '住所', 'URL', '繋がり', 'メモ'];
+          const header = ['登録日', '最終接点日', 'お気に入り', '氏名', 'ふりがな', '別名', '特徴タグ', '出会った場', '私との関係', '会社名', '会社名ふりがな', '支店・拠点', '業界', '部署1', '部署2', '役職', '資格', '電話番号', '携帯・直通', 'メール', '郵便番号', '住所', 'URL', '繋がり', 'メモ'];
           const rows = state.cards.map((c) => {
             const rels = state.relations.filter((r) => r.fromId === c.id || r.toId === c.id).map((r) => {
               const info = describeRelationForCard(r, c.id);
@@ -4527,19 +4841,23 @@
               c.createdAt, c.lastContactAt, c.favorite ? '★' : '', c.name, c.kana,
               (c.aliases || []).join(' / '), (c.traits || []).join(' / '), c.event,
               getCardMyRels(c).length ? `${getCardMyRels(c).map((k) => getRelMeta(k).label).join('/')}${c.myRelNote ? `(${c.myRelNote})` : ''}` : '',
-              c.company, c.industry, c.title, c.phone, c.email, c.address, c.url, rels, c.memo
+              c.company, c.companyKana, c.branch, c.industry, c.department, c.department2, c.title, c.qualifications,
+              c.phone, c.mobile, c.email, c.zip, c.address, c.url, rels, c.memo
             ].map(csvEsc).join(',');
           });
           const csv = '\uFEFF' + [header.map(csvEsc).join(','), ...rows].join('\r\n');
-          return { name: `tsunagaru-meishi-${d}.csv`, mime: 'text/csv;charset=utf-8', blob: new Blob([csv], { type: 'text/csv;charset=utf-8' }) };
+          return { name: `linkcard-${d}.csv`, mime: 'text/csv;charset=utf-8', blob: new Blob([csv], { type: 'text/csv;charset=utf-8' }) };
         }
         if (fmt === 'vcf') {
           const vcf = state.cards.map(buildVCard).join('\r\n');
-          return { name: `tsunagaru-meishi-${d}.vcf`, mime: 'text/vcard;charset=utf-8', blob: new Blob([vcf], { type: 'text/vcard;charset=utf-8' }) };
+          return { name: `linkcard-${d}.vcf`, mime: 'text/vcard;charset=utf-8', blob: new Blob([vcf], { type: 'text/vcard;charset=utf-8' }) };
         }
         const safeSettings = { ...state.settings, geminiApiKey: '' };
-        const json = JSON.stringify({ version: 2, exportedAt: new Date().toISOString(), cards: state.cards, relations: state.relations, settings: safeSettings }, null, 2);
-        return { name: `tsunagaru-meishi-backup-${d}.json`, mime: 'application/json', blob: new Blob([json], { type: 'application/json' }) };
+        const exportCards = fmt === 'json_lite'
+          ? state.cards.map((c) => ({ ...c, photo: '', photoBack: '', avatarPhoto: '' }))
+          : state.cards;
+        const json = JSON.stringify({ version: 2, lite: fmt === 'json_lite', exportedAt: new Date().toISOString(), cards: exportCards, relations: state.relations, settings: safeSettings, nodePositions: state.nodePositions }, null, 2);
+        return { name: `linkcard-backup${fmt === 'json_lite' ? '-lite' : ''}-${d}.json`, mime: 'application/json', blob: new Blob([json], { type: 'application/json' }) };
       }
 
       function markBackupDone() {
@@ -4603,7 +4921,7 @@
         const meta = getRelMeta(type);
         const desc = (type === 'other' && custom) ? `${f.name}の${custom}` : `${f.name}${meta.forwardText}`;
         el.textContent = planned
-          ? `仮リンク表示： ${f.name}さん → ${t.name}さん（${meta.label}予定・点線）`
+          ? `紹介予定表示： ${f.name}さん → ${t.name}さん（${meta.label}予定・点線）`
           : `表示イメージ： ${t.name}さんは「${desc}」として登録されます。`;
       }
 
@@ -4714,16 +5032,21 @@
           };
         });
 
-        // Delete handler (with safe fallback)
+        // Delete handler (with confirmation & complete myRels cleanup)
         listEl.querySelectorAll('[data-tag-del]').forEach((b) => {
           b.onclick = async () => {
             const idx = Number(b.dataset.tagDel);
             const arr = state.settings.tags[tab];
             const item = arr[idx];
             if (!item) return;
+            if (!confirm(`タグ「${item.label}」を削除しますか？\n※このタグが付いている名刺にも反映されます。`)) return;
             if (tab === 'relations') {
               state.relations.forEach((r) => { if (r.type === item.key) r.type = 'other'; });
-              state.cards.forEach((c) => { if (c.myRel === item.key) c.myRel = 'other'; });
+              state.cards.forEach((c) => {
+                const updated = [...new Set(getCardMyRels(c).map((k) => k === item.key ? 'other' : k))];
+                c.myRels = updated;
+                c.myRel = updated[0] || '';
+              });
             } else if (tab === 'roles') {
               state.cards.forEach((c) => { c.roleTags = (c.roleTags || []).filter((x) => x !== item.label); });
             } else if (tab === 'hints') {
@@ -4761,21 +5084,46 @@
       // ============================================================
       function bindEvents() {
         document.querySelectorAll('.nav-btn').forEach((b) => b.onclick = () => setView(b.dataset.nav));
-        document.getElementById('search-input').oninput = (e) => { state.search = e.target.value; renderList(); };
+        let searchTimer = null;
+        document.getElementById('search-input').oninput = (e) => {
+          state.search = e.target.value;
+          clearTimeout(searchTimer);
+          searchTimer = setTimeout(() => renderList(), 150);
+        };
         document.getElementById('sort-select').onchange = (e) => { state.sortBy = e.target.value; renderList(); };
         document.getElementById('btn-fav-only').onclick = () => { state.favOnly = !state.favOnly; renderList(); };
         document.getElementById('btn-list-add-rel').onclick = () => openRelationModal();
+
+        const resetAllFilters = () => {
+          state.statFilter = 'all';
+          state.filterType = 'all';
+          state.filterRole = '';
+          state.filterTrait = '';
+          state.favOnly = false;
+          state.search = '';
+          document.getElementById('search-input').value = '';
+          renderList();
+        };
+        const resetFilterBtn = document.getElementById('btn-reset-filters');
+        if (resetFilterBtn) resetFilterBtn.onclick = resetAllFilters;
+        const emptyResetBtn = document.getElementById('btn-empty-reset');
+        if (emptyResetBtn) emptyResetBtn.onclick = resetAllFilters;
+        const toggleListTagsBtn = document.getElementById('btn-toggle-list-tags');
+        if (toggleListTagsBtn) {
+          toggleListTagsBtn.onclick = () => {
+            const panel = document.getElementById('list-tags-panel');
+            const chev = document.getElementById('list-tags-chevron');
+            const isHidden = panel.classList.toggle('hidden');
+            if (chev) chev.textContent = isHidden ? '▼ 開く' : '▲ 閉じる';
+          };
+        }
+
         document.querySelectorAll('.stat-filter-card').forEach((cardBtn) => {
           cardBtn.onclick = () => {
             const target = cardBtn.dataset.statFilter;
             if (target === 'all') {
-              state.statFilter = 'all';
-              state.filterType = 'all';
-              state.filterRole = '';
-              state.filterTrait = '';
-              state.favOnly = false;
-              state.search = '';
-              document.getElementById('search-input').value = '';
+              resetAllFilters();
+              return;
             } else {
               state.statFilter = state.statFilter === target ? 'all' : target;
             }
@@ -4867,7 +5215,14 @@
         document.getElementById('mode-tree').onclick = () => { state.graphMode = 'tree'; renderGraphControls(); renderGraphOrTree(); };
         document.getElementById('tree-root-select').onchange = renderIntroTree;
         document.getElementById('btn-graph-add-rel').onclick = () => openRelationModal({ fromId: (state.graphFocusId && state.graphFocusId !== ME_ID && !state.graphFocusId.startsWith('ev:')) ? state.graphFocusId : undefined });
-        document.getElementById('btn-graph-reset').onclick = () => { state.nodePositions = {}; state.graphZoom = 1; initNodePositions(); renderGraph(); showToast('配置を整えました'); };
+        document.getElementById('btn-graph-reset').onclick = () => { state.nodePositions = {}; state.graphZoom = 1; state.graphPan = { x: 0, y: 0 }; initNodePositions(); save(false); renderGraph(); showToast('配置を整えました'); };
+        const toggleGraphPanelBtn = document.getElementById('btn-toggle-graph-panel');
+        if (toggleGraphPanelBtn) {
+          toggleGraphPanelBtn.onclick = () => {
+            const p = document.getElementById('graph-controls-panel');
+            if (p) p.classList.toggle('hidden');
+          };
+        }
         document.getElementById('graph-focus-select').onchange = (e) => { state.graphFocusId = e.target.value; renderGraph(); };
         document.getElementById('graph-depth-select').onchange = (e) => { state.graphDepth = Number(e.target.value); renderGraph(); };
         document.getElementById('graph-type-select').onchange = (e) => { state.graphTypeFilter = e.target.value; renderGraphOrTree(); };
@@ -4876,9 +5231,44 @@
         document.getElementById('graph-show-me').onchange = (e) => { state.graphShowMe = e.target.checked; renderGraphControls(); renderGraphOrTree(); };
         document.getElementById('graph-show-events').onchange = (e) => { state.graphShowEvents = e.target.checked; renderGraphControls(); renderGraph(); };
         document.getElementById('graph-show-recency').onchange = (e) => { state.graphShowRecency = e.target.checked; renderGraph(); };
-        document.getElementById('btn-zoom-in').onclick = () => { state.graphZoom = Math.min(1.8, +(state.graphZoom + 0.15).toFixed(2)); renderGraph(); };
-        document.getElementById('btn-zoom-out').onclick = () => { state.graphZoom = Math.max(0.6, +(state.graphZoom - 0.15).toFixed(2)); renderGraph(); };
-        document.getElementById('btn-zoom-fit').onclick = () => { state.graphZoom = 1; renderGraph(); };
+        document.getElementById('btn-zoom-in').onclick = () => { state.graphZoom = Math.min(2.2, +(state.graphZoom + 0.15).toFixed(2)); renderGraph(); };
+        document.getElementById('btn-zoom-out').onclick = () => { state.graphZoom = Math.max(0.4, +(state.graphZoom - 0.15).toFixed(2)); renderGraph(); };
+        document.getElementById('btn-zoom-fit').onclick = () => { state.graphZoom = 1; state.graphPan = { x: 0, y: 0 }; renderGraph(); };
+
+        // SVG Background Pan + Wheel Zoom
+        const netSvg = document.getElementById('network-svg');
+        if (netSvg) {
+          let panning = false, panStart = null, panOrig = null;
+          netSvg.addEventListener('pointerdown', (evt) => {
+            if (evt.target !== netSvg && evt.target.id !== 'svg-viewport') return;
+            panning = true;
+            const rect = netSvg.getBoundingClientRect();
+            panStart = { x: evt.clientX, y: evt.clientY, scaleX: 1040 / rect.width, scaleY: 620 / rect.height };
+            panOrig = { ...(state.graphPan || { x: 0, y: 0 }) };
+            netSvg.style.cursor = 'grabbing';
+          });
+          window.addEventListener('pointermove', (evt) => {
+            if (!panning) return;
+            state.graphPan = {
+              x: panOrig.x + (evt.clientX - panStart.x) * panStart.scaleX,
+              y: panOrig.y + (evt.clientY - panStart.y) * panStart.scaleY
+            };
+            const z = state.graphZoom || 1;
+            const vp = document.getElementById('svg-viewport');
+            if (vp) vp.setAttribute('transform', `translate(${520 * (1 - z) + state.graphPan.x}, ${310 * (1 - z) + state.graphPan.y}) scale(${z})`);
+          });
+          window.addEventListener('pointerup', () => {
+            if (!panning) return;
+            panning = false;
+            netSvg.style.cursor = '';
+          });
+          netSvg.addEventListener('wheel', (evt) => {
+            evt.preventDefault();
+            const delta = evt.deltaY < 0 ? 0.12 : -0.12;
+            state.graphZoom = Math.max(0.4, Math.min(2.2, +((state.graphZoom || 1) + delta).toFixed(2)));
+            renderGraph();
+          }, { passive: false });
+        }
 
         // Shortest path (#3)
         document.getElementById('btn-find-path').onclick = () => {
@@ -5217,6 +5607,7 @@
           document.getElementById('f-title').value = c.title || '';
           document.getElementById('f-qualifications').value = c.qualifications || '';
           document.getElementById('f-phone').value = c.phone || '';
+          document.getElementById('f-mobile').value = c.mobile || '';
           document.getElementById('f-email').value = c.email || '';
           document.getElementById('f-url').value = c.url || '';
           document.getElementById('f-zip').value = c.zip || '';
@@ -5276,6 +5667,14 @@
         // My QR Modal
         document.getElementById('myqr-btn-close').onclick = () => document.getElementById('modal-my-qr').classList.add('hidden');
         document.getElementById('modal-my-qr').onclick = (e) => { if (e.target.id === 'modal-my-qr') document.getElementById('modal-my-qr').classList.add('hidden'); };
+        const myQrFullBtn = document.getElementById('btn-myqr-fullscreen');
+        if (myQrFullBtn) {
+          myQrFullBtn.onclick = () => {
+            const editSec = document.getElementById('myqr-edit-section');
+            const isShowMode = editSec.classList.toggle('hidden');
+            myQrFullBtn.textContent = isShowMode ? '編集を表示' : '見せるモード';
+          };
+        }
         document.getElementById('btn-save-myqr').onclick = async () => {
           state.settings.myCard = {
             name: document.getElementById('my-name').value.trim(),
@@ -5359,7 +5758,7 @@
                 state.cards = incomingCards;
                 state.relations = parsed.relations;
                 if (parsed.settings) state.settings = Object.assign(state.settings, parsed.settings);
-                state.nodePositions = {};
+                state.nodePositions = (parsed.nodePositions && typeof parsed.nodePositions === 'object') ? parsed.nodePositions : {};
                 await save(false);
                 applyAppearance();
                 refreshAllTagUIs();
@@ -5369,9 +5768,9 @@
                 return;
               }
 
-              // Merge mode: keep existing cards, add only new cards/relations/tags, skip duplicates
+              // Merge mode: keep existing cards, merge blank fields & new contacts on duplicates, add new cards/relations/tags
               const idMap = new Map();
-              let addedCards = 0, skippedCards = 0, addedRels = 0;
+              let addedCards = 0, mergedCards = 0, addedRels = 0;
 
               const findExistingMatch = (inc) => {
                 const byId = state.cards.find((c) => c.id === inc.id);
@@ -5380,9 +5779,11 @@
                 const incCo = normalizeFuzzy(inc.company);
                 const incMail = (inc.email || '').trim().toLowerCase();
                 const incTel = normalizeFuzzy(inc.phone);
+                const incMob = normalizeFuzzy(inc.mobile);
                 return state.cards.find((c) => {
                   if (incMail && (c.email || '').trim().toLowerCase() === incMail) return true;
-                  if (incTel && incTel.length >= 9 && normalizeFuzzy(c.phone) === incTel) return true;
+                  if (incTel && incTel.length >= 9 && (normalizeFuzzy(c.phone) === incTel || normalizeFuzzy(c.mobile) === incTel)) return true;
+                  if (incMob && incMob.length >= 9 && (normalizeFuzzy(c.phone) === incMob || normalizeFuzzy(c.mobile) === incMob)) return true;
                   if (incName && normalizeFuzzy(c.name) === incName && (!incCo || !normalizeFuzzy(c.company) || normalizeFuzzy(c.company) === incCo)) return true;
                   return false;
                 });
@@ -5392,7 +5793,22 @@
                 const existing = findExistingMatch(inc);
                 if (existing) {
                   idMap.set(inc.id, existing.id);
-                  skippedCards++;
+                  // Fill blank fields & merge timeline items without overwriting existing values
+                  const fillKeys = ['kana', 'company', 'companyKana', 'branch', 'industry', 'department', 'department2', 'title', 'qualifications', 'phone', 'mobile', 'email', 'zip', 'address', 'url', 'event', 'photo', 'photoBack', 'avatarPhoto'];
+                  fillKeys.forEach((k) => { if (!existing[k] && inc[k]) existing[k] = inc[k]; });
+                  if (Array.isArray(inc.contacts) && inc.contacts.length) {
+                    const exCtKeys = new Set((existing.contacts || []).map((ct) => `${ct.date}|${ct.type}|${ct.note}`));
+                    inc.contacts.forEach((ct) => {
+                      const ck = `${ct.date}|${ct.type}|${ct.note}`;
+                      if (!exCtKeys.has(ck)) {
+                        existing.contacts = existing.contacts || [];
+                        existing.contacts.push(ct);
+                        exCtKeys.add(ck);
+                      }
+                    });
+                    existing.contacts.sort((x, y) => (y.date || '').localeCompare(x.date || ''));
+                  }
+                  mergedCards++;
                 } else {
                   const newId = state.cards.some((c) => c.id === inc.id) ? uid('c') : inc.id;
                   idMap.set(inc.id, newId);
@@ -5437,12 +5853,11 @@
                 }
               }
 
-              state.nodePositions = {};
               await save(false);
               refreshAllTagUIs();
               document.getElementById('modal-restore').classList.add('hidden');
               setView('list');
-              showToast(`追加復元：名刺 +${addedCards}件・繋がり +${addedRels}件（重複 ${skippedCards}件スキップ）`);
+              showToast(`追加復元：名刺 +${addedCards}件・繋がり +${addedRels}件（既存 ${mergedCards}件を最新情報で補完）`);
             } catch (_) { showToast('JSONファイルの形式が正しくありません'); }
           };
           reader.readAsText(file); e.target.value = '';
@@ -5452,12 +5867,15 @@
         document.getElementById('theme-btn-close').onclick = () => document.getElementById('modal-theme').classList.add('hidden');
         document.getElementById('modal-theme').onclick = (e) => { if (e.target.id === 'modal-theme') document.getElementById('modal-theme').classList.add('hidden'); };
 
-        // Optional Passcode Lock
+        // Optional Passcode Lock (with 2-step confirmation)
         document.getElementById('btn-set-passcode').onclick = async () => {
           const code = document.getElementById('input-passcode').value.trim();
+          const codeConfirm = document.getElementById('input-passcode-confirm').value.trim();
           if (!/^\d{4}$/.test(code)) { showToast('4桁の数字を入力してください'); return; }
+          if (code !== codeConfirm) { showToast('確認用の4桁と一致しません。もう一度入力してください'); return; }
           state.settings.passcodeHash = await hashPasscode(code);
           document.getElementById('input-passcode').value = '';
+          document.getElementById('input-passcode-confirm').value = '';
           await save(false); renderBackupModalState();
           showToast('アプリ起動ロックを設定しました');
         };
@@ -5471,7 +5889,22 @@
           showLockScreen();
         };
 
+        const clearAllBtn = document.getElementById('btn-clear-all-cards');
+        if (clearAllBtn) {
+          clearAllBtn.onclick = async () => {
+            if (!confirm('登録されているすべての名刺と繋がりを消去して、空の状態から始めますか？\n※必要なデータは先にバックアップを保存してください。')) return;
+            state.cards = [];
+            state.relations = [];
+            state.nodePositions = {}; state.graphFocusId = ''; state.pathNodes = null; state.pathEdgeKeys = null;
+            await save(false);
+            closeMenuDrawer();
+            setView('list');
+            showToast('名刺をすべて消去しました。新しい名刺を追加しましょう！');
+          };
+        }
+
         document.getElementById('btn-reset-demo').onclick = async () => {
+          if (!confirm('現在の名刺・人脈データをすべて消去してサンプルデータに戻します。よろしいですか？')) return;
           state.cards = JSON.parse(JSON.stringify(DEMO_DATA.cards));
           state.relations = JSON.parse(JSON.stringify(DEMO_DATA.relations));
           state.nodePositions = {}; state.graphFocusId = ''; state.pathNodes = null; state.pathEdgeKeys = null;
@@ -5554,13 +5987,20 @@
         const el = document.getElementById('opening-splash');
         if (!el) return;
         el.classList.remove('hidden', 'splash-hide');
-        setTimeout(() => {
+        let dismissed = false;
+        let t1 = null, t2 = null;
+        const dismiss = () => {
+          if (dismissed) return;
+          dismissed = true;
+          clearTimeout(t1); clearTimeout(t2);
           el.classList.add('splash-hide');
-          setTimeout(() => {
+          t2 = setTimeout(() => {
             el.classList.add('hidden');
             el.classList.remove('splash-hide');
-          }, 460);
-        }, 2850);
+          }, 320);
+        };
+        el.onclick = dismiss;
+        t1 = setTimeout(dismiss, 2850);
       }
 
       // Boot
