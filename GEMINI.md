@@ -45,6 +45,13 @@ description: Link×Card（リンクカード）プロジェクトの必須ルー
 - `firestore.rules` / `firebase-blueprint.json`: 8コレクション（`users`, `cards`, `relations`, `connections`, `sharedNodes`, `introRequests`, `teams`, `teamCards`）のセキュリティルールと設計書
 - `firebase-applet-config.json`: Firebase Web SDK の公開設定
 - `index.html`: GitHub Pages 用の単体ローカル版（旧β版。クラウド版の変更対象は `public/index.html`）
+- **公式台帳（唯一の正・オンデマンド参照）**：
+  - `docs/FEATURES_AND_SPEC.md`: 機能一覧・UI一覧・セキュリティ一覧・開発フェーズの完全仕様台帳
+  - `docs/CHANGELOG.md`: 追加（Added）・修正（Fixed）・変更（Changed）・削除（Removed）の全変更履歴ログ
+  - `docs/USER_REVIEW_5PANEL.md`: 5人×20件（計100件）ユーザー＆専門家レビューの修正ステータス台帳
+  - **必須運用ルール（厳守）**：
+    1. **変更前**：サイトに機能・UI・セキュリティの変更（追加・修正・削除）を加える際は、**毎回かならず作業を始める前に `docs/FEATURES_AND_SPEC.md` と `docs/CHANGELOG.md` を読み込んで**、既存の仕様・デザイン方針・直近の変更を把握してから着手すること（雑談・単なる質問時は不要）。
+    2. **変更後**：デプロイ＆GitHub保存する際は、**必ず `docs/FEATURES_AND_SPEC.md` と `docs/CHANGELOG.md`（該当があれば `docs/USER_REVIEW_5PANEL.md`）も一緒に更新してコミットすること。**
 
 ---
 

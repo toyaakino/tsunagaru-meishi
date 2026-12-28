@@ -12,6 +12,7 @@ Link×Card Cloud（`https://linkcard-net.cloud.run`）のコードを変更し�
 
 ## 1. 変更前の大原則
 
+- **作業開始前に必ず `docs/FEATURES_AND_SPEC.md` と `docs/CHANGELOG.md` を読み込む**（既存の機能・UI・セキュリティ仕様と直近の履歴を漏れなく把握してから編集する）。
 - `public/index.html` の既存機能・UIを絶対に削らない。常に現行ファイルへの差分編集で行う。
 - Starter Tier 制約：`gcloud services enable`・`firebase` CLI・`Dockerfile` は使用しない。`gcloud` には必ず `--billing-project="micro-rune-ptpdm"` を付ける。
 
@@ -75,7 +76,13 @@ curl -fsS https://linkcard-net.cloud.run/api/config | jq '{projectId, firestoreD
 ```
 `HOME:200` と `projectId: "micro-rune-ptpdm"`, `firestoreDatabaseId: "linkcard-db"` が返れば成功。
 
-## 5. GitHub へのチェックポイント保存
+## 5. 仕様台帳＆変更履歴の更新（必須）
+
+機能・UI・セキュリティの追加・修正・削除を行った場合は、GitHub へコミットする前に必ず以下2ファイルを更新する：
+- `docs/FEATURES_AND_SPEC.md`: 追加・変更・削除された機能・UI・セキュリティ項目を最新状態に反映
+- `docs/CHANGELOG.md`: 先頭に日付・概要・`Added` / `Fixed` / `Changed` / `Removed` を追記
+
+## 6. GitHub へのチェックポイント保存
 
 ```bash
 git status --short
@@ -85,7 +92,7 @@ git push origin main
 ```
 ※ リモートが先行して push が拒否された場合は `git pull --rebase && git push origin main` を実行する。
 
-## 6. 過去バージョンへのロールバック手順
+## 7. 過去バージョンへのロールバック手順
 
 ユーザーが「前の状態に戻して」と依頼したとき：
 1. `git log --oneline -n 15` で候補コミットを一覧表示し、戻したい時点を確認する。
