@@ -249,39 +249,48 @@
   <!-- Opening Splash Movie (~3s) -->
   <div id="opening-splash" class="hidden fixed inset-0 z-[120] flex flex-col items-center justify-center p-6 select-none">
     <div id="splash-stage" class="flex flex-col items-center text-center max-w-xs w-full">
-      <svg class="w-48 h-36 overflow-visible" viewBox="0 0 240 160" fill="none">
-        <!-- Connection lines -->
-        <line x1="120" y1="80" x2="52" y2="42" stroke="var(--primary)" stroke-width="2" class="sp-line" style="animation-delay:0.45s" />
-        <line x1="120" y1="80" x2="188" y2="44" stroke="var(--chart-2, var(--primary))" stroke-width="2" class="sp-line" style="animation-delay:0.6s" />
-        <line x1="120" y1="80" x2="56" y2="122" stroke="var(--chart-3, var(--primary))" stroke-width="2" stroke-dasharray="4 3" class="sp-line" style="animation-delay:0.75s" />
-        <line x1="120" y1="80" x2="186" y2="120" stroke="var(--chart-4, var(--primary))" stroke-width="2" class="sp-line" style="animation-delay:0.9s" />
+      <svg class="w-44 h-36 overflow-visible" viewBox="0 0 220 160" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="sp-bg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#0b1120"/>
+            <stop offset="100%" stop-color="#1e3a8a"/>
+          </linearGradient>
+          <linearGradient id="sp-cyan" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#38bdf8"/>
+            <stop offset="100%" stop-color="#2563eb"/>
+          </linearGradient>
+          <linearGradient id="sp-white" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#ffffff"/>
+            <stop offset="100%" stop-color="#e2e8f0"/>
+          </linearGradient>
+          <radialGradient id="sp-glow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.28"/>
+            <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <!-- Soft ambient glow & minimalist orbital rings -->
+        <circle cx="110" cy="80" r="68" fill="url(#sp-glow)" />
+        <ellipse cx="110" cy="80" rx="84" ry="34" transform="rotate(-14 110 80)" stroke="var(--primary)" stroke-opacity="0.22" stroke-width="1.2" class="sp-line" style="animation-delay:0.35s" />
+        <ellipse cx="110" cy="80" rx="84" ry="34" transform="rotate(14 110 80)" stroke="#38bdf8" stroke-opacity="0.28" stroke-width="1.2" class="sp-line" style="animation-delay:0.55s" />
         <!-- Pulse ring -->
-        <circle cx="120" cy="80" r="22" stroke="var(--primary)" stroke-width="1.5" opacity="0" class="sp-pulse" />
-        <!-- Center node (Me / Card) -->
+        <circle cx="110" cy="80" r="34" stroke="#38bdf8" stroke-width="1.5" opacity="0" class="sp-pulse" />
+        <!-- Sleek Center Brand Mark -->
         <g class="sp-node" style="animation-delay:0.1s">
-          <circle cx="120" cy="80" r="22" fill="var(--primary)" />
-          <rect x="110" y="73" width="20" height="14" rx="2.5" stroke="var(--primary-foreground)" stroke-width="1.8" />
-          <circle cx="115.5" cy="80" r="2" fill="var(--primary-foreground)" />
-          <line x1="120" y1="78" x2="126" y2="78" stroke="var(--primary-foreground)" stroke-width="1.6" stroke-linecap="round" />
-          <line x1="120" y1="82" x2="124.5" y2="82" stroke="var(--primary-foreground)" stroke-width="1.6" stroke-linecap="round" />
+          <rect x="74" y="44" width="72" height="72" rx="20" fill="url(#sp-bg)" stroke="rgba(255,255,255,0.18)" stroke-width="1.2" />
+          <g transform="translate(110 80)">
+            <!-- Back luminous cyan card-link -->
+            <rect x="-21" y="-12" width="32" height="22" rx="6" transform="rotate(-24)" fill="url(#sp-cyan)" fill-opacity="0.92" />
+            <!-- Front crisp pearl-white card-link -->
+            <rect x="-11" y="-10" width="32" height="22" rx="6" transform="rotate(20)" fill="url(#sp-white)" />
+            <!-- Subtle interlocking link accent -->
+            <rect x="-5" y="-2.5" width="12" height="5" rx="2.5" transform="rotate(-24)" fill="#0b1120" fill-opacity="0.82" />
+            <circle cx="9.5" cy="-1.5" r="2.2" fill="#2563eb" />
+          </g>
         </g>
-        <!-- Satellite nodes -->
-        <g class="sp-node" style="animation-delay:0.65s">
-          <circle cx="52" cy="42" r="12" fill="var(--card)" stroke="var(--primary)" stroke-width="2" />
-          <circle cx="52" cy="42" r="4" fill="var(--primary)" />
-        </g>
-        <g class="sp-node" style="animation-delay:0.8s">
-          <circle cx="188" cy="44" r="12" fill="var(--card)" stroke="var(--chart-2, var(--primary))" stroke-width="2" />
-          <circle cx="188" cy="44" r="4" fill="var(--chart-2, var(--primary))" />
-        </g>
-        <g class="sp-node" style="animation-delay:0.95s">
-          <circle cx="56" cy="122" r="11" fill="var(--card)" stroke="var(--chart-3, var(--primary))" stroke-width="2" />
-          <circle cx="56" cy="122" r="3.5" fill="var(--chart-3, var(--primary))" />
-        </g>
-        <g class="sp-node" style="animation-delay:1.05s">
-          <circle cx="186" cy="120" r="11" fill="var(--card)" stroke="var(--chart-4, var(--primary))" stroke-width="2" />
-          <circle cx="186" cy="120" r="3.5" fill="var(--chart-4, var(--primary))" />
-        </g>
+        <!-- Subtle orbiting light points -->
+        <g class="sp-node" style="animation-delay:0.7s"><circle cx="34" cy="96" r="3.2" fill="#38bdf8" /></g>
+        <g class="sp-node" style="animation-delay:0.85s"><circle cx="186" cy="64" r="3.2" fill="var(--primary)" /></g>
+        <g class="sp-node" style="animation-delay:1.0s"><circle cx="172" cy="108" r="2.4" fill="#93c5fd" /></g>
       </svg>
       <div class="sp-title text-xl sm:text-2xl font-bold mt-2 tracking-tight text-[var(--foreground)]">Link×Card</div>
       <div class="sp-sub text-xs text-[var(--muted-foreground)] mt-1.5">人脈を、記憶からたどる。</div>
@@ -351,25 +360,29 @@
           </div>
           <p class="text-[11px] text-[var(--muted-foreground)] truncate leading-tight hidden md:block">リンクカード</p>
         </div>
-        <div class="w-8 h-8 rounded-lg overflow-hidden shrink-0 shadow-sm">
+        <div class="w-8 h-8 rounded-[9px] overflow-hidden shrink-0 shadow-sm ring-1 ring-black/10">
           <svg class="w-full h-full" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
             <defs>
               <linearGradient id="hdr-logo-bg" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stop-color="#0f172a"/>
+                <stop offset="0%" stop-color="#0b1120"/>
+                <stop offset="100%" stop-color="#1e3a8a"/>
+              </linearGradient>
+              <linearGradient id="hdr-logo-cyan" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#38bdf8"/>
                 <stop offset="100%" stop-color="#2563eb"/>
               </linearGradient>
+              <linearGradient id="hdr-logo-white" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#ffffff"/>
+                <stop offset="100%" stop-color="#e2e8f0"/>
+              </linearGradient>
             </defs>
-            <rect width="64" height="64" rx="15" fill="url(#hdr-logo-bg)"/>
-            <line x1="32" y1="32" x2="15" y2="17" stroke="#93c5fd" stroke-width="2.4" stroke-linecap="round"/>
-            <line x1="32" y1="32" x2="49" y2="18" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round"/>
-            <line x1="32" y1="32" x2="48" y2="47" stroke="#93c5fd" stroke-width="2.4" stroke-linecap="round"/>
-            <circle cx="15" cy="17" r="4.2" fill="#ffffff"/>
-            <circle cx="49" cy="18" r="4.2" fill="#38bdf8"/>
-            <circle cx="48" cy="47" r="4.2" fill="#ffffff"/>
-            <rect x="17" y="24" width="30" height="20" rx="4.5" fill="#ffffff"/>
-            <circle cx="25" cy="34" r="3.2" fill="#2563eb"/>
-            <line x1="32" y1="31.5" x2="41" y2="31.5" stroke="#0f172a" stroke-width="2.4" stroke-linecap="round"/>
-            <line x1="32" y1="36.5" x2="38.5" y2="36.5" stroke="#64748b" stroke-width="2.2" stroke-linecap="round"/>
+            <rect width="64" height="64" rx="16" fill="url(#hdr-logo-bg)"/>
+            <g transform="translate(32 32)">
+              <rect x="-19" y="-11" width="29" height="20" rx="5.5" transform="rotate(-24)" fill="url(#hdr-logo-cyan)" fill-opacity="0.95"/>
+              <rect x="-10" y="-9" width="29" height="20" rx="5.5" transform="rotate(20)" fill="url(#hdr-logo-white)"/>
+              <rect x="-4.5" y="-2.2" width="11" height="4.4" rx="2.2" transform="rotate(-24)" fill="#0b1120" fill-opacity="0.82"/>
+              <circle cx="8.5" cy="-1.2" r="2" fill="#2563eb"/>
+            </g>
           </svg>
         </div>
       </div>
@@ -839,12 +852,8 @@
               <input id="f-company-kana" type="text" placeholder="例: かぶしきがいしゃ ねくすとぶりっじ" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm focus:outline-none" />
             </div>
             <div>
-              <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">部署</label>
-              <input id="f-department" type="text" placeholder="例: 法人営業部" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm focus:outline-none" />
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">役職</label>
-              <input id="f-title" type="text" placeholder="例: 課長 / 代表取締役" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm focus:outline-none" />
+              <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">支店・拠点</label>
+              <input id="f-branch" type="text" placeholder="例: 富山支店 / 東京本社" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm focus:outline-none" />
             </div>
             <div>
               <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">業界・カテゴリ</label>
@@ -854,6 +863,22 @@
                 <option value="印刷・デザイン"></option><option value="士業・コンサル"></option><option value="製造・メーカー"></option>
                 <option value="飲食・サービス"></option><option value="医療・福祉"></option>
               </datalist>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">部署1</label>
+              <input id="f-department" type="text" placeholder="例: 法人営業本部" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">部署2</label>
+              <input id="f-department2" type="text" placeholder="例: 第一営業部" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">役職</label>
+              <input id="f-title" type="text" placeholder="例: 課長 / 代表取締役" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">資格</label>
+              <input id="f-qualifications" type="text" placeholder="例: 税理士 / 一級建築士 / 宅地建物取引士" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm focus:outline-none" />
             </div>
             <div>
               <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">電話番号</label>
@@ -1937,10 +1962,13 @@
           aliases: Array.isArray(c.aliases) ? c.aliases : [],
           company: normalizeCompany(c.company || ''),
           companyKana: (c.companyKana || '').trim(),
+          branch: toHalfWidthAscii(c.branch || '').replace(/\s+/g, ' ').trim(),
           industry: c.industry || '',
           roleTags: Array.isArray(c.roleTags) ? c.roleTags : (c.industry ? [c.industry] : []),
           department: toHalfWidthAscii(c.department || '').replace(/\s+/g, ' ').trim(),
+          department2: toHalfWidthAscii(c.department2 || '').replace(/\s+/g, ' ').trim(),
           title: toHalfWidthAscii(c.title || '').replace(/\s+/g, ' ').trim(),
+          qualifications: toHalfWidthAscii(c.qualifications || '').replace(/\s+/g, ' ').trim(),
           phone: normalizePhone(c.phone || ''),
           email: normalizeEmail(c.email || ''),
           zip: loc.zip,
@@ -2716,8 +2744,9 @@
               </div>
               ${c.kana ? `<div class="text-xs text-[var(--muted-foreground)]">${esc(c.kana)}</div>` : ''}
               ${c.aliases?.length ? `<div class="flex flex-wrap gap-1 mt-1">${c.aliases.map((a) => `<span class="px-2 py-0.5 rounded-full text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]">${esc(a)}</span>`).join('')}</div>` : ''}
-              <div class="text-sm mt-1">${esc(c.company || '所属未登録')}${[c.department, c.title].filter(Boolean).length ? ` / ${esc([c.department, c.title].filter(Boolean).join(' '))}` : ''}</div>
+              <div class="text-sm mt-1">${esc([c.company || '所属未登録', c.branch].filter(Boolean).join(' '))}${[c.department, c.department2, c.title].filter(Boolean).length ? ` / ${esc([c.department, c.department2, c.title].filter(Boolean).join(' '))}` : ''}</div>
               ${c.companyKana ? `<div class="text-[11px] text-[var(--muted-foreground)]">${esc(c.companyKana)}</div>` : ''}
+              ${c.qualifications ? `<div class="text-xs text-[var(--primary)] font-medium mt-0.5">資格: ${esc(c.qualifications)}</div>` : ''}
               <div class="flex flex-wrap gap-1 mt-1.5">
                 ${(c.roleTags || []).map((r) => `<span class="px-2 py-0.5 rounded-md text-xs bg-[var(--primary)]/12 text-[var(--primary)] font-medium">${esc(r)}</span>`).join('')}
                 ${c.event ? `<span class="px-2 py-0.5 rounded-md text-xs bg-[var(--background)] border border-[var(--border)] font-medium">@${esc(c.event)}</span>` : ''}
@@ -3795,8 +3824,11 @@
   "kana": "氏名のふりがな（ひらがな・名刺に無くても漢字や英語から必ず予測、姓と名の間に半角スペース1つ）",
   "company": "会社名・団体名（正式名称）",
   "companyKana": "会社名・団体名のふりがな（ひらがな・名刺に無くても必ず予測）",
-  "department": "部署・支店名（例: 法人営業部 / 富山支店）",
+  "branch": "支店・拠点・営業所名（例: 富山支店 / 東京本社。無ければ空文字）",
+  "department": "部署1（上位の部署・本部名、例: 法人営業本部）",
+  "department2": "部署2（下位の部署・課・チーム名、例: 第一営業部。1つしかなければ空文字）",
   "title": "役職のみ（例: 課長 / 代表取締役）",
+  "qualifications": "名刺に記載されている主な資格（例: 税理士 / 一級建築士 / 宅地建物取引士。複数あればスラッシュ区切り、無ければ空文字）",
   "phone": "電話番号（携帯と固定があれば優先度の高い方1つ、半角ハイフン付き）",
   "email": "メールアドレス",
   "url": "WebサイトURL（https://から）",
@@ -3892,8 +3924,11 @@
             kana: (parsed.kana || '').trim(),
             company: normalizeCompany(parsed.company || ''),
             'company-kana': (parsed.companyKana || '').trim(),
+            branch: toHalfWidthAscii(parsed.branch || '').replace(/\s+/g, ' ').trim(),
             department: toHalfWidthAscii(parsed.department || '').replace(/\s+/g, ' ').trim(),
+            department2: toHalfWidthAscii(parsed.department2 || '').replace(/\s+/g, ' ').trim(),
             title: toHalfWidthAscii(parsed.title || '').replace(/\s+/g, ' ').trim(),
+            qualifications: toHalfWidthAscii(parsed.qualifications || '').replace(/\s+/g, ' ').trim(),
             phone: normalizePhone(parsed.phone || ''),
             email: normalizeEmail(parsed.email || ''),
             url: normalizeUrl(parsed.url || ''),
@@ -4386,10 +4421,13 @@
           aliases: [...state.pendingAliases],
           company: normalizeCompany(document.getElementById('f-company').value),
           companyKana: document.getElementById('f-company-kana').value.trim(),
+          branch: toHalfWidthAscii(document.getElementById('f-branch').value).replace(/\s+/g, ' ').trim(),
           industry: indVal || roleTags[0] || '',
           roleTags,
           department: toHalfWidthAscii(document.getElementById('f-department').value).replace(/\s+/g, ' ').trim(),
+          department2: toHalfWidthAscii(document.getElementById('f-department2').value).replace(/\s+/g, ' ').trim(),
           title: toHalfWidthAscii(document.getElementById('f-title').value).replace(/\s+/g, ' ').trim(),
+          qualifications: toHalfWidthAscii(document.getElementById('f-qualifications').value).replace(/\s+/g, ' ').trim(),
           phone: normalizePhone(document.getElementById('f-phone').value),
           email: normalizeEmail(document.getElementById('f-email').value),
           url: normalizeUrl(document.getElementById('f-url').value),
@@ -5172,9 +5210,12 @@
           document.getElementById('f-kana').value = c.kana || '';
           document.getElementById('f-company').value = c.company || '';
           document.getElementById('f-company-kana').value = c.companyKana || '';
+          document.getElementById('f-branch').value = c.branch || '';
           document.getElementById('f-industry').value = c.industry || '';
           document.getElementById('f-department').value = c.department || '';
+          document.getElementById('f-department2').value = c.department2 || '';
           document.getElementById('f-title').value = c.title || '';
+          document.getElementById('f-qualifications').value = c.qualifications || '';
           document.getElementById('f-phone').value = c.phone || '';
           document.getElementById('f-email').value = c.email || '';
           document.getElementById('f-url').value = c.url || '';

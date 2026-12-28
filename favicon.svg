@@ -1,19 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="0%" stop-color="#0b1120"/>
+      <stop offset="100%" stop-color="#1e3a8a"/>
+    </linearGradient>
+    <linearGradient id="cyan" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#38bdf8"/>
       <stop offset="100%" stop-color="#2563eb"/>
     </linearGradient>
+    <linearGradient id="white" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#e2e8f0"/>
+    </linearGradient>
   </defs>
-  <rect width="64" height="64" rx="15" fill="url(#bg)"/>
-  <line x1="32" y1="32" x2="15" y2="17" stroke="#93c5fd" stroke-width="2.4" stroke-linecap="round"/>
-  <line x1="32" y1="32" x2="49" y2="18" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round"/>
-  <line x1="32" y1="32" x2="48" y2="47" stroke="#93c5fd" stroke-width="2.4" stroke-linecap="round"/>
-  <circle cx="15" cy="17" r="4.2" fill="#ffffff"/>
-  <circle cx="49" cy="18" r="4.2" fill="#38bdf8"/>
-  <circle cx="48" cy="47" r="4.2" fill="#ffffff"/>
-  <rect x="17" y="24" width="30" height="20" rx="4.5" fill="#ffffff"/>
-  <circle cx="25" cy="34" r="3.2" fill="#2563eb"/>
-  <line x1="32" y1="31.5" x2="41" y2="31.5" stroke="#0f172a" stroke-width="2.4" stroke-linecap="round"/>
-  <line x1="32" y1="36.5" x2="38.5" y2="36.5" stroke="#64748b" stroke-width="2.2" stroke-linecap="round"/>
+  <rect width="64" height="64" rx="16" fill="url(#bg)"/>
+  <g transform="translate(32 32)">
+    <rect x="-19" y="-11" width="29" height="20" rx="5.5" transform="rotate(-24)" fill="url(#cyan)" fill-opacity="0.95"/>
+    <rect x="-10" y="-9" width="29" height="20" rx="5.5" transform="rotate(20)" fill="url(#white)"/>
+    <rect x="-4.5" y="-2.2" width="11" height="4.4" rx="2.2" transform="rotate(-24)" fill="#0b1120" fill-opacity="0.82"/>
+    <circle cx="8.5" cy="-1.2" r="2" fill="#2563eb"/>
+  </g>
 </svg>
