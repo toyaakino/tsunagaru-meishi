@@ -827,12 +827,24 @@
               <div id="f-aliases-chips" class="flex flex-wrap gap-1.5 mt-1.5"></div>
             </div>
 
-            <!-- Company with auto-suggest (#11) -->
+            <!-- Company & Company Furigana -->
             <div class="relative">
               <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">会社・組織名（過去登録から自動補完）</label>
               <input id="f-company" type="text" list="company-datalist" placeholder="例: 株式会社ネクストブリッジ" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm focus:outline-none" />
               <datalist id="company-datalist"></datalist>
               <button id="btn-company-autofill" type="button" class="hidden mt-1 text-xs text-[var(--primary)] hover:underline">同じ会社の住所・業界を補完する</button>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">会社名ふりがな</label>
+              <input id="f-company-kana" type="text" placeholder="例: かぶしきがいしゃ ねくすとぶりっじ" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">部署</label>
+              <input id="f-department" type="text" placeholder="例: 法人営業部" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">役職</label>
+              <input id="f-title" type="text" placeholder="例: 課長 / 代表取締役" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm focus:outline-none" />
             </div>
             <div>
               <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">業界・カテゴリ</label>
@@ -842,10 +854,6 @@
                 <option value="印刷・デザイン"></option><option value="士業・コンサル"></option><option value="製造・メーカー"></option>
                 <option value="飲食・サービス"></option><option value="医療・福祉"></option>
               </datalist>
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">部署・役職</label>
-              <input id="f-title" type="text" placeholder="例: 営業部 課長" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm focus:outline-none" />
             </div>
             <div>
               <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">電話番号</label>
@@ -860,6 +868,10 @@
               <input id="f-url" type="url" placeholder="https://example.jp" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm focus:outline-none" />
             </div>
             <div>
+              <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">郵便番号</label>
+              <input id="f-zip" type="text" inputmode="numeric" placeholder="例: 100-0005" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm focus:outline-none" />
+            </div>
+            <div>
               <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">住所</label>
               <input id="f-address" type="text" placeholder="例: 東京都千代田区丸の内1-1-1" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm focus:outline-none" />
             </div>
@@ -872,7 +884,7 @@
               <input id="f-event" type="text" list="event-datalist" placeholder="例: 渋谷経営者交流会 / ゴルフコンペ" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm focus:outline-none" />
               <datalist id="event-datalist"></datalist>
             </div>
-            <div class="flex items-end pb-1.5">
+            <div class="sm:col-span-2 flex items-center pt-0.5">
               <label class="flex items-center gap-2 text-xs font-medium cursor-pointer select-none">
                 <input id="f-favorite" type="checkbox" class="accent-[var(--primary)] w-4 h-4" />
                 ★ お気に入り・重要人物としてピン留め
@@ -1898,20 +1910,41 @@
         return [...new Set(raw.map((k) => (k === 'tax' || k === 'lawyer') ? 'pro' : k).filter(Boolean))];
       }
 
+      function normalizeZip(str) {
+        if (!str) return '';
+        const digits = toHalfWidthAscii(str).replace(/[^\d]/g, '');
+        if (digits.length === 7) return `${digits.slice(0, 3)}-${digits.slice(3)}`;
+        return toHalfWidthAscii(str).replace(/^〒\s*/, '').replace(/[ー−―‐－–—]/g, '-').trim();
+      }
+      function splitZipAddress(rawZip, rawAddr) {
+        let zip = normalizeZip(rawZip || '');
+        let addr = normalizeAddress(rawAddr || '');
+        const m = addr.match(/〒?\s*(\d{3})[-\s]?(\d{4})\s*/);
+        if (m) {
+          if (!zip) zip = `${m[1]}-${m[2]}`;
+          addr = addr.replace(m[0], '').trim();
+        }
+        return { zip, address: addr };
+      }
+
       function migrateCard(c) {
         const myRels = getCardMyRels(c);
+        const loc = splitZipAddress(c.zip, c.address);
         return {
           id: c.id || uid('c'),
           name: c.name || '',
           kana: c.kana || '',
           aliases: Array.isArray(c.aliases) ? c.aliases : [],
           company: normalizeCompany(c.company || ''),
+          companyKana: (c.companyKana || '').trim(),
           industry: c.industry || '',
           roleTags: Array.isArray(c.roleTags) ? c.roleTags : (c.industry ? [c.industry] : []),
+          department: toHalfWidthAscii(c.department || '').replace(/\s+/g, ' ').trim(),
           title: toHalfWidthAscii(c.title || '').replace(/\s+/g, ' ').trim(),
           phone: normalizePhone(c.phone || ''),
           email: normalizeEmail(c.email || ''),
-          address: normalizeAddress(c.address || ''),
+          zip: loc.zip,
+          address: loc.address,
           url: normalizeUrl(c.url || ''),
           sns: c.sns || { x: '', instagram: '', facebook: '', linkedin: '' },
           event: c.event || '',
@@ -2683,7 +2716,8 @@
               </div>
               ${c.kana ? `<div class="text-xs text-[var(--muted-foreground)]">${esc(c.kana)}</div>` : ''}
               ${c.aliases?.length ? `<div class="flex flex-wrap gap-1 mt-1">${c.aliases.map((a) => `<span class="px-2 py-0.5 rounded-full text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]">${esc(a)}</span>`).join('')}</div>` : ''}
-              <div class="text-sm mt-1">${esc(c.company || '所属未登録')}${c.title ? ` / ${esc(c.title)}` : ''}</div>
+              <div class="text-sm mt-1">${esc(c.company || '所属未登録')}${[c.department, c.title].filter(Boolean).length ? ` / ${esc([c.department, c.title].filter(Boolean).join(' '))}` : ''}</div>
+              ${c.companyKana ? `<div class="text-[11px] text-[var(--muted-foreground)]">${esc(c.companyKana)}</div>` : ''}
               <div class="flex flex-wrap gap-1 mt-1.5">
                 ${(c.roleTags || []).map((r) => `<span class="px-2 py-0.5 rounded-md text-xs bg-[var(--primary)]/12 text-[var(--primary)] font-medium">${esc(r)}</span>`).join('')}
                 ${c.event ? `<span class="px-2 py-0.5 rounded-md text-xs bg-[var(--background)] border border-[var(--border)] font-medium">@${esc(c.event)}</span>` : ''}
@@ -2704,7 +2738,7 @@
           <div class="grid grid-cols-1 gap-1.5 text-xs bg-[var(--background)]/50 rounded-xl p-3 border border-[var(--card-border)]">
             <div class="flex gap-2"><span class="text-[var(--muted-foreground)] w-14 shrink-0">電話</span><span class="select-all">${esc(c.phone || '—')}</span></div>
             <div class="flex gap-2"><span class="text-[var(--muted-foreground)] w-14 shrink-0">メール</span><span class="select-all break-all">${esc(c.email || '—')}</span></div>
-            <div class="flex gap-2"><span class="text-[var(--muted-foreground)] w-14 shrink-0">住所</span><span>${esc(c.address || '—')}</span></div>
+            <div class="flex gap-2"><span class="text-[var(--muted-foreground)] w-14 shrink-0">住所</span><span>${esc([c.zip ? `〒${c.zip}` : '', c.address].filter(Boolean).join(' ') || '—')}</span></div>
             <div class="flex gap-2"><span class="text-[var(--muted-foreground)] w-14 shrink-0">登録日</span><span class="tabular-nums">${esc((c.createdAt || '').replace(/-/g, '/'))}</span></div>
             ${snsLinks.length ? `<div class="flex flex-wrap gap-1.5 pt-1">${snsLinks.map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener" class="px-2 py-0.5 rounded-md bg-[var(--card)] border border-[var(--border)] text-[var(--link)] hover:underline">${esc(s.label)} ↗</a>`).join('')}</div>` : ''}
             ${convItems.length ? `<div class="pt-1.5 border-t border-[var(--card-border)] flex flex-wrap gap-1.5">${convItems.map((i) => `<span class="px-2 py-0.5 rounded bg-[var(--card)] border border-[var(--border)]">${esc(i)}</span>`).join('')}</div>` : ''}
@@ -3755,15 +3789,19 @@
         const parts = [
           {
             text: `あなたは日本語・英語の名刺を正確に読み取るAI-OCRです。添付された名刺画像（表面・裏面）から情報を抽出し、必ず次のJSON形式のみで返してください。読み取れない項目は空文字 "" にしてください。
+※「kana（氏名ふりがな）」と「companyKana（会社名ふりがな）」は、名刺にふりがなやローマ字が印字されていなくても、漢字・英語から最も自然な読みをひらがなで必ず予測して入力してください。
 {
   "name": "氏名（姓と名の間に半角スペース1つ）",
-  "kana": "ふりがな（ひらがな、分からなければ空文字）",
+  "kana": "氏名のふりがな（ひらがな・名刺に無くても漢字や英語から必ず予測、姓と名の間に半角スペース1つ）",
   "company": "会社名・団体名（正式名称）",
-  "title": "部署・役職",
+  "companyKana": "会社名・団体名のふりがな（ひらがな・名刺に無くても必ず予測）",
+  "department": "部署・支店名（例: 法人営業部 / 富山支店）",
+  "title": "役職のみ（例: 課長 / 代表取締役）",
   "phone": "電話番号（携帯と固定があれば優先度の高い方1つ、半角ハイフン付き）",
   "email": "メールアドレス",
   "url": "WebサイトURL（https://から）",
-  "address": "郵便番号と住所（〒XXX-XXXX から）",
+  "zip": "郵便番号のみ（XXX-XXXX 形式、〒記号は不要）",
+  "address": "郵便番号を除いた住所（都道府県から建物名まで）",
   "industry": "業種・ジャンル（IT・Web / 金融・銀行 / 建設・不動産 / 士業 / コンサル / 製造・メーカー / 医療・福祉 / 飲食・小売 / 保険 など簡潔に1つ）"
 }`
           }
@@ -3848,15 +3886,19 @@
           const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
           const parsed = JSON.parse(cleaned);
 
+          const loc = splitZipAddress(parsed.zip || '', parsed.address || '');
           const fieldMap = {
             name: (parsed.name || '').trim(),
             kana: (parsed.kana || '').trim(),
             company: normalizeCompany(parsed.company || ''),
+            'company-kana': (parsed.companyKana || '').trim(),
+            department: toHalfWidthAscii(parsed.department || '').replace(/\s+/g, ' ').trim(),
             title: toHalfWidthAscii(parsed.title || '').replace(/\s+/g, ' ').trim(),
             phone: normalizePhone(parsed.phone || ''),
             email: normalizeEmail(parsed.email || ''),
             url: normalizeUrl(parsed.url || ''),
-            address: normalizeAddress(parsed.address || ''),
+            zip: loc.zip,
+            address: loc.address,
             industry: (parsed.industry || '').trim()
           };
           let filled = 0;
@@ -4157,11 +4199,12 @@
       function renderRolePresets() {
         const el = document.getElementById('role-presets');
         if (!el) return;
+        const presetLabels = new Set(getRoleTags().map((r) => r.label));
         el.innerHTML = getRoleTags().map((r) => {
           const active = state.pendingRoles.includes(r.label);
           return `<button type="button" data-role-preset="${esc(r.label)}" class="px-2.5 py-1 rounded-full border text-xs transition ${
-            active ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent font-medium' : 'bg-[var(--card)] border-[var(--border)] text-[var(--muted-foreground)] hover:border-[var(--primary)]'
-          }">${esc(r.label)}</button>`;
+            active ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent font-medium' : 'bg-[var(--card)] border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)]'
+          }">${active ? '✓ ' : '+ '}${esc(r.label)}</button>`;
         }).join('');
         el.querySelectorAll('[data-role-preset]').forEach((b) => {
           b.onclick = () => {
@@ -4170,30 +4213,67 @@
             if (idx >= 0) state.pendingRoles.splice(idx, 1);
             else state.pendingRoles.push(val);
             renderRolePresets();
-            renderChipList('f-roles-chips', state.pendingRoles, removeRole);
           };
         });
+        // Show below ONLY custom role tags that are not in presets (avoids confusing duplicates)
+        const customRoles = state.pendingRoles.filter((r) => !presetLabels.has(r));
+        const customEl = document.getElementById('f-roles-chips');
+        if (customEl) {
+          customEl.classList.toggle('hidden', customRoles.length === 0);
+          customEl.innerHTML = customRoles.map((v) =>
+            `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs bg-[var(--primary)]/15 text-[var(--primary)] border border-[var(--primary)]/30 font-medium">${esc(v)}<button type="button" data-rm-custom-role="${esc(v)}" class="hover:text-[var(--error)]">×</button></span>`
+          ).join('');
+          customEl.querySelectorAll('[data-rm-custom-role]').forEach((btn) => {
+            btn.onclick = () => {
+              state.pendingRoles = state.pendingRoles.filter((x) => x !== btn.dataset.rmCustomRole);
+              renderRolePresets();
+            };
+          });
+        }
       }
 
       function renderTraitPresets() {
         const el = document.getElementById('trait-presets');
         if (!el) return;
-        el.innerHTML = getHintTags().map((h) =>
-          `<button type="button" data-preset="${esc(h.label)}" data-is-event="${h.isEvent ? '1' : '0'}" class="px-2 py-0.5 rounded-full border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] text-xs text-[var(--muted-foreground)]">＋${h.isEvent ? '@' : '#'}${esc(h.label)}</button>`
-        ).join('');
+        const curEvent = (document.getElementById('f-event')?.value || '').trim();
+        const hintTags = getHintTags();
+        const presetTraitLabels = new Set(hintTags.filter((h) => !h.isEvent).map((h) => h.label));
+        el.innerHTML = hintTags.map((h) => {
+          const active = h.isEvent ? (curEvent === h.label) : state.pendingTraits.includes(h.label);
+          return `<button type="button" data-preset="${esc(h.label)}" data-is-event="${h.isEvent ? '1' : '0'}" class="px-2.5 py-1 rounded-full border text-xs transition ${
+            active ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent font-medium' : 'bg-[var(--card)] border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)]'
+          }">${active ? '✓ ' : '+ '}${h.isEvent ? '@' : '#'}${esc(h.label)}</button>`;
+        }).join('');
         el.querySelectorAll('[data-preset]').forEach((b) => {
           b.onclick = () => {
+            const val = b.dataset.preset;
             if (b.dataset.isEvent === '1') {
-              document.getElementById('f-event').value = b.dataset.preset;
-              showToast(`出会いの場「${b.dataset.preset}」をセットしました`);
+              const evInput = document.getElementById('f-event');
+              evInput.value = evInput.value.trim() === val ? '' : val;
+              renderTraitPresets();
               return;
             }
-            if (!state.pendingTraits.includes(b.dataset.preset)) {
-              state.pendingTraits.push(b.dataset.preset);
-              renderChipList('f-traits-chips', state.pendingTraits, removeTrait);
-            }
+            const idx = state.pendingTraits.indexOf(val);
+            if (idx >= 0) state.pendingTraits.splice(idx, 1);
+            else state.pendingTraits.push(val);
+            renderTraitPresets();
           };
         });
+        // Show below ONLY custom free-text hints that are not in presets (avoids confusing duplicates)
+        const customTraits = state.pendingTraits.filter((t) => !presetTraitLabels.has(t));
+        const customEl = document.getElementById('f-traits-chips');
+        if (customEl) {
+          customEl.classList.toggle('hidden', customTraits.length === 0);
+          customEl.innerHTML = customTraits.map((v) =>
+            `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs bg-[var(--primary)]/15 text-[var(--primary)] border border-[var(--primary)]/30 font-medium">#${esc(v)}<button type="button" data-rm-custom-trait="${esc(v)}" class="hover:text-[var(--error)]">×</button></span>`
+          ).join('');
+          customEl.querySelectorAll('[data-rm-custom-trait]').forEach((btn) => {
+            btn.onclick = () => {
+              state.pendingTraits = state.pendingTraits.filter((x) => x !== btn.dataset.rmCustomTrait);
+              renderTraitPresets();
+            };
+          });
+        }
       }
 
       function refreshDatalists() {
@@ -4254,15 +4334,11 @@
         setSlotPhoto('front', ''); setSlotPhoto('back', ''); setSlotPhoto('avatar', '');
         renderChipList('f-aliases-chips', state.pendingAliases, removeAlias);
         renderRolePresets();
-        renderChipList('f-roles-chips', state.pendingRoles, removeRole);
         renderTraitPresets();
-        renderChipList('f-traits-chips', state.pendingTraits, removeTrait);
         renderMyRelOptions([]);
         renderAiOcrStatus();
       }
       function removeAlias(i) { state.pendingAliases.splice(i, 1); renderChipList('f-aliases-chips', state.pendingAliases, removeAlias); }
-      function removeRole(i) { state.pendingRoles.splice(i, 1); renderRolePresets(); renderChipList('f-roles-chips', state.pendingRoles, removeRole); }
-      function removeTrait(i) { state.pendingTraits.splice(i, 1); renderChipList('f-traits-chips', state.pendingTraits, removeTrait); }
 
       function parseCardText(raw) {
         const lines = raw.split(/\r?\n/).map((l) => toHalfWidthAscii(l).trim()).filter(Boolean);
@@ -4292,7 +4368,8 @@
           } else left.push(line);
         }
         if (!name && left.length) name = left.find((l) => l.length >= 2 && l.length <= 14) || left[0];
-        return { name, company: normalizeCompany(company), title: title.trim(), phone: normalizePhone(phone), email: normalizeEmail(email), address: normalizeAddress(address), url: normalizeUrl(url) };
+        const loc = splitZipAddress('', address);
+        return { name, company: normalizeCompany(company), title: title.trim(), phone: normalizePhone(phone), email: normalizeEmail(email), zip: loc.zip, address: loc.address, url: normalizeUrl(url) };
       }
 
       async function saveCardForm(stayForNext = false) {
@@ -4301,19 +4378,23 @@
 
         const indVal = document.getElementById('f-industry').value.trim();
         const roleTags = [...new Set([...state.pendingRoles, ...(indVal ? [indVal] : [])])];
+        const loc = splitZipAddress(document.getElementById('f-zip').value, document.getElementById('f-address').value);
 
         const data = {
           name: nameVal,
           kana: document.getElementById('f-kana').value.trim(),
           aliases: [...state.pendingAliases],
           company: normalizeCompany(document.getElementById('f-company').value),
+          companyKana: document.getElementById('f-company-kana').value.trim(),
           industry: indVal || roleTags[0] || '',
           roleTags,
+          department: toHalfWidthAscii(document.getElementById('f-department').value).replace(/\s+/g, ' ').trim(),
           title: toHalfWidthAscii(document.getElementById('f-title').value).replace(/\s+/g, ' ').trim(),
           phone: normalizePhone(document.getElementById('f-phone').value),
           email: normalizeEmail(document.getElementById('f-email').value),
           url: normalizeUrl(document.getElementById('f-url').value),
-          address: normalizeAddress(document.getElementById('f-address').value),
+          zip: loc.zip,
+          address: loc.address,
           createdAt: document.getElementById('f-created-at').value || todayStr(),
           event: document.getElementById('f-event').value.trim(),
           favorite: document.getElementById('f-favorite').checked,
@@ -5001,7 +5082,7 @@
         const addTrait = () => {
           const inp = document.getElementById('f-trait-input');
           const v = inp.value.trim();
-          if (v && !state.pendingTraits.includes(v)) { state.pendingTraits.push(v); renderChipList('f-traits-chips', state.pendingTraits, removeTrait); }
+          if (v && !state.pendingTraits.includes(v)) { state.pendingTraits.push(v); renderTraitPresets(); }
           inp.value = '';
         };
         document.getElementById('btn-add-trait').onclick = addTrait;
@@ -5014,11 +5095,13 @@
         document.getElementById('btn-company-autofill').onclick = () => {
           const match = state.cards.find((c) => c.company === document.getElementById('f-company').value.trim());
           if (!match) return;
+          if (!document.getElementById('f-company-kana').value) document.getElementById('f-company-kana').value = match.companyKana || '';
+          if (!document.getElementById('f-zip').value) document.getElementById('f-zip').value = match.zip || '';
           if (!document.getElementById('f-address').value) document.getElementById('f-address').value = match.address || '';
           if (!document.getElementById('f-industry').value) document.getElementById('f-industry').value = match.industry || '';
           if (!document.getElementById('f-url').value) document.getElementById('f-url').value = match.url || '';
           document.getElementById('btn-company-autofill').classList.add('hidden');
-          showToast('同じ会社の住所・業界・HPを自動補完しました');
+          showToast('同じ会社のふりがな・住所・業界・HPを自動補完しました');
         };
 
         const toggleRouteFields = () => {
@@ -5075,19 +5158,20 @@
           state.pendingTraits = [...(c.traits || [])];
           renderChipList('f-aliases-chips', state.pendingAliases, removeAlias);
           renderRolePresets();
-          renderChipList('f-roles-chips', state.pendingRoles, removeRole);
           renderTraitPresets();
-          renderChipList('f-traits-chips', state.pendingTraits, removeTrait);
           renderMyRelOptions(getCardMyRels(c));
           document.getElementById('f-my-rel-note').value = c.myRelNote || '';
           document.getElementById('f-name').value = c.name || '';
           document.getElementById('f-kana').value = c.kana || '';
           document.getElementById('f-company').value = c.company || '';
+          document.getElementById('f-company-kana').value = c.companyKana || '';
           document.getElementById('f-industry').value = c.industry || '';
+          document.getElementById('f-department').value = c.department || '';
           document.getElementById('f-title').value = c.title || '';
           document.getElementById('f-phone').value = c.phone || '';
           document.getElementById('f-email').value = c.email || '';
           document.getElementById('f-url').value = c.url || '';
+          document.getElementById('f-zip').value = c.zip || '';
           document.getElementById('f-address').value = c.address || '';
           document.getElementById('f-created-at').value = c.createdAt || todayStr();
           document.getElementById('f-event').value = c.event || '';
