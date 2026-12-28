@@ -56,6 +56,11 @@
         "photo": { "type": "string", "maxLength": 140000 },
         "photoBack": { "type": "string", "maxLength": 140000 },
         "avatarPhoto": { "type": "string", "maxLength": 45000 },
+        "aliases": { "type": "array", "items": { "type": "string" } },
+        "contacts": { "type": "array", "items": { "type": "object" } },
+        "careers": { "type": "array", "items": { "type": "object" } },
+        "sns": { "type": "object" },
+        "conversation": { "type": "object" },
         "createdAt": { "type": "string", "maxLength": 40 },
         "lastContactAt": { "type": "string", "maxLength": 40 }
       },

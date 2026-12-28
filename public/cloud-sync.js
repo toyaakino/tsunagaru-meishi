@@ -160,19 +160,10 @@ const genInviteCode = (prefix = 'LC') => `${prefix}-${Math.random().toString(36)
 const toast = (msg) => window.LinkCardApp?.showToast?.(msg);
 
 function handleFirestoreError(error, operationType, path) {
-  const u = auth?.currentUser;
   const errInfo = {
     error: error instanceof Error ? error.message : String(error),
     operationType,
-    path,
-    authInfo: {
-      userId: u?.uid || null,
-      email: u?.email || null,
-      emailVerified: u?.emailVerified ?? null,
-      isAnonymous: u?.isAnonymous ?? null,
-      tenantId: u?.tenantId || null,
-      providerInfo: u?.providerData?.map((p) => ({ providerId: p.providerId, email: p.email })) || []
-    }
+    path
   };
   console.error('Firestore Error:', JSON.stringify(errInfo));
   toast('クラウド同期でエラーが発生しました');
@@ -305,11 +296,37 @@ async function buildFirestoreCardPayload(uid, c) {
     compressDataUrlForCloud(c.photoBack, 800, CLOUD_PHOTO_MAX_CHARS),
     compressDataUrlForCloud(c.avatarPhoto, 240, CLOUD_AVATAR_MAX_CHARS)
   ]);
+  const safeContacts = (Array.isArray(c.contacts) ? c.contacts : []).slice(0, 50).map((ct) => ({
+    id: String(ct?.id || '').slice(0, 64),
+    date: String(ct?.date || todayStr()).slice(0, 20),
+    type: String(ct?.type || '対面').slice(0, 30),
+    note: String(ct?.note || '').slice(0, 300),
+    auto: !!ct?.auto
+  }));
+  const safeCareers = (Array.isArray(c.careers) ? c.careers : []).slice(0, 20).map((cr) => ({
+    id: String(cr?.id || '').slice(0, 64),
+    date: String(cr?.date || todayStr()).slice(0, 20),
+    company: String(cr?.company || '').slice(0, 120),
+    title: String(cr?.title || '').slice(0, 80)
+  }));
+  const safeSns = {
+    x: String(c.sns?.x || '').slice(0, 240),
+    instagram: String(c.sns?.instagram || '').slice(0, 240),
+    facebook: String(c.sns?.facebook || '').slice(0, 240),
+    linkedin: String(c.sns?.linkedin || '').slice(0, 240)
+  };
+  const safeConv = {
+    hobby: String(c.conversation?.hobby || '').slice(0, 120),
+    hometown: String(c.conversation?.hometown || '').slice(0, 120),
+    food: String(c.conversation?.food || '').slice(0, 120),
+    gift: String(c.conversation?.gift || '').slice(0, 120)
+  };
   return {
     ownerId: uid,
     cardId: String(c.id || '').slice(0, 128),
     name: String(c.name || '名称未設定').slice(0, 80),
     kana: String(c.kana || '').slice(0, 80),
+    aliases: (Array.isArray(c.aliases) ? c.aliases : []).slice(0, 10).map((s) => String(s).slice(0, 60)),
     company: String(c.company || '').slice(0, 120),
     companyKana: String(c.companyKana || '').slice(0, 120),
     branch: String(c.branch || '').slice(0, 80),
@@ -337,6 +354,10 @@ async function buildFirestoreCardPayload(uid, c) {
     photo,
     photoBack,
     avatarPhoto,
+    contacts: safeContacts,
+    careers: safeCareers,
+    sns: safeSns,
+    conversation: safeConv,
     createdAt: String(c.createdAt || todayStr()).slice(0, 40),
     lastContactAt: String(c.lastContactAt || todayStr()).slice(0, 40)
   };
@@ -583,11 +604,14 @@ function attachListeners(user) {
         mergedMap.set(localId, app.migrateCard({
           ...(local || {}),
           ...remote,
+          aliases: Array.isArray(remote.aliases) ? remote.aliases : (local?.aliases || []),
           photo: local?.photo || remote.photo || '',
           photoBack: local?.photoBack || remote.photoBack || '',
           avatarPhoto: local?.avatarPhoto || remote.avatarPhoto || '',
-          contacts: local?.contacts || [],
-          careers: local?.careers || []
+          contacts: Array.isArray(remote.contacts) && remote.contacts.length ? remote.contacts : (local?.contacts || []),
+          careers: Array.isArray(remote.careers) && remote.careers.length ? remote.careers : (local?.careers || []),
+          sns: { ...(local?.sns || {}), ...(remote.sns || {}) },
+          conversation: { ...(local?.conversation || {}), ...(remote.conversation || {}) }
         }));
       });
       const merged = [...mergedMap.values()];
@@ -1176,9 +1200,15 @@ function bindCloudEvents() {
   });
   document.getElementById('btn-cloud-profile-close')?.addEventListener('click', () => document.getElementById('modal-cloud-profile')?.classList.add('hidden'));
   document.getElementById('btn-cloud-signout')?.addEventListener('click', async () => {
+    const wipeLocal = confirm('ログアウトします。\nこの端末内に保存されている名刺データとAPIキーも消去しますか？（共有PC・他人の端末の場合は「OK」をおすすめします）');
     await signOut(auth);
     document.getElementById('modal-cloud-profile')?.classList.add('hidden');
-    toast('ログアウトしました');
+    if (wipeLocal) {
+      await window.LinkCardApp?.clearLocalData?.();
+      toast('ログアウトし、この端末内の名刺データとAPIキーを消去しました');
+    } else {
+      toast('ログアウトしました');
+    }
   });
   document.getElementById('cloud-profile-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -1310,9 +1340,32 @@ function bindCloudEvents() {
   });
 }
 
+async function syncCardsBatch(cards = [], relations = []) {
+  if (!cloud.user || !db) return;
+  for (const c of cards) {
+    await syncCardToCloud(c, { silent: true });
+  }
+  for (const r of relations) {
+    await syncRelationToCloud(r, { silent: true });
+  }
+  await matchRegisteredCardsWithCloud();
+}
+
+async function deleteAllFromCloud(cards = [], relations = []) {
+  if (!cloud.user || !db) return;
+  for (const c of cards) {
+    await deleteCardFromCloud(c);
+  }
+  for (const r of relations) {
+    await deleteRelationFromCloud(r.id);
+  }
+}
+
 window.LinkCardCloud = {
   syncCard: syncCardToCloud,
+  syncCardsBatch,
   deleteCard: deleteCardFromCloud,
+  deleteAllFromCloud,
   syncRelation: syncRelationToCloud,
   deleteRelation: deleteRelationFromCloud,
   renderTeamCheckboxes,

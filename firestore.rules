@@ -108,17 +108,19 @@ service cloud.firestore {
     function isValidCard(data) {
       return data.keys().hasAll(['ownerId', 'name', 'shareLevel', 'createdAt'])
         && data.keys().hasOnly([
-          'ownerId', 'cardId', 'name', 'kana', 'company', 'companyKana', 'branch',
+          'ownerId', 'cardId', 'name', 'kana', 'aliases', 'company', 'companyKana', 'branch',
           'department', 'department2', 'title', 'qualifications', 'industry',
           'phone', 'mobile', 'email', 'zip', 'address', 'url', 'event',
           'memo', 'memoPublic', 'roleTags', 'traits', 'myRels', 'myRelNote',
           'favorite', 'shareLevel', 'teamIds', 'photo', 'photoBack', 'avatarPhoto',
+          'contacts', 'careers', 'sns', 'conversation',
           'createdAt', 'lastContactAt'
         ])
         && isNonEmptyString(data.ownerId, 128)
         && isOptionalString(data.get('cardId', ''), 128)
         && isNonEmptyString(data.name, 80)
         && isOptionalString(data.get('kana', ''), 80)
+        && data.get('aliases', []) is list && data.get('aliases', []).size() <= 10
         && isOptionalString(data.get('company', ''), 120)
         && isOptionalString(data.get('companyKana', ''), 120)
         && isOptionalString(data.get('branch', ''), 80)
@@ -146,6 +148,12 @@ service cloud.firestore {
         && isOptionalImageDataUrl(data.get('photo', ''), 140000)
         && isOptionalImageDataUrl(data.get('photoBack', ''), 140000)
         && isOptionalImageDataUrl(data.get('avatarPhoto', ''), 45000)
+        && data.get('contacts', []) is list && data.get('contacts', []).size() <= 50
+        && data.get('careers', []) is list && data.get('careers', []).size() <= 20
+        && data.get('sns', {}) is map
+        && data.get('sns', {}).keys().hasOnly(['x', 'instagram', 'facebook', 'linkedin'])
+        && data.get('conversation', {}) is map
+        && data.get('conversation', {}).keys().hasOnly(['hobby', 'hometown', 'food', 'gift'])
         && isNonEmptyString(data.createdAt, 40)
         && isOptionalString(data.get('lastContactAt', ''), 40);
     }

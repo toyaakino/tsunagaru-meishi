@@ -16,7 +16,47 @@ const adminAuth = admin.auth();
 const adminDb = getFirestore(admin.app(), firebaseConfig.firestoreDatabaseId);
 
 const app = express();
-app.use(express.json({ limit: '1mb' }));
+app.disable('x-powered-by');
+app.set('trust proxy', 1);
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()');
+  next();
+});
+app.use(express.json({ limit: '256kb' }));
+
+// Lightweight in-memory rate limiter for API protection (brute-force & enumeration defense)
+function createRateLimiter(maxRequests, windowMs) {
+  const buckets = new Map();
+  return (req, res, next) => {
+    const key = `${req.user?.uid || req.ip || 'anon'}:${req.path}`;
+    const now = Date.now();
+    const rec = buckets.get(key);
+    if (!rec || now - rec.start > windowMs) {
+      buckets.set(key, { start: now, count: 1 });
+      if (buckets.size > 5000) {
+        for (const [k, v] of buckets) {
+          if (now - v.start > windowMs) buckets.delete(k);
+        }
+      }
+      return next();
+    }
+    rec.count += 1;
+    if (rec.count > maxRequests) {
+      return res.status(429).json({ error: 'リクエストが多すぎます。少し時間をおいてからお試しください' });
+    }
+    return next();
+  };
+}
+const strictApiLimiter = createRateLimiter(15, 60 * 1000);
+const normalApiLimiter = createRateLimiter(60, 60 * 1000);
+app.use('/api/cards/match-users', strictApiLimiter);
+app.use('/api/connections', strictApiLimiter);
+app.use('/api/teams/join', strictApiLimiter);
+app.use('/api/intro-requests', strictApiLimiter);
+app.use('/api', normalApiLimiter);
 
 async function requireAuth(req, res, next) {
   const authHeader = req.headers.authorization || '';

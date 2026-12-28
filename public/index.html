@@ -2872,9 +2872,9 @@
 
           // Default card icon: Business card photo -> Face avatar -> Crisp mini business card monogram
           const thumbHtml = c.photo
-            ? `<div class="w-14 h-10 rounded-lg overflow-hidden shrink-0 border-2 bg-[var(--background)] shadow-sm" style="border-color:${rec.color}"><img src="${c.photo}" class="w-full h-full object-cover" alt="${esc(c.name)}の名刺" /></div>`
-            : (c.avatarPhoto
-              ? `<img src="${c.avatarPhoto}" class="w-11 h-11 rounded-full object-cover shrink-0 border-2" style="border-color:${rec.color}" alt="${esc(c.name)}" />`
+            ? `<div class="w-14 h-10 rounded-lg overflow-hidden shrink-0 border-2 bg-[var(--background)] shadow-sm" style="border-color:${rec.color}"><img src="${safeImgSrc(c.photo)}" class="w-full h-full object-cover" alt="${esc(c.name)}の名刺" /></div>`
+            : (c.avatarPhoto && safeImgSrc(c.avatarPhoto)
+              ? `<img src="${safeImgSrc(c.avatarPhoto)}" class="w-11 h-11 rounded-full object-cover shrink-0 border-2" style="border-color:${rec.color}" alt="${esc(c.name)}" />`
               : `<div class="w-14 h-10 rounded-lg shrink-0 border border-[var(--border)] bg-[var(--background)] flex flex-col justify-between p-1.5 relative overflow-hidden" style="border-left:3px solid ${color}">
                   <div class="text-[10px] font-bold leading-none truncate text-[var(--foreground)]">${esc(initials(c.name))}</div>
                   <div class="space-y-0.5"><div class="h-0.5 w-7 rounded bg-[var(--muted-foreground)]/35"></div><div class="h-0.5 w-5 rounded bg-[var(--muted-foreground)]/25"></div></div>
@@ -2931,6 +2931,7 @@
             if (!card) return;
             card.favorite = !card.favorite;
             save();
+            window.LinkCardCloud?.syncCard?.(card);
             renderList();
           };
         });
@@ -2940,13 +2941,38 @@
             const card = getCardById(btn.dataset.cardDel);
             if (!card) return;
             if (!confirm(`「${card.name}」さんの名刺を削除しますか？`)) return;
+            const removedRels = state.relations.filter((r) => r.fromId === card.id || r.toId === card.id);
             state.cards = state.cards.filter((x) => x.id !== card.id);
             state.relations = state.relations.filter((r) => r.fromId !== card.id && r.toId !== card.id);
             await save();
+            window.LinkCardCloud?.deleteCard?.(card);
+            removedRels.forEach((r) => window.LinkCardCloud?.deleteRelation?.(r.id));
             renderList();
             showToast(`${card.name}さんの名刺を削除しました`);
           };
         });
+      }
+
+      function safeHttpUrl(u) {
+        if (!u || typeof u !== 'string') return '';
+        const trimmed = u.trim();
+        try {
+          const parsed = new URL(trimmed, window.location.origin);
+          if (parsed.protocol === 'http:' || parsed.protocol === 'https:') return parsed.href;
+        } catch (_) {}
+        return '';
+      }
+
+      function safeImgSrc(u) {
+        if (!u || typeof u !== 'string') return '';
+        if (
+          u.startsWith('data:image/jpeg;base64,') ||
+          u.startsWith('data:image/png;base64,') ||
+          u.startsWith('data:image/webp;base64,')
+        ) {
+          return esc(u);
+        }
+        return '';
       }
 
       // ============================================================
@@ -3038,25 +3064,27 @@
           </div>`;
 
         // Business card photos (Front + Back clickable for Lightbox #7, #10)
-        const photoHtml = (c.photo || c.photoBack) ? `
-          <div class="grid grid-cols-${c.photo && c.photoBack ? '2' : '1'} gap-2">
-            ${c.photo ? `<div data-open-lb="front" class="cursor-zoom-in rounded-xl overflow-hidden border border-[var(--border)] bg-[var(--background)] relative group">
-              <img src="${c.photo}" class="w-full max-h-48 object-contain" alt="名刺表面" />
+        const safeFront = safeImgSrc(c.photo);
+        const safeBack = safeImgSrc(c.photoBack);
+        const photoHtml = (safeFront || safeBack) ? `
+          <div class="grid grid-cols-${safeFront && safeBack ? '2' : '1'} gap-2">
+            ${safeFront ? `<div data-open-lb="front" class="cursor-zoom-in rounded-xl overflow-hidden border border-[var(--border)] bg-[var(--background)] relative group">
+              <img src="${safeFront}" class="w-full max-h-48 object-contain" alt="名刺表面" />
               <span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-black/65 text-white text-xs backdrop-blur">表面・拡大</span>
             </div>` : ''}
-            ${c.photoBack ? `<div data-open-lb="back" class="cursor-zoom-in rounded-xl overflow-hidden border border-[var(--border)] bg-[var(--background)] relative group">
-              <img src="${c.photoBack}" class="w-full max-h-48 object-contain" alt="名刺裏面" />
+            ${safeBack ? `<div data-open-lb="back" class="cursor-zoom-in rounded-xl overflow-hidden border border-[var(--border)] bg-[var(--background)] relative group">
+              <img src="${safeBack}" class="w-full max-h-48 object-contain" alt="名刺裏面" />
               <span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-black/65 text-white text-xs backdrop-blur">裏面・拡大</span>
             </div>` : ''}
           </div>` : `<button type="button" id="act-add-photo-quick" class="w-full py-3 px-3 rounded-xl border border-dashed border-[var(--border)] hover:border-[var(--primary)] bg-[var(--background)]/40 text-xs text-[var(--muted-foreground)] hover:text-[var(--primary)] flex items-center justify-center gap-2 transition">${ICON('camera', 'w-4 h-4')}<span>名刺の画像がまだありません（タップして登録）</span></button>`;
 
-        // SNS & URL (#18)
+        // SNS & URL (#18) — strictly allow http/https only to block javascript: XSS
         const snsLinks = [
-          c.url && { label: '会社HP', url: c.url },
-          c.sns?.x && { label: 'X', url: c.sns.x },
-          c.sns?.instagram && { label: 'Instagram', url: c.sns.instagram },
-          c.sns?.facebook && { label: 'Facebook', url: c.sns.facebook },
-          c.sns?.linkedin && { label: 'LinkedIn', url: c.sns.linkedin }
+          safeHttpUrl(c.url) && { label: '会社HP', url: safeHttpUrl(c.url) },
+          safeHttpUrl(c.sns?.x) && { label: 'X', url: safeHttpUrl(c.sns.x) },
+          safeHttpUrl(c.sns?.instagram) && { label: 'Instagram', url: safeHttpUrl(c.sns.instagram) },
+          safeHttpUrl(c.sns?.facebook) && { label: 'Facebook', url: safeHttpUrl(c.sns.facebook) },
+          safeHttpUrl(c.sns?.linkedin) && { label: 'LinkedIn', url: safeHttpUrl(c.sns.linkedin) }
         ].filter(Boolean);
 
         // Conversation Topics (#15)
@@ -4050,7 +4078,10 @@
             imported++;
           }
           if (imported > 0 || skipped > 0) {
-            if (imported > 0) await save();
+            if (imported > 0) {
+              await save();
+              window.LinkCardCloud?.syncCardsBatch?.(state.cards.slice(0, imported));
+            }
             setView('list');
             showToast(`CSV取込完了：新規 ${imported}件${skipped ? `（重複 ${skipped}件スキップ）` : ''}`);
           } else {
@@ -4110,7 +4141,10 @@
             imported++;
           }
           if (imported > 0 || skipped > 0) {
-            if (imported > 0) await save();
+            if (imported > 0) {
+              await save();
+              window.LinkCardCloud?.syncCardsBatch?.(state.cards.slice(0, imported));
+            }
             setView('list');
             showToast(`vCard取込完了：新規 ${imported}件${skipped ? `（重複 ${skipped}件スキップ）` : ''}`);
           } else {
@@ -4644,6 +4678,7 @@
         resetScanForm(false);
         renderScanSnapQueue();
         await save();
+        window.LinkCardCloud?.syncCardsBatch?.(state.cards.slice(0, total));
         setView('list');
         showToast(useAi ? `✨ ${total}人分を一括登録しました（うちAI読取成功 ${aiSuccess}件）` : `${total}人分の名刺をまとめて一括登録しました！`);
       }
@@ -4854,15 +4889,22 @@
           if (r.toId === dropId) r.toId = keepId;
         });
         const seenRel = new Set();
+        const droppedRelIds = [];
+        const updatedRels = [];
         state.relations = state.relations.filter((r) => {
-          if (r.fromId === r.toId) return false;
+          if (r.fromId === r.toId) { droppedRelIds.push(r.id); return false; }
           const rk = `${r.fromId}|${r.toId}|${r.type}|${r.customLabel || ''}`;
-          if (seenRel.has(rk)) return false;
+          if (seenRel.has(rk)) { droppedRelIds.push(r.id); return false; }
           seenRel.add(rk);
+          if (r.fromId === keepId || r.toId === keepId) updatedRels.push(r);
           return true;
         });
         state.cards = state.cards.filter((c) => c.id !== dropId);
         save();
+        window.LinkCardCloud?.syncCard?.(a);
+        window.LinkCardCloud?.deleteCard?.(b);
+        updatedRels.forEach((r) => window.LinkCardCloud?.syncRelation?.(r));
+        droppedRelIds.forEach((rid) => window.LinkCardCloud?.deleteRelation?.(rid));
         renderInsights();
         showToast(`${a.name}さんの名刺を1枚に統合しました`);
       }
@@ -5201,7 +5243,11 @@
       function buildBackupFile(fmt) {
         const d = todayStr();
         if (fmt === 'csv') {
-          const csvEsc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+          const csvEsc = (v) => {
+            let s = String(v ?? '');
+            if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+            return `"${s.replace(/"/g, '""')}"`;
+          };
           const header = ['登録日', '最終接点日', 'お気に入り', '氏名', 'ふりがな', '別名', '特徴タグ', '出会った場', '私との関係', '会社名', '会社名ふりがな', '支店・拠点', '業界', '部署1', '部署2', '役職', '資格', '電話番号', '携帯・直通', 'メール', '郵便番号', '住所', 'URL', '繋がり', 'メモ'];
           const rows = state.cards.map((c) => {
             const rels = state.relations.filter((r) => r.fromId === c.id || r.toId === c.id).map((r) => {
@@ -6035,7 +6081,7 @@
         document.getElementById('modal-detail').onclick = (e) => { if (e.target.id === 'modal-detail') closeDetail(); };
         document.getElementById('detail-btn-fav').onclick = () => {
           const c = getCardById(state.selectedCardId); if (!c) return;
-          c.favorite = !c.favorite; save(); openDetail(c.id); renderList();
+          c.favorite = !c.favorite; save(); window.LinkCardCloud?.syncCard?.(c); openDetail(c.id); renderList();
         };
         document.getElementById('detail-btn-graph').onclick = () => {
           state.graphFocusId = state.selectedCardId; state.graphMode = 'network';
@@ -6384,11 +6430,14 @@
         const clearAllBtn = document.getElementById('btn-clear-all-cards');
         if (clearAllBtn) {
           clearAllBtn.onclick = async () => {
-            if (!confirm('登録されているすべての名刺と繋がりを消去して、空の状態から始めますか？\n※必要なデータは先にバックアップを保存してください。')) return;
+            if (!confirm('登録されているすべての名刺と繋がりを消去して、空の状態から始めますか？\n※ログイン中はクラウド上の名刺も削除されます。必要なデータは先にバックアップしてください。')) return;
+            const prevCards = [...state.cards];
+            const prevRels = [...state.relations];
             state.cards = [];
             state.relations = [];
             state.nodePositions = {}; state.graphFocusId = ''; state.pathNodes = null; state.pathEdgeKeys = null;
             await save(false);
+            window.LinkCardCloud?.deleteAllFromCloud?.(prevCards, prevRels);
             closeMenuDrawer();
             setView('list');
             showToast('名刺をすべて消去しました。新しい名刺を追加しましょう！');
@@ -6478,6 +6527,14 @@
       function playOpeningSplash() {
         const el = document.getElementById('opening-splash');
         if (!el) return;
+        const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        let seen = false;
+        try { seen = localStorage.getItem('linkcard_splash_seen') === '1'; } catch (_) {}
+        if (seen || reducedMotion) {
+          el.classList.add('hidden');
+          return;
+        }
+        try { localStorage.setItem('linkcard_splash_seen', '1'); } catch (_) {}
         el.classList.remove('hidden', 'splash-hide');
         let dismissed = false;
         let t1 = null, t2 = null;
@@ -6492,7 +6549,7 @@
           }, 320);
         };
         el.onclick = dismiss;
-        t1 = setTimeout(dismiss, 2850);
+        t1 = setTimeout(dismiss, 2400);
       }
 
       window.LinkCardApp = {
@@ -6501,6 +6558,25 @@
         save,
         setView,
         showToast,
+        clearLocalData: async () => {
+          state.cards = [];
+          state.relations = [];
+          state.nodePositions = {};
+          state.graphFocusId = '';
+          state.pathNodes = null;
+          state.pathEdgeKeys = null;
+          state.settings.geminiApiKey = '';
+          state.settings.passcodeHash = '';
+          try {
+            localStorage.removeItem('tsunagaru_meishi_v2');
+            localStorage.removeItem('linkcard_gemini_model');
+          } catch (_) {}
+          await save(false);
+          renderList();
+          if (state.view === 'graph') renderGraphOrTree();
+          if (state.view === 'insights') renderInsights();
+          updateAiOcrStatusBadge?.();
+        },
         refreshAll: () => {
           renderList();
           if (state.view === 'graph') { initNodePositions(); renderGraphControls(); renderGraphOrTree(); }
