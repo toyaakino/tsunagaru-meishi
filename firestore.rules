@@ -111,7 +111,7 @@ service cloud.firestore {
           'ownerId', 'cardId', 'name', 'kana', 'aliases', 'company', 'companyKana', 'branch',
           'department', 'department2', 'title', 'qualifications', 'industry',
           'phone', 'mobile', 'fax', 'email', 'zip', 'address', 'url', 'event',
-          'memo', 'memoPublic', 'roleTags', 'traits', 'myRels', 'myRelNote',
+          'memo', 'memoPublic', 'roleTags', 'traits', 'specialties', 'warmth', 'authority', 'myRels', 'myRelNote',
           'favorite', 'shareLevel', 'teamIds', 'photo', 'photoBack', 'avatarPhoto',
           'contacts', 'careers', 'sns', 'conversation',
           'createdAt', 'lastContactAt'
@@ -141,6 +141,9 @@ service cloud.firestore {
         && isOptionalString(data.get('memoPublic', ''), 240)
         && data.get('roleTags', []) is list && data.get('roleTags', []).size() <= 10
         && data.get('traits', []) is list && data.get('traits', []).size() <= 15
+        && data.get('specialties', []) is list && data.get('specialties', []).size() <= 8
+        && (data.get('warmth', '') == '' || data.get('warmth', '') == 'hot' || data.get('warmth', '') == 'warm' || data.get('warmth', '') == 'cold')
+        && (data.get('authority', '') == '' || data.get('authority', '') == 'exec' || data.get('authority', '') == 'manager' || data.get('authority', '') == 'staff')
         && data.get('myRels', []) is list && data.get('myRels', []).size() <= 10
         && isOptionalString(data.get('myRelNote', ''), 200)
         && data.get('favorite', false) is bool

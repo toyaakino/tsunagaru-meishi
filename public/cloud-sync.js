@@ -375,6 +375,9 @@ async function buildFirestoreCardPayload(uid, c) {
     memoPublic: String(c.memoPublic || '').slice(0, 240),
     roleTags: (Array.isArray(c.roleTags) ? c.roleTags : []).slice(0, 10).map((s) => String(s).slice(0, 40)),
     traits: (Array.isArray(c.traits) ? c.traits : []).slice(0, 15).map((s) => String(s).slice(0, 40)),
+    specialties: (Array.isArray(c.specialties) ? c.specialties : []).slice(0, 8).map((s) => String(s).slice(0, 40)),
+    warmth: ['hot', 'warm', 'cold'].includes(c.warmth) ? c.warmth : '',
+    authority: ['exec', 'manager', 'staff'].includes(c.authority) ? c.authority : '',
     myRels: (Array.isArray(c.myRels) ? c.myRels : []).slice(0, 10).map((s) => String(s).slice(0, 40)),
     myRelNote: String(c.myRelNote || '').slice(0, 200),
     favorite: !!c.favorite,
@@ -1847,6 +1850,10 @@ window.LinkCardCloud = {
   callServerOcr: async (front, back) => apiFetch('/api/ocr', {
     method: 'POST',
     body: JSON.stringify({ front: front || '', back: back || '' })
+  }),
+  callAiTagCards: async (items) => apiFetch('/api/ai-tag-cards', {
+    method: 'POST',
+    body: JSON.stringify({ items: Array.isArray(items) ? items : [] })
   }),
   getTeams: () => cloud.teams || [],
   getPublicMapInfoForCard,

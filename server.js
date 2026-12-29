@@ -681,9 +681,17 @@ app.get('/api/teams/:teamId/map', requireAuth, async (req, res) => {
 
 // Standard AI-OCR proxy (uses server-managed GEMINI_API_KEY; never exposed to clients)
 let cachedServerGeminiModel = '';
-const SERVER_OCR_PROMPT = `あなたは日本語・英語の名刺を正確に読み取るAI-OCRです。添付された名刺画像（表面・裏面）から情報を抽出し、必ず次のJSON形式のみで返してください。読み取れない項目は空文字 "" にしてください。
+const STANDARD_INDUSTRIES = [
+  'IT・Web', '金融・銀行', '保険', '建設・不動産', '士業・コンサル',
+  '製造・メーカー', '医療・福祉', '飲食・サービス', '印刷・デザイン',
+  '広告・マーケ', '商社・卸売', '運輸・物流', '教育・人材', '行政・団体', 'その他'
+];
+const SERVER_OCR_PROMPT = `あなたは日本語・英語の名刺を正確に読み取るAI-OCRです。添付された名刺画像（表面・裏面）から情報を抽出し、必ず次のJSON形式のみで返してください。読み取れない項目は空文字 ""（配列は []）にしてください。
 ※「kana（氏名ふりがな）」と「companyKana（会社名ふりがな）」は、名刺にふりがなやローマ字が印字されていなくても、漢字・英語から最も自然な読みをひらがなで必ず予測して入力してください。
 ※固定電話（会社・代表・直通）は "phone"、携帯電話（090/080/070等）は "mobile"、FAX番号は "fax" に分けて入れてください。
+※"industry" は必ず次の15分類から最も近い1つを選んでください: ${STANDARD_INDUSTRIES.join(' / ')}
+※"authority" は役職から決裁レベルを判定し "exec"（代表・社長・役員・CEO・理事長・取締役・パートナー等）/ "manager"（部長・課長・支店長・所長・マネージャー・室長・リーダー等）/ "staff"（一般・担当・役職なし）/ "" のいずれかを入れてください。
+※"specialties" は名刺の資格・部署・事業内容・裏面情報から得意分野・専門領域の短い日本語キーワードを最大3個まで配列で抽出してください（例: ["相続", "事業承継", "不動産仲介"]）。
 {
   "name": "氏名（姓と名の間に半角スペース1つ）",
   "kana": "氏名のふりがな（ひらがな・名刺に無くても漢字や英語から必ず予測、姓と名の間に半角スペース1つ）",
@@ -701,8 +709,152 @@ const SERVER_OCR_PROMPT = `あなたは日本語・英語の名刺を正確に�
   "url": "WebサイトURL（https://から）",
   "zip": "郵便番号のみ（XXX-XXXX 形式、〒記号は不要）",
   "address": "郵便番号を除いた住所（都道府県から建物名まで）",
-  "industry": "業種・ジャンル（IT・Web / 金融・銀行 / 建設・不動産 / 士業 / コンサル / 製造・メーカー / 医療・福祉 / 飲食・小売 / 保険 など簡潔に1つ）"
+  "industry": "上記15分類から1つ",
+  "authority": "exec / manager / staff / 空文字",
+  "specialties": ["得意分野1", "得意分野2"]
 }`;
+
+function heuristicTagCard(item) {
+  const title = String(item.title || '');
+  const company = String(item.company || '');
+  const dept = `${item.department || ''} ${item.department2 || ''}`;
+  const qual = String(item.qualifications || '');
+  const memo = String(item.memo || '');
+  const all = `${company} ${dept} ${title} ${qual} ${memo}`;
+
+  let authority = '';
+  if (/(代表|社長|会長|副社長|専務|常務|取締役|執行役員|役員|理事長|理事|院長|所長|CEO|COO|CFO|CTO|Found|オーナー|パートナー|支社長)/i.test(title)) {
+    authority = 'exec';
+  } else if (/(部長|次長|課長|室長|支店長|店長|工場長|マネージャー|マネジャー|リーダー|主任|係長|統括|ディレクター|チーフ|Manager|Director|Head)/i.test(title)) {
+    authority = 'manager';
+  } else if (title.trim()) {
+    authority = 'staff';
+  }
+
+  let industry = String(item.industry || '').trim();
+  if (!STANDARD_INDUSTRIES.includes(industry)) {
+    if (/(税理士|弁護士|司法書士|行政書士|社労士|社会保険労務士|公認会計士|弁理士|会計事務所|法律事務所|コンサル|アドバイザ)/i.test(all)) industry = '士業・コンサル';
+    else if (/(銀行|信用金庫|信金|証券|ファイナンス|リース|投資|VC|キャピタル|金融)/i.test(all)) industry = '金融・銀行';
+    else if (/(保険|生命|損保|共済|ファイナンシャルプランナー|FP)/i.test(all)) industry = '保険';
+    else if (/(建設|建築|不動産|ハウジング|ホーム|工務店|土木|設計|内装|リフォーム|設備|電気工事|住宅|地所)/i.test(all)) industry = '建設・不動産';
+    else if (/(システム|ソフト|テック|デジタル|IT|Web|クラウド|AI|DX|アプリ|通信|ネットワーク|エンジニア)/i.test(all)) industry = 'IT・Web';
+    else if (/(印刷|デザイン|制作|クリエイティブ|スタジオ|出版|映像|動画|写真)/i.test(all)) industry = '印刷・デザイン';
+    else if (/(広告|マーケ|PR|プロモーション|メディア|代理店|SNS)/i.test(all)) industry = '広告・マーケ';
+    else if (/(病院|クリニック|医院|歯科|薬局|介護|福祉|医療|整骨|整体|看護)/i.test(all)) industry = '医療・福祉';
+    else if (/(飲食|レストラン|カフェ|ホテル|旅館|美容|サロン|小売|ショップ|フード|食品販売|サービス)/i.test(all)) industry = '飲食・サービス';
+    else if (/(製作所|工業|精機|化学|金属|電子|電機|食品工業|製薬|工場|製造|メーカー)/i.test(all)) industry = '製造・メーカー';
+    else if (/(商事|物産|商社|卸|トレード|貿易|販売)/i.test(all)) industry = '商社・卸売';
+    else if (/(運輸|運送|物流|ロジ|倉庫|海運|交通|タクシー)/i.test(all)) industry = '運輸・物流';
+    else if (/(大学|学校|塾|教育|研修|人材|採用|派遣|キャリア)/i.test(all)) industry = '教育・人材';
+    else if (/(市役所|県庁|区役所|省|商工会議所|協会|財団|NPO|組合|社団法人)/i.test(all)) industry = '行政・団体';
+    else industry = '';
+  }
+
+  const specs = [];
+  const addSpec = (s) => { if (s && !specs.includes(s) && specs.length < 3) specs.push(s); };
+  const qualMatches = qual.match(/(税理士|公認会計士|弁護士|司法書士|行政書士|社会保険労務士|社労士|中小企業診断士|一級建築士|二級建築士|宅地建物取引士|宅建士|ファイナンシャルプランナー|FP)/g);
+  if (qualMatches) qualMatches.forEach(addSpec);
+  const kwRules = [
+    [/相続|事業承継/, '相続・事業承継'], [/補助金|助成金/, '補助金・助成金'], [/M&A|買収|売却/i, 'M&A'],
+    [/採用|求人|人材/, '採用支援'], [/Web制作|ホームページ|LP/i, 'Web制作'], [/SNS|Instagram|TikTok/i, 'SNS集客'],
+    [/内装|店舗設計|リフォーム/, '店舗・内装'], [/不動産仲介|売買|賃貸/, '不動産仲介'], [/融資|資金調達/, '資金調達'],
+    [/DX|システム開発|クラウド|AI/i, 'DX・AI導入'], [/労務|就業規則/, '労務管理'], [/法務|契約/, '企業法務']
+  ];
+  for (const [re, label] of kwRules) {
+    if (re.test(all)) addSpec(label);
+  }
+  return { id: String(item.id || ''), industry, authority, specialties: specs };
+}
+
+app.post('/api/ai-tag-cards', requireAuth, ocrApiLimiter, async (req, res) => {
+  try {
+    const rawItems = Array.isArray(req.body?.items) ? req.body.items.slice(0, 30) : [];
+    if (!rawItems.length) return res.status(400).json({ error: '対象の名刺データがありません' });
+    // Strip all PII; keep only organization/role/qualification context
+    const safeItems = rawItems.map((it) => ({
+      id: String(it?.id || '').slice(0, 128),
+      company: String(it?.company || '').slice(0, 80),
+      department: String(it?.department || '').slice(0, 60),
+      department2: String(it?.department2 || '').slice(0, 60),
+      title: String(it?.title || '').slice(0, 60),
+      qualifications: String(it?.qualifications || '').slice(0, 80),
+      industry: String(it?.industry || '').slice(0, 40),
+      memo: String(it?.memo || '').slice(0, 100)
+    }));
+
+    const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+    if (!apiKey) {
+      return res.json({ results: safeItems.map(heuristicTagCard), source: 'heuristic' });
+    }
+
+    const prompt = `あなたは日本の名刺データから「業種」「決裁レベル」「得意分野タグ」を自動分類するアシスタントです。
+以下の名刺情報（個人情報除去済み）の配列それぞれについて、必ずJSON配列のみで返してください。
+ルール:
+- "id": 入力の id をそのまま返す
+- "industry": 必ず次の15分類から最も適切な1つを選ぶ（不明なら ""）: ${STANDARD_INDUSTRIES.join(' / ')}
+- "authority": 役職から "exec"（社長・代表・役員・理事・CEO等）/ "manager"（部長・課長・支店長・マネージャー・リーダー等）/ "staff"（一般・担当）/ "" を判定
+- "specialties": 会社名・部署・資格・メモから、紹介や検索に役立つ短い日本語の得意分野タグを0〜3個抽出（例: ["相続", "店舗内装", "法人融資"]）
+
+入力データ:
+${JSON.stringify(safeItems)}`;
+
+    const preferredModels = ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-flash-lite-latest', 'gemini-2.0-flash-lite'];
+    const models = cachedServerGeminiModel
+      ? [cachedServerGeminiModel, ...preferredModels.filter((m) => m !== cachedServerGeminiModel)]
+      : preferredModels;
+
+    for (const model of models.slice(0, 3)) {
+      const genCfg = { temperature: 0.1, responseMimeType: 'application/json' };
+      if (/gemini-2\.5-flash/i.test(model) && !/lite/i.test(model)) {
+        genCfg.thinkingConfig = { thinkingBudget: 0 };
+      }
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 18000);
+      try {
+        const resp = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+            body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: genCfg }),
+            signal: ctrl.signal
+          }
+        );
+        clearTimeout(timer);
+        if (resp.ok) {
+          const data = await resp.json();
+          const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+          const arr = JSON.parse(cleaned);
+          if (Array.isArray(arr)) {
+            const byId = new Map(arr.map((x) => [String(x?.id || ''), x]));
+            const results = safeItems.map((it) => {
+              const ai = byId.get(it.id) || {};
+              const h = heuristicTagCard(it);
+              const ind = STANDARD_INDUSTRIES.includes(String(ai.industry || '').trim()) ? String(ai.industry).trim() : h.industry;
+              const authVal = ['exec', 'manager', 'staff'].includes(String(ai.authority || '').trim()) ? String(ai.authority).trim() : h.authority;
+              const specs = (Array.isArray(ai.specialties) ? ai.specialties : h.specialties)
+                .map((s) => String(s || '').trim().slice(0, 30))
+                .filter(Boolean)
+                .slice(0, 3);
+              return { id: it.id, industry: ind, authority: authVal, specialties: specs };
+            });
+            cachedServerGeminiModel = model;
+            return res.json({ results, source: 'ai', model });
+          }
+        }
+        if (resp.status !== 404 && resp.status !== 400 && resp.status !== 429) break;
+      } catch (_) {
+        clearTimeout(timer);
+      }
+    }
+    // Graceful fallback to instant local heuristic when Gemini free quota is exhausted
+    return res.json({ results: safeItems.map(heuristicTagCard), source: 'heuristic' });
+  } catch (err) {
+    console.error('ai-tag-cards error:', err?.message || 'unknown');
+    return res.status(500).json({ error: 'AI自動タグ整理に失敗しました' });
+  }
+});
 
 app.post('/api/ocr', requireAuth, async (req, res) => {
   try {
