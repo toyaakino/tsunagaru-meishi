@@ -156,7 +156,14 @@ const DEMO_PUBLIC_MAPS = {
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const todayStr = () => new Date().toISOString().slice(0, 10);
-const genInviteCode = (prefix = 'LC') => `${prefix}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+const INVITE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const genInviteCode = (prefix = 'LC') => {
+  const bytes = new Uint8Array(10);
+  crypto.getRandomValues(bytes);
+  let body = '';
+  for (let i = 0; i < 10; i++) body += INVITE_ALPHABET[bytes[i] % INVITE_ALPHABET.length];
+  return `${prefix}-${body}`;
+};
 const toast = (msg) => window.LinkCardApp?.showToast?.(msg);
 
 function handleFirestoreError(error, operationType, path) {
@@ -301,6 +308,7 @@ async function buildFirestoreCardPayload(uid, c) {
     date: String(ct?.date || todayStr()).slice(0, 20),
     type: String(ct?.type || '対面').slice(0, 30),
     note: String(ct?.note || '').slice(0, 300),
+    place: String(ct?.place || '').slice(0, 80),
     auto: !!ct?.auto
   }));
   const safeCareers = (Array.isArray(c.careers) ? c.careers : []).slice(0, 20).map((cr) => ({
@@ -580,7 +588,7 @@ async function ensureUserProfile(user) {
         avatarUrl: (user.photoURL || '').slice(0, 500),
         bio: '',
         emails: authEmail ? [authEmail] : [],
-        mapVisibility: 'cards_auto',
+        mapVisibility: 'friends_only',
         updatedAt: todayStr()
       };
       await setDoc(ref, profile);
@@ -775,20 +783,10 @@ async function matchRegisteredCardsWithCloud() {
   }
   const appState = window.LinkCardApp?.getState?.();
   if (!appState) return;
-  const emails = [...new Set(
-    (appState.cards || [])
-      .map((c) => String(c.email || '').trim().toLowerCase())
-      .filter((e) => e.includes('@'))
-  )];
-  if (!emails.length) {
-    cloud.matchedUsers = [];
-    renderFriendsPanel();
-    return;
-  }
   try {
     const res = await apiFetch('/api/cards/match-users', {
       method: 'POST',
-      body: JSON.stringify({ emails })
+      body: JSON.stringify({})
     });
     cloud.matchedUsers = Array.isArray(res.matches) ? res.matches : [];
   } catch (err) {
@@ -874,6 +872,9 @@ function renderFriendsPanel() {
   const appCards = window.LinkCardApp?.getState?.()?.cards || [];
   const cardMapEntries = [];
   const seenUids = new Set();
+  const showDemos = (() => { try { return localStorage.getItem('linkcard_hide_demo_maps') !== '1'; } catch (_) { return true; } })();
+  const demoChk = document.getElementById('chk-cloud-show-demos');
+  if (demoChk) demoChk.checked = showDemos;
   for (const m of cloud.matchedUsers) {
     if (seenUids.has(m.uid)) continue;
     seenUids.add(m.uid);
@@ -887,7 +888,7 @@ function renderFriendsPanel() {
       isDemo: false
     });
   }
-  for (const c of appCards) {
+  if (showDemos) for (const c of appCards) {
     const demo = getDemoMapForCard(c);
     if (demo && !seenUids.has(demo.demoId)) {
       seenUids.add(demo.demoId);
@@ -1018,16 +1019,34 @@ function renderFriendsPanel() {
               <button type="button" data-approve-intro="${esc(r.id)}" class="flex-1 py-1.5 rounded-lg bg-emerald-600 text-white font-semibold">承認して返信</button>
               <button type="button" data-decline-intro="${esc(r.id)}" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] text-[var(--muted-foreground)]">見送る</button>
             </div>` : ''}
+          ${r.status === 'approved' ? `
+            <div class="pt-1">
+              <button type="button" data-intro-register="${esc(r.id)}" class="w-full py-1.5 px-2 rounded-lg border border-[var(--primary)]/40 bg-[var(--primary)]/10 text-[var(--primary)] font-semibold hover:bg-[var(--primary)]/20 transition">＋ 名刺登録＆紹介エッジを作成</button>
+            </div>` : ''}
         </div>`;
       }).join('');
       reqEl.querySelectorAll('[data-approve-intro]').forEach((b) => {
-        b.onclick = async () => {
-          const reply = prompt('相手に伝える紹介メッセージや連絡方法を入力してください', 'ぜひお繋ぎします！都合の良い日程を教えてください。');
-          if (reply === null) return;
-          try {
-            await updateDoc(doc(db, 'introRequests', b.dataset.approveIntro), { status: 'approved', replyNote: reply.slice(0, 500) });
-            toast('紹介リクエストを承認しました！');
-          } catch (err) { handleFirestoreError(err, OperationType.UPDATE, `introRequests/${b.dataset.approveIntro}`); }
+        b.onclick = () => {
+          const reqObj = allReqs.find((x) => x.id === b.dataset.approveIntro);
+          cloud.pendingApproveIntroId = b.dataset.approveIntro;
+          const sum = document.getElementById('cloud-intro-approve-summary');
+          if (sum && reqObj) {
+            sum.innerHTML = `<div class="font-bold">${esc(reqObj.fromName)}さんからの紹介リクエスト</div><div class="text-[11px] text-[var(--muted-foreground)]">対象：【${esc(reqObj.roleLabel)}】 / ${esc(reqObj.message)}</div>`;
+          }
+          const replyEl = document.getElementById('cloud-intro-approve-reply');
+          if (replyEl) replyEl.value = 'ぜひお繋ぎします！都合の良い日程を教えてください。';
+          document.getElementById('modal-cloud-intro-approve')?.classList.remove('hidden');
+        };
+      });
+      reqEl.querySelectorAll('[data-intro-register]').forEach((b) => {
+        b.onclick = () => {
+          const reqObj = allReqs.find((x) => x.id === b.dataset.introRegister);
+          if (!reqObj) return;
+          window.LinkCardApp?.openPrefilledIntroCard?.({
+            introducerName: reqObj.dir === 'in' ? reqObj.fromName : reqObj.toName,
+            roleLabel: reqObj.roleLabel || '',
+            memo: [reqObj.message, reqObj.replyNote].filter(Boolean).join(' / 返信: ')
+          });
         };
       });
       reqEl.querySelectorAll('[data-decline-intro]').forEach((b) => {
@@ -1368,7 +1387,7 @@ function renderTeamMapSvg() {
           <button type="button" id="btn-close-team-node-detail" class="p-1 text-[var(--muted-foreground)] hover:text-[var(--foreground)] shrink-0">✕</button>
         </div>`;
       detailBox.classList.remove('hidden');
-      document.getElementById('btn-close-team-node-detail')?.addEventListener('click', () => detailBox.classList.add('hidden'));
+      detailBox.querySelector('#btn-close-team-node-detail')?.addEventListener('click', () => detailBox.classList.add('hidden'));
     });
   });
 }
@@ -1407,12 +1426,18 @@ function bindCloudEvents() {
   });
   document.getElementById('btn-cloud-profile-close')?.addEventListener('click', () => document.getElementById('modal-cloud-profile')?.classList.add('hidden'));
   document.getElementById('btn-cloud-signout')?.addEventListener('click', async () => {
-    const wipeLocal = confirm('ログアウトします。\nこの端末内に保存されている名刺データとAPIキーも消去しますか？（共有PC・他人の端末の場合は「OK」をおすすめします）');
+    const choice = await (window.LinkCardApp?.confirm ? window.LinkCardApp.confirm(
+      'ログアウトします。\nこの端末内に保存されている名刺データも消去しますか？（共有PC・他人の端末の場合は「消去してログアウト」をおすすめします）',
+      { title: 'ログアウト', okLabel: '消去してログアウト', altLabel: '残してログアウト', cancelLabel: '中止', danger: true }
+    ) : true);
+    if (choice === null || choice === false) {
+      if (choice === null) return;
+    }
     await signOut(auth);
     document.getElementById('modal-cloud-profile')?.classList.add('hidden');
-    if (wipeLocal) {
+    if (choice === true) {
       await window.LinkCardApp?.clearLocalData?.();
-      toast('ログアウトし、この端末内の名刺データとAPIキーを消去しました');
+      toast('ログアウトし、この端末内の名刺データを消去しました');
     } else {
       toast('ログアウトしました');
     }
@@ -1446,12 +1471,40 @@ function bindCloudEvents() {
     } catch (err) { handleFirestoreError(err, OperationType.UPDATE, `users/${cloud.user.uid}`); }
   });
 
-  // Invite code & connect
+  // Demo maps toggle
+  document.getElementById('chk-cloud-show-demos')?.addEventListener('change', (e) => {
+    try { localStorage.setItem('linkcard_hide_demo_maps', e.target.checked ? '0' : '1'); } catch (_) {}
+    renderFriendsPanel();
+  });
+
+  // Intro request approve modal
+  document.getElementById('btn-cloud-intro-approve-close')?.addEventListener('click', () => document.getElementById('modal-cloud-intro-approve')?.classList.add('hidden'));
+  document.getElementById('cloud-intro-approve-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const id = cloud.pendingApproveIntroId;
+    if (!id) return;
+    const reply = (document.getElementById('cloud-intro-approve-reply')?.value || '').trim().slice(0, 500);
+    try {
+      await updateDoc(doc(db, 'introRequests', id), { status: 'approved', replyNote: reply });
+      document.getElementById('modal-cloud-intro-approve')?.classList.add('hidden');
+      cloud.pendingApproveIntroId = null;
+      toast('紹介リクエストを承認しました！');
+    } catch (err) { handleFirestoreError(err, OperationType.UPDATE, `introRequests/${id}`); }
+  });
+
+  // Invite code & URL copy
   document.getElementById('btn-cloud-copy-invite')?.addEventListener('click', () => {
     const code = cloud.profile?.inviteCode;
     if (!code) { toast('先にGoogleでログインしてください'); return; }
     navigator.clipboard?.writeText(code);
     toast(`招待コード「${code}」をコピーしました`);
+  });
+  document.getElementById('btn-cloud-copy-invite-url')?.addEventListener('click', () => {
+    const code = cloud.profile?.inviteCode;
+    if (!code) { toast('先にGoogleでログインしてください'); return; }
+    const url = `${window.location.origin}/?invite=${encodeURIComponent(code)}`;
+    navigator.clipboard?.writeText(url);
+    toast('招待URLをコピーしました（LINEなどでそのまま送れます）');
   });
   document.getElementById('cloud-form-connect')?.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -1545,6 +1598,105 @@ function bindCloudEvents() {
     navigator.clipboard?.writeText(code);
     toast(`チーム招待コード「${code}」をコピーしました`);
   });
+  document.getElementById('btn-cloud-copy-team-url')?.addEventListener('click', () => {
+    const code = document.getElementById('cloud-team-active-code')?.textContent;
+    if (!code) return;
+    const url = `${window.location.origin}/?team=${encodeURIComponent(code)}`;
+    navigator.clipboard?.writeText(url);
+    toast('チーム招待URLをコピーしました（LINEなどでそのまま送れます）');
+  });
+
+  const renderTeamManageModal = () => {
+    const team = cloud.teamMapData?.team;
+    if (!team || !cloud.user) return;
+    const isOwner = team.ownerId === cloud.user.uid;
+    document.getElementById('cloud-tm-name').textContent = team.name || 'チーム';
+    document.getElementById('cloud-tm-code').textContent = team.inviteCode || '';
+    const membersEl = document.getElementById('cloud-tm-members');
+    const members = Array.isArray(team.memberIds) ? team.memberIds : [];
+    const namesMap = team.memberNames || {};
+    membersEl.innerHTML = members.map((mUid) => {
+      const mName = namesMap[mUid] || 'メンバー';
+      const isRowOwner = mUid === team.ownerId;
+      return `<div class="p-2 rounded-lg border border-[var(--border)] bg-[var(--background)]/60 flex items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span class="font-bold truncate">${esc(mName)}</span>
+          ${isRowOwner ? '<span class="px-1.5 py-0.5 rounded bg-[var(--primary)]/15 text-[var(--primary)] text-[10px] font-semibold">オーナー</span>' : ''}
+          ${mUid === cloud.user.uid ? '<span class="text-[10px] text-[var(--muted-foreground)]">(あなた)</span>' : ''}
+        </div>
+        ${isOwner && !isRowOwner ? `<button type="button" data-tm-kick="${esc(mUid)}" class="px-2 py-0.5 rounded border border-[var(--error)]/40 text-[var(--error)] hover:bg-[var(--error)]/10 text-[11px]">除名</button>` : ''}
+      </div>`;
+    }).join('');
+    membersEl.querySelectorAll('[data-tm-kick]').forEach((btn) => {
+      btn.onclick = async () => {
+        const mUid = btn.dataset.tmKick;
+        const ok = await (window.LinkCardApp?.confirm ? window.LinkCardApp.confirm(`「${namesMap[mUid] || 'メンバー'}」さんをチームから除名しますか？（共有されていた名刺もチームから削除されます）`, { title: 'メンバー除名', okLabel: '除名する', danger: true }) : true);
+        if (ok !== true) return;
+        try {
+          await apiFetch(`/api/teams/${encodeURIComponent(team.id)}/kick`, { method: 'POST', body: JSON.stringify({ memberUid: mUid }) });
+          toast('メンバーを除名し、共有名刺を整理しました');
+          await loadTeamMap(team.id);
+          renderTeamManageModal();
+        } catch (err) { toast(err.message); }
+      };
+    });
+    document.getElementById('btn-cloud-tm-regen')?.classList.toggle('hidden', !isOwner);
+    document.getElementById('btn-cloud-tm-disband')?.classList.toggle('hidden', !isOwner);
+    document.getElementById('btn-cloud-tm-leave')?.classList.toggle('hidden', isOwner);
+  };
+  document.getElementById('btn-cloud-team-manage')?.addEventListener('click', () => {
+    if (!cloud.teamMapData?.team) return;
+    renderTeamManageModal();
+    document.getElementById('modal-cloud-team-manage')?.classList.remove('hidden');
+  });
+  document.getElementById('btn-cloud-tm-close')?.addEventListener('click', () => document.getElementById('modal-cloud-team-manage')?.classList.add('hidden'));
+  document.getElementById('btn-cloud-tm-regen')?.addEventListener('click', async () => {
+    const team = cloud.teamMapData?.team;
+    if (!team) return;
+    const ok = await (window.LinkCardApp?.confirm ? window.LinkCardApp.confirm('招待コードを再発行しますか？以前のコードでは参加できなくなります。', { title: '招待コード再発行', okLabel: '再発行' }) : true);
+    if (ok !== true) return;
+    try {
+      const res = await apiFetch(`/api/teams/${encodeURIComponent(team.id)}/regenerate-code`, { method: 'POST' });
+      cloud.teamMapData.team.inviteCode = res.inviteCode;
+      document.getElementById('cloud-team-active-code').textContent = res.inviteCode;
+      renderTeamManageModal();
+      toast(`新しい招待コード「${res.inviteCode}」を発行しました`);
+    } catch (err) { toast(err.message); }
+  });
+  document.getElementById('btn-cloud-tm-disband')?.addEventListener('click', async () => {
+    const team = cloud.teamMapData?.team;
+    if (!team) return;
+    const ok = await (window.LinkCardApp?.confirm ? window.LinkCardApp.confirm(`チーム「${team.name}」を解散しますか？\nチームに共有された名刺データもすべて削除されます（各自の個人名刺は残ります）。`, { title: 'チーム解散', okLabel: '解散する', danger: true }) : true);
+    if (ok !== true) return;
+    try {
+      await apiFetch(`/api/teams/${encodeURIComponent(team.id)}/disband`, { method: 'POST' });
+      cloud.teamMapData = null;
+      cloud.selectedTeamId = null;
+      document.getElementById('modal-cloud-team-manage')?.classList.add('hidden');
+      document.getElementById('cloud-team-code-pill')?.classList.add('hidden');
+      document.getElementById('cloud-team-empty')?.classList.remove('hidden');
+      const svg = document.getElementById('cloud-team-svg');
+      if (svg) svg.innerHTML = '';
+      toast('チームを解散しました');
+    } catch (err) { toast(err.message); }
+  });
+  document.getElementById('btn-cloud-tm-leave')?.addEventListener('click', async () => {
+    const team = cloud.teamMapData?.team;
+    if (!team) return;
+    const ok = await (window.LinkCardApp?.confirm ? window.LinkCardApp.confirm(`チーム「${team.name}」から退会しますか？\nあなたがチームに共有した名刺は削除されます。`, { title: 'チーム退会', okLabel: '退会する', danger: true }) : true);
+    if (ok !== true) return;
+    try {
+      await apiFetch(`/api/teams/${encodeURIComponent(team.id)}/leave`, { method: 'POST' });
+      cloud.teamMapData = null;
+      cloud.selectedTeamId = null;
+      document.getElementById('modal-cloud-team-manage')?.classList.add('hidden');
+      document.getElementById('cloud-team-code-pill')?.classList.add('hidden');
+      document.getElementById('cloud-team-empty')?.classList.remove('hidden');
+      const svg = document.getElementById('cloud-team-svg');
+      if (svg) svg.innerHTML = '';
+      toast('チームから退会しました');
+    } catch (err) { toast(err.message); }
+  });
 
   // Shared Friend Map & Team Map search + zoom buttons
   document.getElementById('cloud-friend-search')?.addEventListener('input', (e) => {
@@ -1614,6 +1766,7 @@ window.LinkCardCloud = {
     method: 'POST',
     body: JSON.stringify({ front: front || '', back: back || '' })
   }),
+  getTeams: () => cloud.teams || [],
   getPublicMapInfoForCard,
   openCardPublicMap,
   matchRegisteredCards: matchRegisteredCardsWithCloud,
@@ -1630,6 +1783,27 @@ window.LinkCardCloud = {
 async function bootCloud() {
   if (!checkLocalhostGuard()) return;
   bindCloudEvents();
+  try {
+    const sp = new URLSearchParams(window.location.search);
+    const inv = (sp.get('invite') || '').trim().toUpperCase();
+    const tm = (sp.get('team') || '').trim().toUpperCase();
+    if (inv || tm) {
+      window.LinkCardApp?.setView?.('share');
+      if (tm) {
+        document.getElementById('share-tab-teams')?.click();
+        const inp = document.getElementById('cloud-input-team-code');
+        if (inp) inp.value = tm;
+        setTimeout(() => toast(`チーム招待コード「${tm}」を入力しました。「参加」を押してください`), 300);
+      } else if (inv) {
+        const inp = document.getElementById('cloud-input-friend-code');
+        if (inp) inp.value = inv;
+        setTimeout(() => toast(`招待コード「${inv}」を入力しました。「繋がる」を押してください`), 300);
+      }
+      sp.delete('invite'); sp.delete('team');
+      const nextQs = sp.toString();
+      history.replaceState(null, '', window.location.pathname + (nextQs ? '?' + nextQs : '') + window.location.hash);
+    }
+  } catch (_) {}
   try {
     const cfgResp = await fetch('/api/config');
     const firebaseConfig = await cfgResp.json();

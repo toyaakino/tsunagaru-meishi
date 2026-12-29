@@ -15,6 +15,35 @@ if (!admin.apps.length) {
 const adminAuth = admin.auth();
 const adminDb = getFirestore(admin.app(), firebaseConfig.firestoreDatabaseId);
 
+const crypto = require('crypto');
+const zlib = require('zlib');
+
+// Cryptographically secure invite code (unambiguous alphabet: no 0/O/1/I/L)
+const INVITE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+function genSecureInviteCode(prefix) {
+  const bytes = crypto.randomBytes(10);
+  let body = '';
+  for (let i = 0; i < 10; i++) body += INVITE_ALPHABET[bytes[i] % INVITE_ALPHABET.length];
+  return `${prefix}-${body}`;
+}
+
+const authDomain = firebaseConfig.authDomain || '';
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://www.gstatic.com https://cdnjs.cloudflare.com https://apis.google.com",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' data: https://fonts.gstatic.com",
+  "img-src 'self' data: blob: https:",
+  `connect-src 'self' data: blob: https://*.googleapis.com https://*.firebaseio.com https://www.gstatic.com https://cdnjs.cloudflare.com https://apis.google.com${authDomain ? ` https://${authDomain}` : ''}`,
+  `frame-src 'self' https://accounts.google.com https://apis.google.com${authDomain ? ` https://${authDomain}` : ''}`,
+  "worker-src 'self' blob: https://cdnjs.cloudflare.com",
+  "manifest-src 'self' blob: data:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'"
+].join('; ');
+
 const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
@@ -23,6 +52,8 @@ app.use((_req, res, next) => {
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()');
+  res.setHeader('Content-Security-Policy', CSP);
+  res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   next();
 });
 app.use('/api/ocr', express.json({ limit: '6mb' }));
@@ -57,6 +88,10 @@ const normalApiLimiter = createRateLimiter(60, 60 * 1000);
 app.use('/api/cards/match-users', strictApiLimiter);
 app.use('/api/connections', strictApiLimiter);
 app.use('/api/teams/join', strictApiLimiter);
+app.use('/api/teams/:teamId/leave', strictApiLimiter);
+app.use('/api/teams/:teamId/kick', strictApiLimiter);
+app.use('/api/teams/:teamId/disband', strictApiLimiter);
+app.use('/api/teams/:teamId/regenerate-code', strictApiLimiter);
 app.use('/api/intro-requests', strictApiLimiter);
 app.use('/api/ocr', ocrApiLimiter);
 app.use('/api', normalApiLimiter);
@@ -148,7 +183,44 @@ app.post('/api/connections/connect-by-code', requireAuth, async (req, res) => {
   }
 });
 
-async function canAccessTargetMap(callerUid, targetUid, targetUserData) {
+// Google-verified primary email of a user (self-declared extra profile emails are NOT trusted alone)
+async function getVerifiedEmailMap(uids) {
+  const out = new Map();
+  const list = [...new Set(uids)].filter(Boolean);
+  for (let i = 0; i < list.length; i += 100) {
+    try {
+      const r = await adminAuth.getUsers(list.slice(i, i + 100).map((uid) => ({ uid })));
+      r.users.forEach((u) => {
+        if (u.email && u.emailVerified) out.set(u.uid, String(u.email).trim().toLowerCase());
+      });
+    } catch (err) {
+      console.error('getUsers error:', err.message);
+    }
+  }
+  return out;
+}
+
+function callerVerifiedEmail(reqUser) {
+  return reqUser?.email && reqUser?.email_verified ? String(reqUser.email).trim().toLowerCase() : '';
+}
+
+// Mutual confirmation: target user has registered the caller's (verified) email on one of their cards
+async function targetHoldsCallerCard(targetUid, callerEmail) {
+  if (!callerEmail) return false;
+  try {
+    const snap = await adminDb.collection('cards')
+      .where('ownerId', '==', targetUid)
+      .select('email')
+      .get();
+    const targetLower = callerEmail.toLowerCase();
+    return snap.docs.some((d) => String(d.data()?.email || '').trim().toLowerCase() === targetLower);
+  } catch (err) {
+    console.error('mutual check error:', err.message);
+    return false;
+  }
+}
+
+async function canAccessTargetMap(callerUid, targetUid, targetUserData, callerEmail = '') {
   if (callerUid === targetUid) return { allowed: true, reason: 'self' };
   const vis = targetUserData?.mapVisibility || 'cards_auto';
   if (vis === 'private') {
@@ -165,16 +237,23 @@ async function canAccessTargetMap(callerUid, targetUid, targetUserData) {
         .filter(Boolean)
     );
     if (targetEmails.size > 0) {
+      const verified = (await getVerifiedEmailMap([targetUid])).get(targetUid) || '';
       // Field projection avoids reading Base64 photos from Firestore (100x faster at scale)
       const callerCardsSnap = await adminDb.collection('cards')
         .where('ownerId', '==', callerUid)
         .select('email')
         .get();
+      let extraHit = false;
       for (const docSnap of callerCardsSnap.docs) {
         const cardEmail = String(docSnap.data()?.email || '').trim().toLowerCase();
-        if (cardEmail && targetEmails.has(cardEmail)) {
+        if (!cardEmail || !targetEmails.has(cardEmail)) continue;
+        if (verified && cardEmail === verified) {
           return { allowed: true, reason: 'card_match' };
         }
+        extraHit = true;
+      }
+      if (extraHit && await targetHoldsCallerCard(targetUid, callerEmail)) {
+        return { allowed: true, reason: 'card_match_mutual' };
       }
     }
   }
@@ -185,10 +264,14 @@ async function canAccessTargetMap(callerUid, targetUid, targetUserData) {
 app.post('/api/cards/match-users', requireAuth, async (req, res) => {
   try {
     const callerUid = req.user.uid;
-    const rawEmails = Array.isArray(req.body?.emails) ? req.body.emails : [];
+    // Only match emails from the caller's own cloud-synced cards (prevents arbitrary email enumeration)
+    const callerCardsSnap = await adminDb.collection('cards')
+      .where('ownerId', '==', callerUid)
+      .select('email')
+      .get();
     const emails = [...new Set(
-      rawEmails
-        .map((e) => String(e || '').trim().toLowerCase())
+      callerCardsSnap.docs
+        .map((d) => String(d.data()?.email || '').trim().toLowerCase())
         .filter((e) => e.includes('@') && e.length <= 120)
     )].slice(0, 500);
 
@@ -216,7 +299,20 @@ app.post('/api/cards/match-users', requireAuth, async (req, res) => {
       });
     });
 
-    const entries = [...matchedUsers.values()];
+    let entries = [...matchedUsers.values()];
+    if (!entries.length) return res.json({ matches: [] });
+
+    // Trust only Google-verified primary emails; self-declared extra emails need mutual registration
+    const verifiedMap = await getVerifiedEmailMap(entries.map((e) => e.uid));
+    const callerEmail = callerVerifiedEmail(req.user);
+    const verifiedFlags = await Promise.all(entries.map(async (e) => {
+      if (verifiedMap.get(e.uid) === e.matchedEmail) return 'verified';
+      if (await targetHoldsCallerCard(e.uid, callerEmail)) return 'mutual';
+      return '';
+    }));
+    entries = entries
+      .map((e, i) => ({ ...e, emailTrust: verifiedFlags[i] }))
+      .filter((e) => e.emailTrust);
     if (!entries.length) return res.json({ matches: [] });
 
     // Batch-fetch connections in a single round-trip
@@ -237,6 +333,7 @@ app.post('/api/cards/match-users', requireAuth, async (req, res) => {
     const matches = entries.map(({ uid, user, matchedEmail }, idx) => ({
       uid,
       matchedEmail,
+      emailTrust: entries[idx].emailTrust,
       displayName: user.displayName || 'ユーザー',
       company: user.company || '',
       title: user.title || '',
@@ -264,7 +361,7 @@ app.get('/api/friend-map/:targetUid', requireAuth, async (req, res) => {
       return res.status(404).json({ error: '対象ユーザーが見つかりませんでした' });
     }
     const targetData = userSnap.data();
-    const access = await canAccessTargetMap(callerUid, targetUid, targetData);
+    const access = await canAccessTargetMap(callerUid, targetUid, targetData, callerVerifiedEmail(req.user));
     if (!access.allowed) {
       return res.status(403).json({
         error: '相手が「公開OK」に設定していないか、まだ承認されていません（名刺同期後にお試しください）'
@@ -344,7 +441,7 @@ app.post('/api/intro-requests', requireAuth, async (req, res) => {
     if (!targetSnap.exists || !nodeSnap.exists || nodeSnap.data().ownerId !== toUid) {
       return res.status(404).json({ error: '対象の人脈が見つかりませんでした' });
     }
-    const access = await canAccessTargetMap(callerUid, toUid, targetSnap.data());
+    const access = await canAccessTargetMap(callerUid, toUid, targetSnap.data(), callerVerifiedEmail(req.user));
     if (!access.allowed) {
       return res.status(403).json({ error: 'この相手へ紹介リクエストを送る権限がありません' });
     }
@@ -372,7 +469,18 @@ app.post('/api/intro-requests', requireAuth, async (req, res) => {
   }
 });
 
-// Join an invite-only team by inviteCode
+async function deleteTeamCardsBatch(teamId, ownerUid = null) {
+  const snap = await adminDb.collection('teamCards').where('teamId', '==', teamId).get();
+  const docs = ownerUid ? snap.docs.filter((d) => d.data()?.ownerId === ownerUid) : snap.docs;
+  for (let i = 0; i < docs.length; i += 400) {
+    const batch = adminDb.batch();
+    docs.slice(i, i + 400).forEach((d) => batch.delete(d.ref));
+    await batch.commit();
+  }
+  return docs.length;
+}
+
+// Join an invite-only team by inviteCode (transactional)
 app.post('/api/teams/join', requireAuth, async (req, res) => {
   try {
     const code = String(req.body?.inviteCode || '').trim().toUpperCase();
@@ -384,24 +492,146 @@ app.post('/api/teams/join', requireAuth, async (req, res) => {
     if (snap.empty) {
       return res.status(404).json({ error: 'その招待コードのチームが見つかりませんでした' });
     }
-    const teamDoc = snap.docs[0];
-    const team = teamDoc.data();
+    const teamRef = snap.docs[0].ref;
     const callerSnap = await adminDb.collection('users').doc(callerUid).get();
-    const callerName = (callerSnap.exists && callerSnap.data().displayName) || req.user.name || 'メンバー';
+    const callerName = String((callerSnap.exists && callerSnap.data().displayName) || req.user.name || 'メンバー').slice(0, 80);
 
-    const memberIds = Array.isArray(team.memberIds) ? [...team.memberIds] : [];
-    if (!memberIds.includes(callerUid)) {
-      if (memberIds.length >= 50) {
-        return res.status(400).json({ error: 'このチームはメンバー上限（50名）に達しています' });
+    const updatedTeam = await adminDb.runTransaction(async (tx) => {
+      const fresh = await tx.get(teamRef);
+      if (!fresh.exists) throw Object.assign(new Error('チームが見つかりませんでした'), { status: 404 });
+      const team = fresh.data();
+      if (String(team.inviteCode || '').toUpperCase() !== code) {
+        throw Object.assign(new Error('招待コードが変更されています。最新のコードをご確認ください'), { status: 404 });
       }
-      memberIds.push(callerUid);
-    }
-    const memberNames = { ...(team.memberNames || {}), [callerUid]: callerName };
-    await teamDoc.ref.update({ memberIds, memberNames });
-    return res.json({ team: { id: teamDoc.id, ...team, memberIds, memberNames } });
+      const memberIds = Array.isArray(team.memberIds) ? [...new Set(team.memberIds)] : [];
+      if (!memberIds.includes(callerUid)) {
+        if (memberIds.length >= 50) {
+          throw Object.assign(new Error('このチームはメンバー上限（50名）に達しています'), { status: 400 });
+        }
+        memberIds.push(callerUid);
+      }
+      const memberNames = { ...(team.memberNames || {}), [callerUid]: callerName };
+      tx.update(teamRef, { memberIds, memberNames });
+      return { id: fresh.id, ...team, memberIds, memberNames };
+    });
+    return res.json({ team: updatedTeam });
   } catch (err) {
+    if (err.status) return res.status(err.status).json({ error: err.message });
     console.error('teams/join error:', err);
     return res.status(500).json({ error: 'チーム参加に失敗しました' });
+  }
+});
+
+// Leave a team (with automatic teamCards cleanup; owner alone disbands)
+app.post('/api/teams/:teamId/leave', requireAuth, async (req, res) => {
+  try {
+    const callerUid = req.user.uid;
+    const teamId = String(req.params.teamId || '').trim();
+    if (!teamId) return res.status(400).json({ error: 'teamId is required' });
+    const teamRef = adminDb.collection('teams').doc(teamId);
+
+    const outcome = await adminDb.runTransaction(async (tx) => {
+      const fresh = await tx.get(teamRef);
+      if (!fresh.exists) throw Object.assign(new Error('チームが見つかりません'), { status: 404 });
+      const team = fresh.data();
+      const memberIds = Array.isArray(team.memberIds) ? [...team.memberIds] : [];
+      if (!memberIds.includes(callerUid)) throw Object.assign(new Error('このチームのメンバーではありません'), { status: 403 });
+      if (team.ownerId === callerUid) {
+        if (memberIds.length > 1) {
+          throw Object.assign(new Error('オーナーは退会できません。チームを解散してください'), { status: 400 });
+        }
+        tx.delete(teamRef);
+        return { disbanded: true };
+      }
+      const nextIds = memberIds.filter((id) => id !== callerUid);
+      const nextNames = { ...(team.memberNames || {}) };
+      delete nextNames[callerUid];
+      tx.update(teamRef, { memberIds: nextIds, memberNames: nextNames });
+      return { left: true };
+    });
+
+    if (outcome.disbanded) await deleteTeamCardsBatch(teamId);
+    else await deleteTeamCardsBatch(teamId, callerUid);
+    return res.json(outcome);
+  } catch (err) {
+    if (err.status) return res.status(err.status).json({ error: err.message });
+    console.error('teams/leave error:', err);
+    return res.status(500).json({ error: 'チーム退会に失敗しました' });
+  }
+});
+
+// Kick a member from a team (owner only, with teamCards cleanup)
+app.post('/api/teams/:teamId/kick', requireAuth, async (req, res) => {
+  try {
+    const callerUid = req.user.uid;
+    const teamId = String(req.params.teamId || '').trim();
+    const memberUid = String(req.body?.memberUid || '').trim();
+    if (!teamId || !memberUid) return res.status(400).json({ error: '対象メンバーを指定してください' });
+    if (memberUid === callerUid) return res.status(400).json({ error: '自分自身は除名できません' });
+    const teamRef = adminDb.collection('teams').doc(teamId);
+
+    const updatedTeam = await adminDb.runTransaction(async (tx) => {
+      const fresh = await tx.get(teamRef);
+      if (!fresh.exists) throw Object.assign(new Error('チームが見つかりません'), { status: 404 });
+      const team = fresh.data();
+      if (team.ownerId !== callerUid) throw Object.assign(new Error('オーナーのみ除名できます'), { status: 403 });
+      const memberIds = Array.isArray(team.memberIds) ? [...team.memberIds] : [];
+      if (!memberIds.includes(memberUid)) throw Object.assign(new Error('対象メンバーが見つかりません'), { status: 404 });
+      const nextIds = memberIds.filter((id) => id !== memberUid);
+      const nextNames = { ...(team.memberNames || {}) };
+      delete nextNames[memberUid];
+      tx.update(teamRef, { memberIds: nextIds, memberNames: nextNames });
+      return { id: fresh.id, ...team, memberIds: nextIds, memberNames: nextNames };
+    });
+
+    await deleteTeamCardsBatch(teamId, memberUid);
+    return res.json({ team: updatedTeam });
+  } catch (err) {
+    if (err.status) return res.status(err.status).json({ error: err.message });
+    console.error('teams/kick error:', err);
+    return res.status(500).json({ error: 'メンバーの除名に失敗しました' });
+  }
+});
+
+// Regenerate team invite code (owner only, crypto.randomBytes)
+app.post('/api/teams/:teamId/regenerate-code', requireAuth, async (req, res) => {
+  try {
+    const callerUid = req.user.uid;
+    const teamId = String(req.params.teamId || '').trim();
+    const teamRef = adminDb.collection('teams').doc(teamId);
+    const inviteCode = genSecureInviteCode('TM');
+    await adminDb.runTransaction(async (tx) => {
+      const fresh = await tx.get(teamRef);
+      if (!fresh.exists) throw Object.assign(new Error('チームが見つかりません'), { status: 404 });
+      if (fresh.data().ownerId !== callerUid) throw Object.assign(new Error('オーナーのみ再発行できます'), { status: 403 });
+      tx.update(teamRef, { inviteCode });
+    });
+    return res.json({ inviteCode });
+  } catch (err) {
+    if (err.status) return res.status(err.status).json({ error: err.message });
+    console.error('teams/regenerate-code error:', err);
+    return res.status(500).json({ error: '招待コードの再発行に失敗しました' });
+  }
+});
+
+// Disband a team (owner only, deletes team and all its teamCards)
+app.post('/api/teams/:teamId/disband', requireAuth, async (req, res) => {
+  try {
+    const callerUid = req.user.uid;
+    const teamId = String(req.params.teamId || '').trim();
+    const teamRef = adminDb.collection('teams').doc(teamId);
+    await adminDb.runTransaction(async (tx) => {
+      const fresh = await tx.get(teamRef);
+      if (!fresh.exists) throw Object.assign(new Error('チームが見つかりません'), { status: 404 });
+      if (fresh.data().ownerId !== callerUid) throw Object.assign(new Error('オーナーのみ解散できます'), { status: 403 });
+      tx.delete(teamRef);
+    });
+    await deleteTeamCardsBatch(teamId);
+    return res.json({ disbanded: true });
+  } catch (err) {
+    if (err.status) return res.status(err.status).json({ error: err.message });
+    console.error('teams/disband error:', err);
+    return res.status(500).json({ error: 'チームの解散に失敗しました' });
   }
 });
 
@@ -522,11 +752,48 @@ app.post('/api/ocr', requireAuth, async (req, res) => {
   }
 });
 
-// Serve static assets
-app.get('/favicon.svg', (_req, res) => res.sendFile(path.join(__dirname, 'favicon.svg')));
-app.get('/apple-touch-icon.png', (_req, res) => res.sendFile(path.join(__dirname, 'apple-touch-icon.png')));
-app.use(express.static(path.join(__dirname, 'public')));
-app.get('*', (_req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
+// Serve static assets with built-in gzip compression & Cache-Control
+const compressedCache = new Map();
+function serveCompressedFile(filePath, contentType, cacheControl) {
+  return (req, res) => {
+    try {
+      let entry = compressedCache.get(filePath);
+      if (!entry) {
+        const raw = fs.readFileSync(filePath);
+        entry = { raw, gz: zlib.gzipSync(raw, { level: 6 }) };
+        compressedCache.set(filePath, entry);
+      }
+      res.setHeader('Content-Type', contentType);
+      res.setHeader('Cache-Control', cacheControl);
+      res.setHeader('Vary', 'Accept-Encoding');
+      const ae = String(req.headers['accept-encoding'] || '');
+      if (ae.includes('gzip')) {
+        res.setHeader('Content-Encoding', 'gzip');
+        return res.send(entry.gz);
+      }
+      return res.send(entry.raw);
+    } catch (err) {
+      return res.status(404).send('Not found');
+    }
+  };
+}
+
+app.get('/favicon.svg', serveCompressedFile(path.join(__dirname, 'favicon.svg'), 'image/svg+xml', 'public, max-age=86400'));
+app.get('/apple-touch-icon.png', (_req, res) => {
+  res.setHeader('Cache-Control', 'public, max-age=86400');
+  res.sendFile(path.join(__dirname, 'apple-touch-icon.png'));
+});
+app.get('/icon-192.png', (_req, res) => {
+  res.setHeader('Cache-Control', 'public, max-age=86400');
+  res.sendFile(path.join(__dirname, 'icon-192.png'));
+});
+app.get('/manifest.webmanifest', serveCompressedFile(path.join(__dirname, 'public', 'manifest.webmanifest'), 'application/manifest+json; charset=utf-8', 'public, max-age=86400'));
+app.get('/sw.js', serveCompressedFile(path.join(__dirname, 'public', 'sw.js'), 'application/javascript; charset=utf-8', 'no-cache'));
+app.get('/cloud-sync.js', serveCompressedFile(path.join(__dirname, 'public', 'cloud-sync.js'), 'application/javascript; charset=utf-8', 'public, max-age=300, must-revalidate'));
+app.use(express.static(path.join(__dirname, 'public'), { index: false, maxAge: '5m' }));
+const serveIndex = serveCompressedFile(path.join(__dirname, 'public', 'index.html'), 'text/html; charset=utf-8', 'no-cache');
+app.get('/', serveIndex);
+app.get('*', serveIndex);
 
 const PORT = Number(process.env.PORT) || 8080;
 const HOST = process.env.K_SERVICE ? '0.0.0.0' : '127.0.0.1';
