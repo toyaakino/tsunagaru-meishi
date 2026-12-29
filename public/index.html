@@ -840,6 +840,10 @@
             <div id="queue-batch-bar" class="h-full bg-[var(--primary)] rounded-full transition-all duration-300" style="width:0%"></div>
           </div>
           <div id="queue-batch-meta" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--muted-foreground)] tabular-nums"></div>
+          <div id="queue-batch-actions" class="hidden pt-1.5 border-t border-[var(--card-border)] flex flex-wrap items-center gap-2">
+            <button type="button" id="btn-queue-retry-remaining" class="hidden px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 transition">残りを再試行</button>
+            <button type="button" id="btn-queue-go-list" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] text-xs font-semibold transition">一覧へ移動</button>
+          </div>
         </div>
         <div id="scansnap-queue-list" class="flex gap-2 overflow-x-auto pb-1"></div>
       </div>
@@ -2662,6 +2666,18 @@
         checkBackupReminder();
       }
 
+      async function saveQueue() {
+        try {
+          const db = await openDB();
+          await new Promise((res, rej) => {
+            const tx = db.transaction(DB_STORE, 'readwrite');
+            tx.objectStore(DB_STORE).put(Array.isArray(state.scansnapQueue) ? state.scansnapQueue : [], 'queue');
+            tx.oncomplete = res;
+            tx.onerror = () => rej(tx.error);
+          });
+        } catch (_) {}
+      }
+
       function getCardMyRels(c) {
         if (!c) return [];
         const raw = Array.isArray(c.myRels) && c.myRels.length ? c.myRels : (c.myRel ? [c.myRel] : []);
@@ -2768,6 +2784,16 @@
           state.settings = JSON.parse(JSON.stringify(DEMO_DATA.settings));
           state.settings.ignoredDupes = [];
         }
+        try {
+          const db = await openDB();
+          const savedQueue = await new Promise((res, rej) => {
+            const tx = db.transaction(DB_STORE, 'readonly');
+            const req = tx.objectStore(DB_STORE).get('queue');
+            req.onsuccess = () => res(req.result || null);
+            req.onerror = () => rej(req.error);
+          });
+          if (Array.isArray(savedQueue)) state.scansnapQueue = savedQueue;
+        } catch (_) {}
       }
 
       // ============================================================
@@ -5532,6 +5558,7 @@
       }
 
       function renderScanSnapQueue() {
+        saveQueue();
         const box = document.getElementById('scansnap-queue-box');
         if (!state.scansnapQueue.length) {
           state.activeQueueIndex = -1;
@@ -5636,6 +5663,10 @@
         const pctEl = document.getElementById('queue-batch-pct');
         const barEl = document.getElementById('queue-batch-bar');
         const metaEl = document.getElementById('queue-batch-meta');
+        const actionsEl = document.getElementById('queue-batch-actions');
+        const retryRemBtn = document.getElementById('btn-queue-retry-remaining');
+        const goListBtn = document.getElementById('btn-queue-go-list');
+        if (actionsEl) actionsEl.classList.add('hidden');
         const floatEl = document.getElementById('batch-ocr-float');
         const floatDot = document.getElementById('batch-ocr-float-dot');
         const floatTitle = document.getElementById('batch-ocr-float-title');
@@ -5838,6 +5869,17 @@
         const doneState = (remainingQueue.length || aborted) ? 'warn' : 'done';
         const doneSummary = `${aborted ? '中断しました' : (remainingQueue.length ? '一部キューに残りました' : '一括取り込み完了！')}（登録 ${createdCards.length}件${dupCandidates.length ? ` / 重複候補 ${dupCandidates.length}件` : ''}${remainingQueue.length ? ` / 残り ${remainingQueue.length}件` : ''}）`;
         updateProgress(total, doneSummary, { state: doneState, finished: true });
+        if (actionsEl) {
+          actionsEl.classList.remove('hidden');
+          if (retryRemBtn) {
+            retryRemBtn.classList.toggle('hidden', remainingQueue.length === 0);
+            retryRemBtn.textContent = `残り ${remainingQueue.length}件を再試行`;
+            retryRemBtn.onclick = () => registerAllQueueItems();
+          }
+          if (goListBtn) {
+            goListBtn.onclick = () => setView('list');
+          }
+        }
         if (!remainingQueue.length && !aborted) {
           setView('list');
         }
@@ -9338,7 +9380,9 @@
         clearLocalData: async () => {
           state.cards = [];
           state.relations = [];
+          state.scansnapQueue = [];
           state.nodePositions = {};
+          saveQueue();
           state.graphFocusId = '';
           state.pathNodes = null;
           state.pathEdgeKeys = null;
@@ -9372,6 +9416,7 @@
         bindEvents();
         initNodePositions();
         resetScanForm(false);
+        renderScanSnapQueue();
         renderBackupModalState();
         checkBackupReminder();
         const initHash = location.hash.replace(/^#/, '');

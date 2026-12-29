@@ -408,6 +408,7 @@ function extractLocalId(docId, uid, explicitField) {
 
 async function syncCardToCloud(c, opts = {}) {
   if (!cloud.user || !db || !c?.id) return false;
+  if (cloud.quotaExceeded) return false;
   const uid = cloud.user.uid;
   const docId = cardDocIdFor(uid, c.id);
   const cardRef = doc(db, 'cards', docId);
@@ -563,6 +564,8 @@ async function runInChunks(items, chunkSize, fn) {
 async function syncAllLocalCardsToCloud() {
   const user = await ensureSignedIn();
   if (!user) return;
+  cloud.quotaExceeded = false;
+  quotaToastShown = false;
   const appState = window.LinkCardApp?.getState?.();
   if (!appState) return;
   updateSyncStatus('syncing');
@@ -1811,6 +1814,10 @@ function bindCloudEvents() {
 
 async function syncCardsBatch(cards = [], relations = []) {
   if (!cloud.user || !db) return;
+  if (cloud.quotaExceeded) {
+    updateSyncStatus('error');
+    return;
+  }
   updateSyncStatus('syncing');
   const cardRes = await runInChunks(cards, 5, (c) => syncCardToCloud(c, { silent: true }));
   const relRes = await runInChunks(relations, 5, (r) => syncRelationToCloud(r, { silent: true }));
