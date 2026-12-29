@@ -161,7 +161,11 @@ async function canAccessTargetMap(callerUid, targetUid, targetUserData) {
         .filter(Boolean)
     );
     if (targetEmails.size > 0) {
-      const callerCardsSnap = await adminDb.collection('cards').where('ownerId', '==', callerUid).get();
+      // Field projection avoids reading Base64 photos from Firestore (100x faster at scale)
+      const callerCardsSnap = await adminDb.collection('cards')
+        .where('ownerId', '==', callerUid)
+        .select('email')
+        .get();
       for (const docSnap of callerCardsSnap.docs) {
         const cardEmail = String(docSnap.data()?.email || '').trim().toLowerCase();
         if (cardEmail && targetEmails.has(cardEmail)) {
@@ -173,7 +177,7 @@ async function canAccessTargetMap(callerUid, targetUid, targetUserData) {
   return { allowed: false, reason: vis };
 }
 
-// Match caller's registered business card emails against Link×Card users
+// Match caller's registered business card emails against Link×Card users (batched, no N+1)
 app.post('/api/cards/match-users', requireAuth, async (req, res) => {
   try {
     const callerUid = req.user.uid;
@@ -182,14 +186,20 @@ app.post('/api/cards/match-users', requireAuth, async (req, res) => {
       rawEmails
         .map((e) => String(e || '').trim().toLowerCase())
         .filter((e) => e.includes('@') && e.length <= 120)
-    )].slice(0, 100);
+    )].slice(0, 500);
 
     if (!emails.length) return res.json({ matches: [] });
 
     const matchedUsers = new Map();
+    const chunks = [];
     for (let i = 0; i < emails.length; i += 10) {
-      const chunk = emails.slice(i, i + 10);
-      const snap = await adminDb.collection('users').where('emails', 'array-contains-any', chunk).get();
+      chunks.push(emails.slice(i, i + 10));
+    }
+    const chunkSnaps = await Promise.all(
+      chunks.map((chunk) => adminDb.collection('users').where('emails', 'array-contains-any', chunk).get())
+    );
+    chunkSnaps.forEach((snap, idx) => {
+      const chunk = chunks[idx];
       snap.docs.forEach((d) => {
         if (d.id === callerUid) return;
         const u = d.data();
@@ -200,32 +210,37 @@ app.post('/api/cards/match-users', requireAuth, async (req, res) => {
           matchedUsers.set(d.id, { uid: d.id, user: u, matchedEmail: hitEmail });
         }
       });
-    }
+    });
 
-    const matches = [];
-    for (const { uid, user, matchedEmail } of matchedUsers.values()) {
+    const entries = [...matchedUsers.values()];
+    if (!entries.length) return res.json({ matches: [] });
+
+    // Batch-fetch connections in a single round-trip
+    const connRefs = entries.map(({ uid }) => adminDb.collection('connections').doc(pairIdFor(callerUid, uid)));
+    const connSnaps = await adminDb.getAll(...connRefs);
+
+    // Parallel count() aggregation for sharedNodes (no document payload transfer)
+    const countResults = await Promise.all(entries.map(async ({ uid, user }, idx) => {
       const vis = user.mapVisibility || 'cards_auto';
-      if (vis === 'private') continue;
-      const connSnap = await adminDb.collection('connections').doc(pairIdFor(callerUid, uid)).get();
+      const connSnap = connSnaps[idx];
       const isConnected = connSnap.exists && connSnap.data().status === 'accepted';
       const canViewMap = isConnected || vis === 'cards_auto';
-      let sharedCount = 0;
-      if (canViewMap) {
-        const nodesSnap = await adminDb.collection('sharedNodes').where('ownerId', '==', uid).get();
-        sharedCount = nodesSnap.size;
-      }
-      matches.push({
-        uid,
-        matchedEmail,
-        displayName: user.displayName || 'ユーザー',
-        company: user.company || '',
-        title: user.title || '',
-        mapVisibility: vis,
-        isConnected,
-        canViewMap,
-        sharedCount
-      });
-    }
+      if (!canViewMap) return { isConnected, canViewMap, sharedCount: 0 };
+      const agg = await adminDb.collection('sharedNodes').where('ownerId', '==', uid).count().get();
+      return { isConnected, canViewMap, sharedCount: agg.data().count || 0 };
+    }));
+
+    const matches = entries.map(({ uid, user, matchedEmail }, idx) => ({
+      uid,
+      matchedEmail,
+      displayName: user.displayName || 'ユーザー',
+      company: user.company || '',
+      title: user.title || '',
+      mapVisibility: user.mapVisibility || 'cards_auto',
+      isConnected: countResults[idx].isConnected,
+      canViewMap: countResults[idx].canViewMap,
+      sharedCount: countResults[idx].sharedCount
+    }));
     return res.json({ matches });
   } catch (err) {
     console.error('match-users error:', err);

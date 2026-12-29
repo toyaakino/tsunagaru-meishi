@@ -339,6 +339,7 @@
           <img id="cloud-hdr-avatar" class="w-5 h-5 rounded-full object-cover hidden" alt="" />
           <span id="cloud-hdr-name" class="max-w-[82px] truncate font-bold"></span>
         </button>
+        <span id="cloud-sync-status" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] tabular-nums whitespace-nowrap"></span>
       </div>
 
       <!-- Center: Desktop Navigation -->
@@ -468,12 +469,24 @@
         </button>
       </div>
 
+      <!-- First-time Demo Guide Banner (shown only when sample cards exist) -->
+      <div id="demo-guide-banner" class="hidden card-surface px-3.5 py-2.5 border-[var(--primary)]/35 bg-[var(--primary)]/5 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="min-w-0">
+          <span class="font-bold text-[var(--primary)]">見本データ表示中</span>
+          <span class="text-[var(--muted-foreground)] ml-1.5">名刺を1枚撮って試すか、見本を消して空から始められます。</span>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btn-demo-banner-clear" type="button" class="px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--error)] hover:text-[var(--error)] font-medium transition">見本を消して始める</button>
+          <button id="btn-demo-banner-close" type="button" class="p-1 text-[var(--muted-foreground)] hover:text-[var(--foreground)]" aria-label="閉じる">✕</button>
+        </div>
+      </div>
+
       <!-- Search & Filters -->
       <div class="space-y-2.5">
         <div class="flex flex-wrap gap-2">
-          <div class="relative flex-1 min-w-[210px]">
+          <div class="relative flex-1 min-w-[200px]">
             <svg class="w-4 h-4 text-[var(--muted-foreground)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-            <input id="search-input" type="search" placeholder="あいまい検索: 氏名・別名・特徴(メガネ等)・場・旧職歴・関係性..." class="w-full h-10 pl-9 pr-3 rounded-xl bg-[var(--card)] border border-[var(--border)] text-sm text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/40" />
+            <input id="search-input" type="search" placeholder="名前・会社・メモ・特徴で検索（スペースでAND）" class="w-full h-10 pl-9 pr-3 rounded-xl bg-[var(--card)] border border-[var(--border)] text-sm text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/40" />
           </div>
           <button id="btn-fav-only" title="お気に入りのみ表示" class="shrink-0 h-10 px-3 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs font-medium flex items-center gap-1.5 transition">
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
@@ -485,20 +498,24 @@
             <option value="date_asc">登録日: 古い順</option>
             <option value="contact_asc">ご無沙汰順（連絡が古い）</option>
             <option value="rels_desc">繋がりが多い順</option>
-            <option value="name_asc">名前順</option>
+            <option value="company_asc">会社名順（五十音）</option>
+            <option value="name_asc">名前順（五十音）</option>
           </select>
           <button id="btn-list-add-rel" class="shrink-0 h-10 px-3 rounded-xl bg-[var(--card)] border border-[var(--border)] hover:bg-[var(--background)] text-xs font-medium flex items-center gap-1.5 transition">
             <svg class="w-3.5 h-3.5 text-[var(--primary)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-            <span>繋げる</span>
+            <span>人脈を繋ぐ</span>
           </button>
         </div>
 
         <!-- Filter status & Mobile Tag Bar Toggle -->
         <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <button id="btn-toggle-list-tags" type="button" class="sm:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] font-medium text-[var(--foreground)]">
-            <span>タグで絞り込む</span>
-            <span id="list-tags-chevron">▾</span>
-          </button>
+          <div class="flex items-center gap-2">
+            <button id="btn-toggle-list-tags" type="button" class="sm:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] font-medium text-[var(--foreground)]">
+              <span>タグで絞り込む</span>
+              <span id="list-tags-chevron">▾</span>
+            </button>
+            <span id="list-hit-count" class="text-xs text-[var(--muted-foreground)] tabular-nums"></span>
+          </div>
           <button id="btn-reset-filters" type="button" class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--primary)]/10 text-[var(--primary)] border border-[var(--primary)]/30 font-medium hover:bg-[var(--primary)]/20 transition">
             × 絞り込みをすべて解除
           </button>
@@ -523,6 +540,9 @@
 
       <!-- Cards Grid -->
       <div id="cards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      <div id="cards-load-more-wrap" class="hidden pt-2 flex justify-center">
+        <button id="btn-cards-load-more" type="button" class="h-10 px-5 rounded-xl border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] text-xs font-semibold transition">もっと表示する</button>
+      </div>
 
       <div id="empty-state" class="hidden card-surface p-8 text-center space-y-3">
         <div class="text-sm font-medium">該当する名刺が見つかりません</div>
@@ -897,16 +917,7 @@
               <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">ふりがな</label>
               <input id="f-kana" type="text" placeholder="例: こばやし しょうた" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/40" />
             </div>
-            <div class="sm:col-span-2">
-              <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">別の名前・通称・旧姓・英語名（複数登録OK）</label>
-              <div class="flex gap-2">
-                <input id="f-alias-input" type="text" placeholder="例: Shota Kobayashi / こばちゃん / 旧姓: 伊藤" class="flex-1 h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm focus:outline-none" />
-                <button id="btn-add-alias" type="button" class="shrink-0 h-9 px-3 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] text-xs font-medium">＋ 追加</button>
-              </div>
-              <div id="f-aliases-chips" class="flex flex-wrap gap-1.5 mt-1.5"></div>
-            </div>
-
-            <!-- Company & Company Furigana -->
+            <!-- Company -->
             <div class="relative">
               <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">会社・組織名（過去登録から自動補完）</label>
               <input id="f-company" type="text" list="company-datalist" placeholder="例: 株式会社ネクストブリッジ" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm focus:outline-none" />
@@ -914,65 +925,20 @@
               <button id="btn-company-autofill" type="button" class="hidden mt-1 text-xs text-[var(--primary)] hover:underline">同じ会社の住所・業界を補完する</button>
             </div>
             <div>
-              <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">会社名ふりがな</label>
-              <input id="f-company-kana" type="text" placeholder="例: かぶしきがいしゃ ねくすとぶりっじ" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm focus:outline-none" />
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">支店・拠点</label>
-              <input id="f-branch" type="text" placeholder="例: 富山支店 / 東京本社" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm focus:outline-none" />
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">業界・カテゴリ</label>
-              <input id="f-industry" type="text" list="industry-datalist" placeholder="例: 金融 / IT・Web / 建設・不動産 / 士業" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm focus:outline-none" />
-              <datalist id="industry-datalist">
-                <option value="金融・銀行"></option><option value="IT・Web"></option><option value="建設・不動産"></option>
-                <option value="印刷・デザイン"></option><option value="士業・コンサル"></option><option value="製造・メーカー"></option>
-                <option value="飲食・サービス"></option><option value="医療・福祉"></option>
-              </datalist>
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">部署1</label>
-              <input id="f-department" type="text" placeholder="例: 法人営業本部" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm focus:outline-none" />
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">部署2</label>
-              <input id="f-department2" type="text" placeholder="例: 第一営業部" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm focus:outline-none" />
-            </div>
-            <div>
               <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">役職</label>
               <input id="f-title" type="text" placeholder="例: 課長 / 代表取締役" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm focus:outline-none" />
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">資格</label>
-              <input id="f-qualifications" type="text" placeholder="例: 税理士 / 一級建築士 / 宅地建物取引士" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm focus:outline-none" />
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">電話番号（会社・代表）</label>
-              <input id="f-phone" type="tel" placeholder="例: 03-1234-5678" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm focus:outline-none" />
             </div>
             <div>
               <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">携帯電話・直通</label>
               <input id="f-mobile" type="tel" placeholder="例: 090-1234-5678" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm focus:outline-none" />
             </div>
             <div>
+              <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">電話番号（会社・代表）</label>
+              <input id="f-phone" type="tel" placeholder="例: 03-1234-5678" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm focus:outline-none" />
+            </div>
+            <div>
               <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">メールアドレス</label>
               <input id="f-email" type="email" placeholder="例: s.kobayashi@example.jp" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm focus:outline-none" />
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">会社HP / Webサイト</label>
-              <input id="f-url" type="url" placeholder="https://example.jp" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm focus:outline-none" />
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">郵便番号</label>
-              <input id="f-zip" type="text" inputmode="numeric" placeholder="例: 100-0005" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm focus:outline-none" />
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">住所</label>
-              <input id="f-address" type="text" placeholder="例: 東京都千代田区丸の内1-1-1" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm focus:outline-none" />
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">登録日</label>
-              <input id="f-created-at" type="date" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm focus:outline-none" />
             </div>
             <div>
               <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">出会った場・イベント（マップに表示）</label>
@@ -986,6 +952,69 @@
               </label>
             </div>
           </div>
+
+          <!-- Collapsible Detailed Fields -->
+          <details id="card-form-more-details" class="rounded-xl border border-[var(--border)] bg-[var(--background)]/40 p-3">
+            <summary class="text-xs font-bold cursor-pointer select-none flex items-center justify-between">
+              <span>詳細項目（部署・支店・資格・住所・URL・別名・登録日）</span>
+              <span class="text-[11px] font-normal text-[var(--muted-foreground)]">開く / 閉じる</span>
+            </summary>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3">
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">別の名前・通称・旧姓・英語名（複数登録OK）</label>
+                <div class="flex gap-2">
+                  <input id="f-alias-input" type="text" placeholder="例: Shota Kobayashi / こばちゃん / 旧姓: 伊藤" class="flex-1 h-9 px-3 rounded-lg bg-[var(--card)] border border-[var(--border)] text-sm focus:outline-none" />
+                  <button id="btn-add-alias" type="button" class="shrink-0 h-9 px-3 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] text-xs font-medium">＋ 追加</button>
+                </div>
+                <div id="f-aliases-chips" class="flex flex-wrap gap-1.5 mt-1.5"></div>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">会社名ふりがな</label>
+                <input id="f-company-kana" type="text" placeholder="例: かぶしきがいしゃ ねくすとぶりっじ" class="w-full h-9 px-3 rounded-lg bg-[var(--card)] border border-[var(--border)] text-sm focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">支店・拠点</label>
+                <input id="f-branch" type="text" placeholder="例: 富山支店 / 東京本社" class="w-full h-9 px-3 rounded-lg bg-[var(--card)] border border-[var(--border)] text-sm focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">業界・カテゴリ</label>
+                <input id="f-industry" type="text" list="industry-datalist" placeholder="例: 金融 / IT・Web / 建設・不動産 / 士業" class="w-full h-9 px-3 rounded-lg bg-[var(--card)] border border-[var(--border)] text-sm focus:outline-none" />
+                <datalist id="industry-datalist">
+                  <option value="金融・銀行"></option><option value="IT・Web"></option><option value="建設・不動産"></option>
+                  <option value="印刷・デザイン"></option><option value="士業・コンサル"></option><option value="製造・メーカー"></option>
+                  <option value="飲食・サービス"></option><option value="医療・福祉"></option>
+                </datalist>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">資格</label>
+                <input id="f-qualifications" type="text" placeholder="例: 税理士 / 一級建築士 / 宅地建物取引士" class="w-full h-9 px-3 rounded-lg bg-[var(--card)] border border-[var(--border)] text-sm focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">部署1</label>
+                <input id="f-department" type="text" placeholder="例: 法人営業本部" class="w-full h-9 px-3 rounded-lg bg-[var(--card)] border border-[var(--border)] text-sm focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">部署2</label>
+                <input id="f-department2" type="text" placeholder="例: 第一営業部" class="w-full h-9 px-3 rounded-lg bg-[var(--card)] border border-[var(--border)] text-sm focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">会社HP / Webサイト</label>
+                <input id="f-url" type="url" placeholder="https://example.jp" class="w-full h-9 px-3 rounded-lg bg-[var(--card)] border border-[var(--border)] text-sm focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">郵便番号</label>
+                <input id="f-zip" type="text" inputmode="numeric" placeholder="例: 100-0005" class="w-full h-9 px-3 rounded-lg bg-[var(--card)] border border-[var(--border)] text-sm focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">住所</label>
+                <input id="f-address" type="text" placeholder="例: 東京都千代田区丸の内1-1-1" class="w-full h-9 px-3 rounded-lg bg-[var(--card)] border border-[var(--border)] text-sm focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">登録日</label>
+                <input id="f-created-at" type="date" class="w-full h-9 px-3 rounded-lg bg-[var(--card)] border border-[var(--border)] text-sm focus:outline-none" />
+              </div>
+            </div>
+          </details>
 
           <!-- Tier 2: Role / Genre Tags -->
           <div class="rounded-xl border border-[var(--border)] bg-[var(--background)]/50 p-3.5 space-y-2">
@@ -1160,10 +1189,10 @@
       <!-- Share Subtabs -->
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="inline-flex rounded-xl bg-[var(--background)] border border-[var(--border)] p-1 text-xs font-medium">
-          <button id="share-tab-friends" type="button" class="px-3.5 py-1.5 rounded-lg bg-[var(--card)] text-[var(--primary)] shadow-sm transition">①② 相手のマップ（シルエット・公開OK）</button>
-          <button id="share-tab-teams" type="button" class="px-3.5 py-1.5 rounded-lg text-[var(--muted-foreground)] transition">③ 招待制チーム合体マップ</button>
+          <button id="share-tab-friends" type="button" class="px-3.5 py-1.5 rounded-lg bg-[var(--card)] text-[var(--primary)] shadow-sm transition">相手の人脈マップ</button>
+          <button id="share-tab-teams" type="button" class="px-3.5 py-1.5 rounded-lg text-[var(--muted-foreground)] transition">チーム合体マップ</button>
         </div>
-        <button id="btn-cloud-sync-all" type="button" class="hidden h-8 px-3 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] text-xs font-medium transition">☁ 今の名刺をクラウド同期</button>
+        <button id="btn-cloud-sync-all" type="button" class="hidden h-8 px-3 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] text-xs font-medium transition">今の名刺をクラウド同期</button>
       </div>
 
       <!-- Subview A: Friends Map (① Silhouette + ② Public OK) -->
@@ -1228,8 +1257,17 @@
               <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 font-medium"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>実名公開</span>
             </div>
           </div>
+          <div class="px-3 py-2 border-b border-[var(--card-border)] bg-[var(--background)]/30 flex flex-wrap items-center justify-between gap-2">
+            <input id="cloud-friend-search" type="search" placeholder="マップ内を検索（業種・役割・名前など）" class="flex-1 min-w-[160px] h-8 px-3 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/40" />
+            <div class="flex items-center gap-1 text-xs shrink-0">
+              <button id="btn-friend-zoom-out" type="button" class="w-7 h-7 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] font-bold" aria-label="縮小">－</button>
+              <span id="cloud-friend-zoom-label" class="w-11 text-center text-[11px] tabular-nums text-[var(--muted-foreground)]">100%</span>
+              <button id="btn-friend-zoom-in" type="button" class="w-7 h-7 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] font-bold" aria-label="拡大">＋</button>
+              <button id="btn-friend-zoom-fit" type="button" class="h-7 px-2 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] text-[11px]">全体</button>
+            </div>
+          </div>
           <div class="w-full h-[500px] sm:h-[560px] bg-[var(--background)]/40 relative flex items-center justify-center">
-            <svg id="cloud-friend-svg" class="w-full h-full select-none" viewBox="0 0 920 560" preserveAspectRatio="xMidYMid meet"></svg>
+            <svg id="cloud-friend-svg" class="w-full h-full select-none touch-none" viewBox="0 0 920 560" preserveAspectRatio="xMidYMid meet"></svg>
             <div id="cloud-friend-empty" class="absolute inset-0 flex flex-col items-center justify-center text-center p-6 pointer-events-none">
               <div class="text-sm font-bold">相手の人脈マップをここで探索</div>
               <p class="text-xs text-[var(--muted-foreground)] mt-1 max-w-sm leading-relaxed">
@@ -1269,14 +1307,23 @@
               <h3 id="cloud-team-map-title" class="text-sm font-bold">チーム合体人脈マップ</h3>
               <p id="cloud-team-map-sub" class="text-xs text-[var(--muted-foreground)]">チームを選ぶと、メンバー全員の共有名刺が合体して表示されます</p>
             </div>
-            <div id="cloud-team-code-wrap" class="hidden flex items-center gap-1.5 text-xs">
+            <div id="cloud-team-code-pill" class="hidden flex items-center gap-1.5 text-xs">
               <span class="text-[var(--muted-foreground)]">招待コード:</span>
               <code id="cloud-team-active-code" class="px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] font-mono font-bold"></code>
               <button id="btn-cloud-copy-team" type="button" class="text-[var(--primary)] hover:underline font-medium">コピー</button>
             </div>
           </div>
+          <div class="px-3 py-2 border-b border-[var(--card-border)] bg-[var(--background)]/30 flex flex-wrap items-center justify-between gap-2">
+            <input id="cloud-team-search" type="search" placeholder="チーム内人脈を検索（氏名・会社・メンバー名）" class="flex-1 min-w-[160px] h-8 px-3 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/40" />
+            <div class="flex items-center gap-1 text-xs shrink-0">
+              <button id="btn-team-zoom-out" type="button" class="w-7 h-7 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] font-bold" aria-label="縮小">－</button>
+              <span id="cloud-team-zoom-label" class="w-11 text-center text-[11px] tabular-nums text-[var(--muted-foreground)]">100%</span>
+              <button id="btn-team-zoom-in" type="button" class="w-7 h-7 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] font-bold" aria-label="拡大">＋</button>
+              <button id="btn-team-zoom-fit" type="button" class="h-7 px-2 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] text-[11px]">全体</button>
+            </div>
+          </div>
           <div class="w-full h-[500px] sm:h-[560px] bg-[var(--background)]/40 relative flex items-center justify-center">
-            <svg id="cloud-team-svg" class="w-full h-full select-none" viewBox="0 0 920 560" preserveAspectRatio="xMidYMid meet"></svg>
+            <svg id="cloud-team-svg" class="w-full h-full select-none touch-none" viewBox="0 0 920 560" preserveAspectRatio="xMidYMid meet"></svg>
             <div id="cloud-team-empty" class="absolute inset-0 flex flex-col items-center justify-center text-center p-6 pointer-events-none">
               <div class="text-sm font-bold">信頼できる仲間だけで人脈マップを合体</div>
               <p class="text-xs text-[var(--muted-foreground)] mt-1 max-w-sm leading-relaxed">
@@ -1284,27 +1331,34 @@
               </p>
             </div>
           </div>
+          <div id="cloud-team-node-detail" class="hidden px-4 py-2.5 border-t border-[var(--card-border)] bg-[var(--card)]"></div>
         </div>
       </div>
     </section>
   </main>
 
+  <!-- Mobile Quick-Scan Floating Action Button (List view only) -->
+  <button id="btn-fab-quick-scan" type="button" aria-label="名刺を追加・撮影" class="sm:hidden fixed right-4 bottom-20 z-30 h-12 px-4 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] shadow-lg flex items-center gap-1.5 text-xs font-bold active:scale-95 transition">
+    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+    <span>名刺を撮る</span>
+  </button>
+
   <!-- Mobile Bottom Navigation (5 Tabs) -->
-  <nav class="sm:hidden fixed bottom-0 left-0 right-0 z-30 bg-[var(--card)]/95 backdrop-blur border-t border-[var(--border)] grid grid-cols-5 h-16 px-1" aria-label="モバイルナビゲーション">
-    <button data-nav="list" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium">
+  <nav class="sm:hidden fixed bottom-0 left-0 right-0 z-30 bg-[var(--card)]/95 backdrop-blur border-t border-[var(--border)] grid grid-cols-5 min-h-[4rem] px-1 pb-[env(safe-area-inset-bottom)]" aria-label="モバイルナビゲーション">
+    <button data-nav="list" class="nav-btn flex flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-medium">
       <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h6"/></svg>一覧
     </button>
-    <button data-nav="graph" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium">
+    <button data-nav="graph" class="nav-btn flex flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-medium">
       <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="6" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M7.3 11l9.4-4M7.3 13l9.4 4"/></svg>マップ
     </button>
-    <button data-nav="share" class="nav-btn relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium">
+    <button data-nav="share" class="nav-btn relative flex flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-medium">
       <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>共有
       <span id="badge-cloud-mob" class="hidden absolute top-1 right-2 w-4 h-4 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">0</span>
     </button>
-    <button data-nav="scan" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium">
+    <button data-nav="scan" class="nav-btn flex flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-medium">
       <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>追加
     </button>
-    <button data-nav="insights" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium">
+    <button data-nav="insights" class="nav-btn flex flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-medium">
       <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 3 5-6"/></svg>分析
     </button>
   </nav>
@@ -1730,7 +1784,7 @@
       </div>
       <div class="p-4 space-y-4 overflow-y-auto text-xs">
         <div class="rounded-xl bg-[var(--primary)]/5 border border-[var(--primary)]/25 p-2.5 text-[var(--muted-foreground)] leading-relaxed">
-          データはスマホやPCのブラウザ内のみに保存されています。端末の機種変更・履歴消去に備えて定期的なバックアップをおすすめします。
+          Googleでログイン中はクラウドに自動同期されます。オフライン利用時や手元への二重バックアップ・Excel/電話帳への書き出しにこちらをご活用ください。
         </div>
         <div class="space-y-2">
           <div class="font-bold">保存先ガイド（自動連携ではなく手順メモです）</div>
@@ -1836,7 +1890,7 @@
           <button id="btn-set-passcode" class="w-full h-9 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium">パスコードを設定する</button>
         </div>
         <p class="text-[11px] text-[var(--error)]/90 leading-relaxed">
-          ※忘れるとロック解除できなくなります（運営サーバーがないため再発行不可）。設定前にバックアップ保存をおすすめします。
+          ※パスコードはこの端末のみに保存されるため、忘れると再発行できません（ブラウザのデータ消去後に再ログインすればクラウドの名刺は復元できます）。
         </p>
         <button id="btn-clear-passcode" class="hidden w-full h-9 rounded-lg border border-[var(--error)]/40 text-[var(--error)] hover:bg-[var(--error)]/10 font-medium">パスコードを解除してオフにする</button>
       </div>
@@ -2713,6 +2767,7 @@
         ['list', 'graph', 'share', 'scan', 'insights'].forEach((v) => {
           document.getElementById(`view-${v}`)?.classList.toggle('hidden', v !== view);
         });
+        document.getElementById('btn-fab-quick-scan')?.classList.toggle('hidden', view !== 'list');
         document.querySelectorAll('.nav-btn').forEach((btn) => {
           const active = btn.dataset.nav === view;
           const isDesktop = !btn.closest('nav.sm\\:hidden');
@@ -2737,6 +2792,14 @@
         document.getElementById('stat-intros').textContent = state.relations.filter((r) => r.type === 'intro').length;
         document.getElementById('stat-stale').textContent = state.cards.filter((c) => daysSinceContact(c) > 90).length;
 
+        // First-time demo guide banner (shown when sample cards exist and not dismissed)
+        const demoBanner = document.getElementById('demo-guide-banner');
+        if (demoBanner) {
+          const demoIds = new Set(['c_sato', 'c_takahashi', 'c_suzuki', 'c_tanaka', 'c_yamamoto']);
+          const hasDemo = state.cards.some((c) => demoIds.has(c.id));
+          demoBanner.classList.toggle('hidden', !hasDemo || !!state.demoBannerDismissed);
+        }
+
         document.querySelectorAll('.stat-filter-card').forEach((cardBtn) => {
           const isActive = state.statFilter === cardBtn.dataset.statFilter && (cardBtn.dataset.statFilter !== 'all' || (state.filterType === 'all' && !state.filterRole && !state.filterTrait && !state.favOnly && !state.search));
           cardBtn.classList.toggle('ring-2', isActive);
@@ -2758,7 +2821,7 @@
           }">${esc(item.label)}</button>`;
         }).join('');
         chipsEl.querySelectorAll('button').forEach((btn) => {
-          btn.onclick = () => { state.filterType = btn.dataset.filter; renderList(); };
+          btn.onclick = () => { state.filterType = btn.dataset.filter; state.listLimit = 60; renderList(); };
         });
 
         // Tier 2: Role / Genre filter chips
@@ -2771,7 +2834,7 @@
           }">${esc(item.label)}</button>`;
         }).join('');
         roleBar.querySelectorAll('button').forEach((btn) => {
-          btn.onclick = () => { state.filterRole = btn.dataset.role; renderList(); };
+          btn.onclick = () => { state.filterRole = btn.dataset.role; state.listLimit = 60; renderList(); };
         });
 
         // Tier 3: Memory Hints (見た目・特徴・出会いの場)
@@ -2792,6 +2855,7 @@
           traitBar.querySelectorAll('button').forEach((btn) => {
             btn.onclick = () => {
               state.filterTrait = state.filterTrait === btn.dataset.tag ? '' : btn.dataset.tag;
+              state.listLimit = 60;
               renderList();
             };
           });
@@ -2803,10 +2867,24 @@
         const resetFilterBtn = document.getElementById('btn-reset-filters');
         if (resetFilterBtn) resetFilterBtn.classList.toggle('hidden', !hasActiveFilter);
 
-        const qNorm = normalizeFuzzy(state.search);
+        // Pre-index relations by cardId in O(R) instead of O(N*R)
+        const relByCardId = new Map();
+        state.relations.forEach((r) => {
+          if (r.fromId) {
+            if (!relByCardId.has(r.fromId)) relByCardId.set(r.fromId, []);
+            relByCardId.get(r.fromId).push(r);
+          }
+          if (r.toId && r.toId !== r.fromId) {
+            if (!relByCardId.has(r.toId)) relByCardId.set(r.toId, []);
+            relByCardId.get(r.toId).push(r);
+          }
+        });
+
+        // Space-separated AND search
+        const qTerms = String(state.search || '').trim().split(/[\s\u3000]+/).map(normalizeFuzzy).filter(Boolean);
         const filtered = state.cards.filter((c) => {
           if (state.favOnly && !c.favorite) return false;
-          const rels = state.relations.filter((r) => r.fromId === c.id || r.toId === c.id);
+          const rels = relByCardId.get(c.id) || [];
           const myRels = getCardMyRels(c);
           if (state.statFilter === 'connected' && rels.length === 0) return false;
           if (state.statFilter === 'intro' && !myRels.includes('intro') && !rels.some((r) => r.type === 'intro')) return false;
@@ -2817,7 +2895,7 @@
             if (state.filterTrait.startsWith('#') && !(c.traits || []).includes(state.filterTrait.slice(1))) return false;
             if (state.filterTrait.startsWith('@') && c.event !== state.filterTrait.slice(1)) return false;
           }
-          if (!qNorm) return true;
+          if (!qTerms.length) return true;
           const relTexts = rels.map((r) => { const d = describeRelationForCard(r, c.id); return d ? `${d.phrase} ${d.label} ${r.note || ''}` : ''; }).join(' ');
           const careerTexts = (c.careers || []).map((cr) => `${cr.company} ${cr.title}`).join(' ');
           const contactTexts = (c.contacts || []).map((ct) => `${ct.type} ${ct.note}`).join(' ');
@@ -2831,7 +2909,7 @@
             conv.hobby, conv.hometown, conv.food, conv.gift,
             relTexts, careerTexts, contactTexts
           ].join(' '));
-          return hay.includes(qNorm);
+          return qTerms.every((term) => hay.includes(term));
         });
 
         filtered.sort((a, b) => {
@@ -2843,22 +2921,52 @@
           if (state.sortBy === 'date_asc') return (a.createdAt || '').localeCompare(b.createdAt || '');
           if (state.sortBy === 'contact_asc') return daysSinceContact(b) - daysSinceContact(a);
           if (state.sortBy === 'name_asc') return (a.kana || a.name).localeCompare(b.kana || b.name, 'ja');
+          if (state.sortBy === 'company_asc') return (a.companyKana || a.company || 'んん').localeCompare(b.companyKana || b.company || 'んん', 'ja');
           if (state.sortBy === 'rels_desc') {
-            const ra = state.relations.filter((r) => r.fromId === a.id || r.toId === a.id).length + getCardMyRels(a).length;
-            const rb = state.relations.filter((r) => r.fromId === b.id || r.toId === b.id).length + getCardMyRels(b).length;
+            const ra = (relByCardId.get(a.id)?.length || 0) + getCardMyRels(a).length;
+            const rb = (relByCardId.get(b.id)?.length || 0) + getCardMyRels(b).length;
             return rb - ra;
           }
           return 0;
         });
 
+        const hitEl = document.getElementById('list-hit-count');
+        if (hitEl) {
+          hitEl.textContent = hasActiveFilter
+            ? `${state.cards.length}件中 ${filtered.length}件を表示`
+            : `全${filtered.length}件`;
+        }
+
         const grid = document.getElementById('cards-grid');
         const empty = document.getElementById('empty-state');
-        if (!filtered.length) { grid.innerHTML = ''; empty.classList.remove('hidden'); return; }
+        const loadMoreWrap = document.getElementById('cards-load-more-wrap');
+        const loadMoreBtn = document.getElementById('btn-cards-load-more');
+        if (!filtered.length) {
+          grid.innerHTML = '';
+          empty.classList.remove('hidden');
+          if (loadMoreWrap) loadMoreWrap.classList.add('hidden');
+          return;
+        }
         empty.classList.add('hidden');
 
-        grid.innerHTML = filtered.map((c) => {
-          const rels = state.relations.filter((r) => r.fromId === c.id || r.toId === c.id);
-          const color = getCssVar(avatarColor(c.name));
+        // Cache CSS chart color variables outside loop (avoid per-card getComputedStyle reflow)
+        const cssColorCache = new Map();
+        const getCachedCssVar = (v) => {
+          if (!cssColorCache.has(v)) cssColorCache.set(v, getCssVar(v));
+          return cssColorCache.get(v);
+        };
+
+        const limit = state.listLimit || 60;
+        const visibleCards = filtered.slice(0, limit);
+        if (loadMoreWrap && loadMoreBtn) {
+          const remaining = filtered.length - visibleCards.length;
+          loadMoreWrap.classList.toggle('hidden', remaining <= 0);
+          if (remaining > 0) loadMoreBtn.textContent = `もっと表示する（残り ${remaining}件）`;
+        }
+
+        grid.innerHTML = visibleCards.map((c) => {
+          const rels = relByCardId.get(c.id) || [];
+          const color = getCachedCssVar(avatarColor(c.name));
           const rec = recencyStatus(c);
           const allBadges = [];
           getCardMyRels(c).forEach((rk) => {
@@ -2872,9 +2980,9 @@
 
           // Default card icon: Business card photo -> Face avatar -> Crisp mini business card monogram
           const thumbHtml = c.photo
-            ? `<div class="w-14 h-10 rounded-lg overflow-hidden shrink-0 border-2 bg-[var(--background)] shadow-sm" style="border-color:${rec.color}"><img src="${safeImgSrc(c.photo)}" class="w-full h-full object-cover" alt="${esc(c.name)}の名刺" /></div>`
+            ? `<div class="w-14 h-10 rounded-lg overflow-hidden shrink-0 border-2 bg-[var(--background)] shadow-sm" style="border-color:${rec.color}"><img src="${safeImgSrc(c.photo)}" loading="lazy" class="w-full h-full object-cover" alt="${esc(c.name)}の名刺" /></div>`
             : (c.avatarPhoto && safeImgSrc(c.avatarPhoto)
-              ? `<img src="${safeImgSrc(c.avatarPhoto)}" class="w-11 h-11 rounded-full object-cover shrink-0 border-2" style="border-color:${rec.color}" alt="${esc(c.name)}" />`
+              ? `<img src="${safeImgSrc(c.avatarPhoto)}" loading="lazy" class="w-11 h-11 rounded-full object-cover shrink-0 border-2" style="border-color:${rec.color}" alt="${esc(c.name)}" />`
               : `<div class="w-14 h-10 rounded-lg shrink-0 border border-[var(--border)] bg-[var(--background)] flex flex-col justify-between p-1.5 relative overflow-hidden" style="border-left:3px solid ${color}">
                   <div class="text-[10px] font-bold leading-none truncate text-[var(--foreground)]">${esc(initials(c.name))}</div>
                   <div class="space-y-0.5"><div class="h-0.5 w-7 rounded bg-[var(--muted-foreground)]/35"></div><div class="h-0.5 w-5 rounded bg-[var(--muted-foreground)]/25"></div></div>
@@ -4748,25 +4856,44 @@
             </div>`;
           box.innerHTML = renderGroup('会社・組織別まとめ', byCompany) + renderGroup('業界・カテゴリ別まとめ', byIndustry);
         } else if (state.insightsTab === 'dupes') {
-          // Duplicate Detection & Lossless Merge
+          // Duplicate Detection & Lossless Merge (O(N) HashMap buckets; ignores shared company landline phone)
           const ignored = new Set(state.settings.ignoredDupes || []);
           const pairKey = (x, y) => [x, y].sort().join('|');
-          const pairs = [];
-          for (let i = 0; i < state.cards.length; i++) {
-            for (let j = i + 1; j < state.cards.length; j++) {
-              const a = state.cards[i], b = state.cards[j];
-              if (ignored.has(pairKey(a.id, b.id))) continue;
-              const reasons = [];
-              if (normalizeFuzzy(a.name) && normalizeFuzzy(a.name) === normalizeFuzzy(b.name)) reasons.push('同姓同名');
-              const ap = (a.phone || '').replace(/[^\d]/g, ''), bp = (b.phone || '').replace(/[^\d]/g, '');
-              const am = (a.mobile || '').replace(/[^\d]/g, ''), bm = (b.mobile || '').replace(/[^\d]/g, '');
-              if ((ap && bp && ap === bp) || (am && bm && am === bm) || (ap && bm && ap === bm) || (am && bp && am === bp)) reasons.push('同じ電話番号');
-              if (a.email && b.email && a.email.toLowerCase() === b.email.toLowerCase()) reasons.push('同じメール');
-              if (reasons.length) pairs.push({ a, b, reasons });
-            }
-          }
+          const pairReasons = new Map();
+          const cardMap = new Map(state.cards.map((c) => [c.id, c]));
+
+          const addBucketPairs = (bucketMap, reasonLabel) => {
+            bucketMap.forEach((ids) => {
+              if (ids.length < 2) return;
+              for (let i = 0; i < ids.length; i++) {
+                for (let j = i + 1; j < ids.length; j++) {
+                  const pk = pairKey(ids[i], ids[j]);
+                  if (ignored.has(pk)) continue;
+                  if (!pairReasons.has(pk)) pairReasons.set(pk, { a: cardMap.get(ids[i]), b: cardMap.get(ids[j]), reasons: new Set() });
+                  pairReasons.get(pk).reasons.add(reasonLabel);
+                }
+              }
+            });
+          };
+
+          const byName = new Map();
+          const byEmail = new Map();
+          const byMobile = new Map();
+          state.cards.forEach((c) => {
+            const nKey = normalizeFuzzy(c.name);
+            if (nKey) { if (!byName.has(nKey)) byName.set(nKey, []); byName.get(nKey).push(c.id); }
+            const eKey = (c.email || '').trim().toLowerCase();
+            if (eKey) { if (!byEmail.has(eKey)) byEmail.set(eKey, []); byEmail.get(eKey).push(c.id); }
+            const mKey = (c.mobile || '').replace(/[^\d]/g, '');
+            if (mKey.length >= 9) { if (!byMobile.has(mKey)) byMobile.set(mKey, []); byMobile.get(mKey).push(c.id); }
+          });
+
+          addBucketPairs(byName, '同姓同名');
+          addBucketPairs(byEmail, '同じメール');
+          addBucketPairs(byMobile, '同じ携帯番号');
+          const pairs = Array.from(pairReasons.values()).map((p) => ({ a: p.a, b: p.b, reasons: Array.from(p.reasons) }));
           box.innerHTML = `<div class="card-surface p-4 space-y-3">
-            <div><h2 class="text-sm font-bold">ダブりチェック・統合アシスト</h2><p class="text-xs text-[var(--muted-foreground)]">同姓同名・同じ電話・同じメールの名刺を検出し、どちらを主にするか選んで人脈や履歴を失わずに1枚に統合できます</p></div>
+            <div><h2 class="text-sm font-bold">ダブりチェック・統合アシスト</h2><p class="text-xs text-[var(--muted-foreground)]">同姓同名・同じメール・同じ携帯番号の名刺を高速検出し、人脈や履歴を失わずに1枚に統合できます（会社の代表電話の共有は誤検知しません）</p></div>
             ${pairs.length ? pairs.map(({ a, b, reasons }) => `
               <div class="p-3 rounded-xl bg-[var(--background)]/60 border border-[var(--border)] space-y-2 text-xs">
                 <div class="flex items-center gap-1.5"><span class="px-1.5 py-0.5 rounded bg-[var(--warning)]/20 text-[var(--warning)] font-medium">${esc(reasons.join('・'))}</span></div>
@@ -5482,7 +5609,14 @@
       }
 
       function renderMyQRModal() {
-        const mc = state.settings.myCard || DEMO_DATA.settings.myCard;
+        const mc = { ...(state.settings.myCard || DEMO_DATA.settings.myCard) };
+        const cloudProf = window.LinkCardCloud?.getProfile?.();
+        if (cloudProf && (!mc.name || mc.name === 'あなたのお名前' || mc.name === '山田 太郎')) {
+          if (cloudProf.displayName) mc.name = cloudProf.displayName;
+          if (!mc.company && cloudProf.company) mc.company = cloudProf.company;
+          if (!mc.title && cloudProf.title) mc.title = cloudProf.title;
+          if (!mc.email && cloudProf.email) mc.email = cloudProf.email;
+        }
         document.getElementById('my-name').value = mc.name || '';
         document.getElementById('my-company').value = mc.company || '';
         document.getElementById('my-title').value = mc.title || '';
@@ -5501,14 +5635,35 @@
       // ============================================================
       function bindEvents() {
         document.querySelectorAll('.nav-btn').forEach((b) => b.onclick = () => setView(b.dataset.nav));
+        const fabQuickScan = document.getElementById('btn-fab-quick-scan');
+        if (fabQuickScan) fabQuickScan.onclick = () => setView('scan');
+
+        const demoBannerClear = document.getElementById('btn-demo-banner-clear');
+        if (demoBannerClear) demoBannerClear.onclick = () => document.getElementById('btn-clear-all-cards')?.click();
+        const demoBannerClose = document.getElementById('btn-demo-banner-close');
+        if (demoBannerClose) {
+          demoBannerClose.onclick = () => {
+            state.demoBannerDismissed = true;
+            document.getElementById('demo-guide-banner')?.classList.add('hidden');
+          };
+        }
+        const loadMoreBtn = document.getElementById('btn-cards-load-more');
+        if (loadMoreBtn) {
+          loadMoreBtn.onclick = () => {
+            state.listLimit = (state.listLimit || 60) + 60;
+            renderList();
+          };
+        }
+
         let searchTimer = null;
         document.getElementById('search-input').oninput = (e) => {
           state.search = e.target.value;
+          state.listLimit = 60;
           clearTimeout(searchTimer);
           searchTimer = setTimeout(() => renderList(), 150);
         };
-        document.getElementById('sort-select').onchange = (e) => { state.sortBy = e.target.value; renderList(); };
-        document.getElementById('btn-fav-only').onclick = () => { state.favOnly = !state.favOnly; renderList(); };
+        document.getElementById('sort-select').onchange = (e) => { state.sortBy = e.target.value; state.listLimit = 60; renderList(); };
+        document.getElementById('btn-fav-only').onclick = () => { state.favOnly = !state.favOnly; state.listLimit = 60; renderList(); };
         document.getElementById('btn-list-add-rel').onclick = () => openRelationModal();
 
         const resetAllFilters = () => {
@@ -5518,6 +5673,7 @@
           state.filterTrait = '';
           state.favOnly = false;
           state.search = '';
+          state.listLimit = 60;
           document.getElementById('search-input').value = '';
           renderList();
         };
@@ -5780,7 +5936,7 @@
             evt.preventDefault();
             const delta = evt.deltaY < 0 ? 0.12 : -0.12;
             state.graphZoom = Math.max(0.35, Math.min(2.6, +((state.graphZoom || 1) + delta).toFixed(2)));
-            renderGraph();
+            applyGraphViewportTransform();
           }, { passive: false });
         }
 
@@ -6458,6 +6614,22 @@
         window.addEventListener('themechange', () => {
           if (state.view === 'graph') renderGraphOrTree();
           else if (state.view === 'list') renderList();
+        });
+
+        // Global Escape key to close top-most open modal / drawer / lightbox
+        window.addEventListener('keydown', (evt) => {
+          if (evt.key !== 'Escape') return;
+          const lightbox = document.getElementById('modal-lightbox');
+          if (lightbox && !lightbox.classList.contains('hidden')) {
+            lightbox.classList.add('hidden');
+            return;
+          }
+          const openModals = Array.from(document.querySelectorAll('.sheet-backdrop')).filter((el) => !el.classList.contains('hidden'));
+          if (openModals.length) {
+            const top = openModals[openModals.length - 1];
+            if (top.id === 'menu-drawer') closeMenuDrawer();
+            else top.classList.add('hidden');
+          }
         });
       }
 

@@ -504,25 +504,48 @@ async function deleteRelationFromCloud(relId) {
   }
 }
 
+function updateSyncStatus(stateStr) {
+  const el = document.getElementById('cloud-sync-status');
+  if (!el) return;
+  if (!cloud.user) { el.classList.add('hidden'); return; }
+  el.classList.remove('hidden');
+  if (stateStr === 'syncing') {
+    el.textContent = '同期中…';
+  } else if (stateStr === 'error') {
+    el.textContent = '一部未同期';
+  } else {
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    el.textContent = `同期済 ${hh}:${mm}`;
+  }
+}
+
+async function runInChunks(items, chunkSize, fn) {
+  let ok = 0, fail = 0;
+  for (let i = 0; i < items.length; i += chunkSize) {
+    const slice = items.slice(i, i + chunkSize);
+    const res = await Promise.all(slice.map((item) => fn(item)));
+    res.forEach((r) => { if (r) ok++; else fail++; });
+  }
+  return { ok, fail };
+}
+
 async function syncAllLocalCardsToCloud() {
   const user = await ensureSignedIn();
   if (!user) return;
   const appState = window.LinkCardApp?.getState?.();
   if (!appState) return;
-  toast('名刺と繋がりをクラウドへ同期中...');
-  let okCards = 0, failCards = 0, failRels = 0;
-  for (const c of appState.cards) {
-    const ok = await syncCardToCloud(c, { silent: true });
-    if (ok) okCards++; else failCards++;
-  }
-  for (const r of appState.relations) {
-    const ok = await syncRelationToCloud(r, { silent: true });
-    if (!ok) failRels++;
-  }
-  if (failCards === 0 && failRels === 0) {
-    toast(`☁ ${okCards}枚の名刺と繋がりをクラウド同期しました！`);
+  updateSyncStatus('syncing');
+  toast(`☁ ${appState.cards.length}枚の名刺を高速同期中...`);
+  const cardRes = await runInChunks(appState.cards, 5, (c) => syncCardToCloud(c, { silent: true }));
+  const relRes = await runInChunks(appState.relations, 5, (r) => syncRelationToCloud(r, { silent: true }));
+  if (cardRes.fail === 0 && relRes.fail === 0) {
+    updateSyncStatus('synced');
+    toast(`☁ ${cardRes.ok}枚の名刺と繋がりをクラウド同期しました！`);
   } else {
-    toast(`☁ ${okCards}枚を同期しました（一部エラー: 名刺${failCards}件 / 繋がり${failRels}件）`);
+    updateSyncStatus('error');
+    toast(`☁ ${cardRes.ok}枚を同期しました（一部エラー: 名刺${cardRes.fail}件 / 繋がり${relRes.fail}件）`);
   }
   await matchRegisteredCardsWithCloud();
 }
@@ -1028,57 +1051,169 @@ async function loadFriendMap(targetUid) {
   } catch (err) { toast(err.message); }
 }
 
+const sharedMapView = {
+  friend: { zoom: 1, pan: { x: 0, y: 0 }, query: '', bound: false },
+  team: { zoom: 1, pan: { x: 0, y: 0 }, query: '', bound: false }
+};
+
+function applySharedSvgTransform(svgId, viewObj, labelId) {
+  const svg = document.getElementById(svgId);
+  const vp = svg?.querySelector('[data-shared-vp]');
+  if (!vp) return;
+  const z = viewObj.zoom || 1;
+  const p = viewObj.pan || { x: 0, y: 0 };
+  vp.setAttribute('transform', `translate(${460 * (1 - z) + p.x}, ${280 * (1 - z) + p.y}) scale(${z})`);
+  const lbl = document.getElementById(labelId);
+  if (lbl) lbl.textContent = `${Math.round(z * 100)}%`;
+}
+
+function attachSharedSvgPanZoom(svgId, viewObj, labelId) {
+  if (viewObj.bound) return;
+  const svg = document.getElementById(svgId);
+  if (!svg) return;
+  viewObj.bound = true;
+  const ptrs = new Map();
+  let panning = false, panStart = null, panOrig = null, pinchStart = null;
+  svg.dataset.pinching = '0';
+
+  const getTwo = () => {
+    const vals = [...ptrs.values()];
+    if (vals.length < 2) return null;
+    const [a, b] = vals;
+    return { dist: Math.hypot(b.x - a.x, b.y - a.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 };
+  };
+
+  svg.addEventListener('pointerdown', (evt) => {
+    ptrs.set(evt.pointerId, { x: evt.clientX, y: evt.clientY });
+    const rect = svg.getBoundingClientRect();
+    const scaleX = 920 / Math.max(1, rect.width);
+    const scaleY = 560 / Math.max(1, rect.height);
+    if (ptrs.size === 2) {
+      panning = false;
+      svg.dataset.pinching = '1';
+      const two = getTwo();
+      pinchStart = { dist: Math.max(10, two.dist), cx: two.cx, cy: two.cy, zoom: viewObj.zoom || 1, pan: { ...viewObj.pan }, scaleX, scaleY };
+      return;
+    }
+    if (ptrs.size === 1) {
+      panning = true;
+      panStart = { x: evt.clientX, y: evt.clientY, scaleX, scaleY };
+      panOrig = { ...viewObj.pan };
+      svg.style.cursor = 'grabbing';
+    }
+  });
+  window.addEventListener('pointermove', (evt) => {
+    if (ptrs.has(evt.pointerId)) ptrs.set(evt.pointerId, { x: evt.clientX, y: evt.clientY });
+    if (ptrs.size >= 2 && pinchStart) {
+      const two = getTwo();
+      if (!two) return;
+      viewObj.zoom = Math.max(0.4, Math.min(2.5, +(pinchStart.zoom * (two.dist / pinchStart.dist)).toFixed(2)));
+      viewObj.pan = {
+        x: pinchStart.pan.x + (two.cx - pinchStart.cx) * pinchStart.scaleX,
+        y: pinchStart.pan.y + (two.cy - pinchStart.cy) * pinchStart.scaleY
+      };
+      applySharedSvgTransform(svgId, viewObj, labelId);
+      return;
+    }
+    if (!panning || !panStart) return;
+    viewObj.pan = {
+      x: panOrig.x + (evt.clientX - panStart.x) * panStart.scaleX,
+      y: panOrig.y + (evt.clientY - panStart.y) * panStart.scaleY
+    };
+    applySharedSvgTransform(svgId, viewObj, labelId);
+  });
+  const endPtr = (evt) => {
+    ptrs.delete(evt.pointerId);
+    if (ptrs.size < 2) {
+      pinchStart = null;
+      if (svg.dataset.pinching === '1') setTimeout(() => { svg.dataset.pinching = '0'; }, 120);
+    }
+    if (ptrs.size === 0) {
+      panning = false; panStart = null; svg.style.cursor = '';
+    }
+  };
+  window.addEventListener('pointerup', endPtr);
+  window.addEventListener('pointercancel', endPtr);
+  svg.addEventListener('touchmove', (evt) => { if (evt.touches.length >= 2) evt.preventDefault(); }, { passive: false });
+  svg.addEventListener('wheel', (evt) => {
+    evt.preventDefault();
+    const delta = evt.deltaY < 0 ? 0.14 : -0.14;
+    viewObj.zoom = Math.max(0.4, Math.min(2.5, +((viewObj.zoom || 1) + delta).toFixed(2)));
+    applySharedSvgTransform(svgId, viewObj, labelId);
+  }, { passive: false });
+}
+
 function renderFriendMapSvg() {
   const data = cloud.friendMapData;
   const svg = document.getElementById('cloud-friend-svg');
   const empty = document.getElementById('cloud-friend-empty');
   if (!svg || !data) return;
+  attachSharedSvgPanZoom('cloud-friend-svg', sharedMapView.friend, 'cloud-friend-zoom-label');
   empty?.classList.add('hidden');
+
+  const q = (sharedMapView.friend.query || '').trim().toLowerCase();
+  const nodes = q ? data.nodes.filter((n) => {
+    const hay = [n.displayName, n.company, n.title, n.roleLabel, n.relationLabel, n.event, n.memoPublic].join(' ').toLowerCase();
+    return q.split(/\s+/).every((tok) => hay.includes(tok));
+  }) : data.nodes;
+
   document.getElementById('cloud-friend-map-title').textContent = `${data.profile.displayName}さんの共有マップ`;
-  document.getElementById('cloud-friend-map-sub').textContent = `シルエット ${data.nodes.filter((n) => n.shareLevel === 'silhouette').length}名 / 公開OK ${data.nodes.filter((n) => n.shareLevel === 'public_ok').length}名（ノードをタップで紹介リクエスト）`;
+  document.getElementById('cloud-friend-map-sub').textContent = `シルエット ${nodes.filter((n) => n.shareLevel === 'silhouette').length}名 / 実名公開 ${nodes.filter((n) => n.shareLevel === 'public_ok').length}名${q ? `（絞り込み中: 全${data.nodes.length}名）` : '（タップで紹介リクエスト）'}`;
 
   const cx = 460, cy = 280;
-  let html = '';
-  data.nodes.forEach((n, i) => {
-    const angle = (i / Math.max(1, data.nodes.length)) * Math.PI * 2 - Math.PI / 2;
-    const x = Math.round(cx + Math.cos(angle) * 265);
-    const y = Math.round(cy + Math.sin(angle) * 180);
+  let inner = '';
+  const perRing = 12;
+  nodes.forEach((n, i) => {
+    const ring = Math.floor(i / perRing);
+    const inRingIdx = i % perRing;
+    const inRingTotal = Math.min(perRing, nodes.length - ring * perRing);
+    const angle = (inRingIdx / Math.max(1, inRingTotal)) * Math.PI * 2 - Math.PI / 2 + (ring * 0.28);
+    const rx = 250 + ring * 145;
+    const ry = 175 + ring * 105;
+    const x = Math.round(cx + Math.cos(angle) * rx);
+    const y = Math.round(cy + Math.sin(angle) * ry);
     const isSil = n.shareLevel === 'silhouette';
-    html += `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="${isSil ? '#6366f1' : '#10b981'}" stroke-width="2" ${isSil ? 'stroke-dasharray="5,4"' : ''} />`;
-    html += `
+    inner += `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="${isSil ? '#6366f1' : '#10b981'}" stroke-width="2" ${isSil ? 'stroke-dasharray="5,4"' : ''} />`;
+    inner += `
       <g class="graph-node" data-friend-node="${esc(n.id)}" transform="translate(${x}, ${y})">
-        <circle r="28" fill="${isSil ? '#eef2ff' : '#ecfdf5'}" stroke="${isSil ? '#4f46e5' : '#16a34a'}" stroke-width="2.5" ${isSil ? 'stroke-dasharray="4,3"' : ''} />
-        <text text-anchor="middle" y="4" fill="${isSil ? '#3730a3' : '#065f46'}" font-size="11" font-weight="700">${isSil ? '👤' : esc(n.displayName.slice(0, 2))}</text>
-        <rect x="-68" y="33" width="136" height="34" rx="8" fill="#ffffff" stroke="${isSil ? '#c7d2fe' : '#a7f3d0'}" />
-        <text text-anchor="middle" y="48" fill="#1d1d1f" font-size="11" font-weight="700">${isSil ? `【${esc(n.roleLabel.slice(0, 9))}】` : esc(n.displayName.slice(0, 10))}</text>
-        <text text-anchor="middle" y="61" fill="#6e6e73" font-size="10">${isSil ? 'タップで紹介依頼' : esc((n.company || n.roleLabel).slice(0, 11))}</text>
+        <circle r="27" fill="${isSil ? '#eef2ff' : '#ecfdf5'}" stroke="${isSil ? '#4f46e5' : '#16a34a'}" stroke-width="2.5" ${isSil ? 'stroke-dasharray="4,3"' : ''} />
+        <text text-anchor="middle" y="4" fill="${isSil ? '#3730a3' : '#065f46'}" font-size="11" font-weight="700">${isSil ? esc(n.roleLabel.slice(0, 2)) : esc(n.displayName.slice(0, 2))}</text>
+        <rect x="-68" y="32" width="136" height="34" rx="8" fill="#ffffff" stroke="${isSil ? '#c7d2fe' : '#a7f3d0'}" />
+        <text text-anchor="middle" y="47" fill="#1d1d1f" font-size="11" font-weight="700">${isSil ? `【${esc(n.roleLabel.slice(0, 9))}】` : esc(n.displayName.slice(0, 10))}</text>
+        <text text-anchor="middle" y="60" fill="#6e6e73" font-size="10">${isSil ? 'タップで紹介依頼' : esc((n.company || n.roleLabel).slice(0, 11))}</text>
       </g>`;
   });
-  html += `
+  inner += `
     <g transform="translate(${cx}, ${cy})">
       <circle r="34" fill="#0071e3" stroke="#ffffff" stroke-width="3" />
       <text text-anchor="middle" y="4" fill="#ffffff" font-size="12" font-weight="700">${esc(data.profile.displayName.slice(0, 4))}</text>
     </g>`;
-  if (!data.nodes.length) {
-    html += `<text x="${cx}" y="${cy + 75}" text-anchor="middle" fill="#6e6e73" font-size="13">まだシルエット・公開OKに設定された名刺がありません</text>`;
+  if (!nodes.length) {
+    inner += `<text x="${cx}" y="${cy + 75}" text-anchor="middle" fill="#6e6e73" font-size="13">${q ? '検索条件に一致する人脈がありません' : 'まだシルエット・実名公開に設定された名刺がありません'}</text>`;
   }
-  svg.innerHTML = html;
+  svg.innerHTML = `<g data-shared-vp="1">${inner}</g>`;
+  applySharedSvgTransform('cloud-friend-svg', sharedMapView.friend, 'cloud-friend-zoom-label');
+
   svg.querySelectorAll('[data-friend-node]').forEach((g) => {
-    g.onclick = () => {
+    let downPt = null;
+    g.addEventListener('pointerdown', (e) => { downPt = { x: e.clientX, y: e.clientY }; });
+    g.addEventListener('pointerup', (e) => {
+      if (!downPt || svg.dataset.pinching === '1') return;
+      if (Math.hypot(e.clientX - downPt.x, e.clientY - downPt.y) > 10) return;
       const node = data.nodes.find((x) => x.id === g.dataset.friendNode);
       if (!node) return;
       cloud.pendingIntroTarget = { node, owner: data.profile };
       const isSil = node.shareLevel === 'silhouette';
       document.getElementById('cloud-intro-summary').innerHTML = isSil
-        ? `<div class="font-bold">👤 シルエット人脈：【${esc(node.roleLabel)}】</div>
+        ? `<div class="font-bold">シルエット人脈：【${esc(node.roleLabel)}】</div>
            <div class="text-[var(--muted-foreground)]">${esc(data.profile.displayName)}さんの「${esc(node.relationLabel)}」</div>
            ${node.memoPublic ? `<div class="pt-1">“${esc(node.memoPublic)}”</div>` : ''}`
-        : `<div class="font-bold">🌐 公開OK人脈：${esc(node.displayName)}</div>
+        : `<div class="font-bold">実名公開人脈：${esc(node.displayName)}</div>
            <div class="text-[var(--muted-foreground)]">${esc([node.company, node.title].filter(Boolean).join(' '))}（${esc(node.roleLabel)}）</div>
            ${node.memoPublic ? `<div class="pt-1">“${esc(node.memoPublic)}”</div>` : ''}`;
       document.getElementById('cloud-intro-message').value = `${data.profile.displayName}さん、ぜひこの「${node.roleLabel}」の方をご紹介いただけないでしょうか？`;
       document.getElementById('modal-cloud-intro').classList.remove('hidden');
-    };
+    });
   });
 }
 
@@ -1109,6 +1244,8 @@ async function loadTeamMap(teamId) {
   renderTeamsPanel();
   try {
     cloud.teamMapData = await apiFetch(`/api/teams/${encodeURIComponent(teamId)}/map`);
+    sharedMapView.team.zoom = 1;
+    sharedMapView.team.pan = { x: 0, y: 0 };
     renderTeamMapSvg();
   } catch (err) { toast(err.message); }
 }
@@ -1117,13 +1254,50 @@ function renderTeamMapSvg() {
   const data = cloud.teamMapData;
   const svg = document.getElementById('cloud-team-svg');
   const empty = document.getElementById('cloud-team-empty');
-  const codeWrap = document.getElementById('cloud-team-code-wrap');
+  const codePill = document.getElementById('cloud-team-code-pill');
+  const detailBox = document.getElementById('cloud-team-node-detail');
   if (!svg || !data) return;
+  attachSharedSvgPanZoom('cloud-team-svg', sharedMapView.team, 'cloud-team-zoom-label');
   empty?.classList.add('hidden');
-  codeWrap?.classList.remove('hidden');
+  codePill?.classList.remove('hidden');
+  detailBox?.classList.add('hidden');
   document.getElementById('cloud-team-active-code').textContent = data.team.inviteCode;
+
+  // Deduplicate same person shared by multiple team members (name + company normalized key)
+  const normKey = (s) => String(s || '').trim().toLowerCase().replace(/[\s　]/g, '');
+  const mergedMap = new Map();
+  for (const tc of (data.teamCards || [])) {
+    const key = `${normKey(tc.name)}|${normKey(tc.company)}`;
+    const existing = mergedMap.get(key);
+    if (existing) {
+      if (!existing.owners.some((o) => o.uid === tc.ownerId)) {
+        existing.owners.push({ uid: tc.ownerId, name: tc.ownerName || 'メンバー', relationLabel: tc.relationLabel || '繋がり' });
+      }
+      if (!existing.title && tc.title) existing.title = tc.title;
+      if (!existing.roleLabel && tc.roleLabel) existing.roleLabel = tc.roleLabel;
+      if (tc.memoPublic && !existing.memos.includes(tc.memoPublic)) existing.memos.push(tc.memoPublic);
+    } else {
+      mergedMap.set(key, {
+        key,
+        name: tc.name || '名称未設定',
+        company: tc.company || '',
+        title: tc.title || '',
+        roleLabel: tc.roleLabel || '',
+        event: tc.event || '',
+        memos: tc.memoPublic ? [tc.memoPublic] : [],
+        owners: [{ uid: tc.ownerId, name: tc.ownerName || 'メンバー', relationLabel: tc.relationLabel || '繋がり' }]
+      });
+    }
+  }
+  const allMerged = [...mergedMap.values()];
+  const q = (sharedMapView.team.query || '').trim().toLowerCase();
+  const visibleNodes = q ? allMerged.filter((n) => {
+    const hay = [n.name, n.company, n.title, n.roleLabel, n.event, ...n.memos, ...n.owners.map((o) => o.name)].join(' ').toLowerCase();
+    return q.split(/\s+/).every((tok) => hay.includes(tok));
+  }) : allMerged;
+
   document.getElementById('cloud-team-map-title').textContent = `${data.team.name} — 合体人脈マップ`;
-  document.getElementById('cloud-team-map-sub').textContent = `メンバー ${(data.team.memberIds || []).length}名・共有名刺 ${data.teamCards.length}枚`;
+  document.getElementById('cloud-team-map-sub').textContent = `メンバー ${(data.team.memberIds || []).length}名・統合人脈 ${visibleNodes.length}名（ノードをタップで詳細）`;
 
   const members = data.team.memberIds || [];
   const namesMap = data.team.memberNames || {};
@@ -1131,39 +1305,72 @@ function renderTeamMapSvg() {
   const mPos = {};
   members.forEach((mUid, i) => {
     const angle = (i / Math.max(1, members.length)) * Math.PI * 2 - Math.PI / 2;
-    const r = members.length === 1 ? 0 : 120;
+    const r = members.length === 1 ? 0 : 115;
     mPos[mUid] = { x: Math.round(cx + Math.cos(angle) * r), y: Math.round(cy + Math.sin(angle) * r) };
   });
 
-  let html = '';
-  data.teamCards.forEach((tc, i) => {
-    const mp = mPos[tc.ownerId] || { x: cx, y: cy };
-    const angle = (i / Math.max(1, data.teamCards.length)) * Math.PI * 2 - Math.PI / 2;
-    const x = Math.round(cx + Math.cos(angle) * 320);
-    const y = Math.round(cy + Math.sin(angle) * 215);
-    html += `<line x1="${mp.x}" y1="${mp.y}" x2="${x}" y2="${y}" stroke="#f59e0b" stroke-width="1.8" />`;
-    html += `
-      <g transform="translate(${x}, ${y})">
-        <circle r="22" fill="#fffbeb" stroke="#d97706" stroke-width="2.2" />
-        <text text-anchor="middle" y="4" fill="#92400e" font-size="10" font-weight="700">${esc(tc.name.slice(0, 2))}</text>
-        <rect x="-60" y="27" width="120" height="32" rx="7" fill="#ffffff" stroke="#fde68a" />
-        <text text-anchor="middle" y="41" fill="#1d1d1f" font-size="11" font-weight="700">${esc(tc.name.slice(0, 9))}</text>
-        <text text-anchor="middle" y="54" fill="#6e6e73" font-size="10">${esc((tc.company || tc.roleLabel || '').slice(0, 11))}</text>
+  let inner = '';
+  const perRing = 14;
+  visibleNodes.forEach((n, i) => {
+    const ring = Math.floor(i / perRing);
+    const inRingIdx = i % perRing;
+    const inRingTotal = Math.min(perRing, visibleNodes.length - ring * perRing);
+    const angle = (inRingIdx / Math.max(1, inRingTotal)) * Math.PI * 2 - Math.PI / 2 + (ring * 0.25);
+    const rx = 295 + ring * 135;
+    const ry = 205 + ring * 95;
+    const x = Math.round(cx + Math.cos(angle) * rx);
+    const y = Math.round(cy + Math.sin(angle) * ry);
+    const multi = n.owners.length > 1;
+    n.owners.forEach((o) => {
+      const mp = mPos[o.uid] || { x: cx, y: cy };
+      inner += `<line x1="${mp.x}" y1="${mp.y}" x2="${x}" y2="${y}" stroke="${multi ? '#10b981' : '#f59e0b'}" stroke-width="${multi ? '2.4' : '1.7'}" />`;
+    });
+    inner += `
+      <g class="graph-node" data-team-node="${i}" transform="translate(${x}, ${y})">
+        <circle r="23" fill="${multi ? '#ecfdf5' : '#fffbeb'}" stroke="${multi ? '#059669' : '#d97706'}" stroke-width="2.4" />
+        <text text-anchor="middle" y="4" fill="${multi ? '#065f46' : '#92400e'}" font-size="10" font-weight="700">${esc(n.name.slice(0, 2))}</text>
+        ${multi ? `<circle cx="17" cy="-16" r="9" fill="#059669" /><text x="17" y="-13" text-anchor="middle" fill="#ffffff" font-size="9" font-weight="700">${n.owners.length}</text>` : ''}
+        <rect x="-64" y="28" width="128" height="33" rx="7" fill="#ffffff" stroke="${multi ? '#a7f3d0' : '#fde68a'}" />
+        <text text-anchor="middle" y="42" fill="#1d1d1f" font-size="11" font-weight="700">${esc(n.name.slice(0, 9))}</text>
+        <text text-anchor="middle" y="55" fill="#6e6e73" font-size="9.5">${esc((n.company || n.roleLabel || '共有名刺').slice(0, 12))}</text>
       </g>`;
   });
   members.forEach((mUid) => {
     const mp = mPos[mUid];
     const mName = namesMap[mUid] || 'メンバー';
-    html += `
+    inner += `
       <g transform="translate(${mp.x}, ${mp.y})">
         <circle r="28" fill="#0071e3" stroke="#ffffff" stroke-width="3" />
         <text text-anchor="middle" y="4" fill="#ffffff" font-size="11" font-weight="700">${esc(mName.slice(0, 4))}</text>
       </g>`;
   });
-  if (!data.teamCards.length) {
-    html += `<text x="${cx}" y="${cy + 95}" text-anchor="middle" fill="#6e6e73" font-size="13">名刺の編集画面で「チーム合体マップへ共有」にチェックを入れると表示されます</text>`;
+  if (!visibleNodes.length) {
+    inner += `<text x="${cx}" y="${cy + 95}" text-anchor="middle" fill="#6e6e73" font-size="13">${q ? '検索条件に一致する人脈がありません' : '名刺の編集画面で「チーム合体マップへ共有」にチェックを入れると表示されます'}</text>`;
   }
-  svg.innerHTML = html;
+  svg.innerHTML = `<g data-shared-vp="1">${inner}</g>`;
+  applySharedSvgTransform('cloud-team-svg', sharedMapView.team, 'cloud-team-zoom-label');
+
+  svg.querySelectorAll('[data-team-node]').forEach((g) => {
+    let downPt = null;
+    g.addEventListener('pointerdown', (e) => { downPt = { x: e.clientX, y: e.clientY }; });
+    g.addEventListener('pointerup', (e) => {
+      if (!downPt || svg.dataset.pinching === '1') return;
+      if (Math.hypot(e.clientX - downPt.x, e.clientY - downPt.y) > 10) return;
+      const n = visibleNodes[Number(g.dataset.teamNode)];
+      if (!n || !detailBox) return;
+      detailBox.innerHTML = `
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-xs font-bold">${esc(n.name)} <span class="font-normal text-[var(--muted-foreground)]">${esc([n.company, n.title].filter(Boolean).join(' / '))}</span></div>
+            <div class="text-[11px] text-emerald-700 font-medium mt-0.5">共有メンバー（${n.owners.length}名）：${n.owners.map((o) => `${esc(o.name)}（${esc(o.relationLabel)}）`).join('、')}</div>
+            ${n.memos.length ? `<div class="text-[11px] text-[var(--muted-foreground)] mt-1">メモ：${esc(n.memos.join(' / '))}</div>` : ''}
+          </div>
+          <button type="button" id="btn-close-team-node-detail" class="p-1 text-[var(--muted-foreground)] hover:text-[var(--foreground)] shrink-0">✕</button>
+        </div>`;
+      detailBox.classList.remove('hidden');
+      document.getElementById('btn-close-team-node-detail')?.addEventListener('click', () => detailBox.classList.add('hidden'));
+    });
+  });
 }
 
 function bindCloudEvents() {
@@ -1338,27 +1545,58 @@ function bindCloudEvents() {
     navigator.clipboard?.writeText(code);
     toast(`チーム招待コード「${code}」をコピーしました`);
   });
+
+  // Shared Friend Map & Team Map search + zoom buttons
+  document.getElementById('cloud-friend-search')?.addEventListener('input', (e) => {
+    sharedMapView.friend.query = e.target.value || '';
+    renderFriendMapSvg();
+  });
+  document.getElementById('btn-friend-zoom-in')?.addEventListener('click', () => {
+    sharedMapView.friend.zoom = Math.min(2.5, +((sharedMapView.friend.zoom || 1) + 0.2).toFixed(2));
+    applySharedSvgTransform('cloud-friend-svg', sharedMapView.friend, 'cloud-friend-zoom-label');
+  });
+  document.getElementById('btn-friend-zoom-out')?.addEventListener('click', () => {
+    sharedMapView.friend.zoom = Math.max(0.4, +((sharedMapView.friend.zoom || 1) - 0.2).toFixed(2));
+    applySharedSvgTransform('cloud-friend-svg', sharedMapView.friend, 'cloud-friend-zoom-label');
+  });
+  document.getElementById('btn-friend-zoom-fit')?.addEventListener('click', () => {
+    sharedMapView.friend.zoom = 1; sharedMapView.friend.pan = { x: 0, y: 0 };
+    applySharedSvgTransform('cloud-friend-svg', sharedMapView.friend, 'cloud-friend-zoom-label');
+  });
+
+  document.getElementById('cloud-team-search')?.addEventListener('input', (e) => {
+    sharedMapView.team.query = e.target.value || '';
+    renderTeamMapSvg();
+  });
+  document.getElementById('btn-team-zoom-in')?.addEventListener('click', () => {
+    sharedMapView.team.zoom = Math.min(2.5, +((sharedMapView.team.zoom || 1) + 0.2).toFixed(2));
+    applySharedSvgTransform('cloud-team-svg', sharedMapView.team, 'cloud-team-zoom-label');
+  });
+  document.getElementById('btn-team-zoom-out')?.addEventListener('click', () => {
+    sharedMapView.team.zoom = Math.max(0.4, +((sharedMapView.team.zoom || 1) - 0.2).toFixed(2));
+    applySharedSvgTransform('cloud-team-svg', sharedMapView.team, 'cloud-team-zoom-label');
+  });
+  document.getElementById('btn-team-zoom-fit')?.addEventListener('click', () => {
+    sharedMapView.team.zoom = 1; sharedMapView.team.pan = { x: 0, y: 0 };
+    applySharedSvgTransform('cloud-team-svg', sharedMapView.team, 'cloud-team-zoom-label');
+  });
 }
 
 async function syncCardsBatch(cards = [], relations = []) {
   if (!cloud.user || !db) return;
-  for (const c of cards) {
-    await syncCardToCloud(c, { silent: true });
-  }
-  for (const r of relations) {
-    await syncRelationToCloud(r, { silent: true });
-  }
+  updateSyncStatus('syncing');
+  const cardRes = await runInChunks(cards, 5, (c) => syncCardToCloud(c, { silent: true }));
+  const relRes = await runInChunks(relations, 5, (r) => syncRelationToCloud(r, { silent: true }));
+  updateSyncStatus(cardRes.fail === 0 && relRes.fail === 0 ? 'synced' : 'error');
   await matchRegisteredCardsWithCloud();
 }
 
 async function deleteAllFromCloud(cards = [], relations = []) {
   if (!cloud.user || !db) return;
-  for (const c of cards) {
-    await deleteCardFromCloud(c);
-  }
-  for (const r of relations) {
-    await deleteRelationFromCloud(r.id);
-  }
+  updateSyncStatus('syncing');
+  await runInChunks(cards, 5, async (c) => { await deleteCardFromCloud(c); return true; });
+  await runInChunks(relations, 5, async (r) => { await deleteRelationFromCloud(r.id); return true; });
+  updateSyncStatus('synced');
 }
 
 window.LinkCardCloud = {
@@ -1369,6 +1607,8 @@ window.LinkCardCloud = {
   syncRelation: syncRelationToCloud,
   deleteRelation: deleteRelationFromCloud,
   renderTeamCheckboxes,
+  getProfile: () => cloud.profile,
+  isSignedIn: () => !!cloud.user,
   getPublicMapInfoForCard,
   openCardPublicMap,
   matchRegisteredCards: matchRegisteredCardsWithCloud,
