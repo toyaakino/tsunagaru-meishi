@@ -25,6 +25,7 @@ app.use((_req, res, next) => {
   res.setHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()');
   next();
 });
+app.use('/api/ocr', express.json({ limit: '6mb' }));
 app.use(express.json({ limit: '256kb' }));
 
 // Lightweight in-memory rate limiter for API protection (brute-force & enumeration defense)
@@ -51,11 +52,13 @@ function createRateLimiter(maxRequests, windowMs) {
   };
 }
 const strictApiLimiter = createRateLimiter(15, 60 * 1000);
+const ocrApiLimiter = createRateLimiter(30, 60 * 1000);
 const normalApiLimiter = createRateLimiter(60, 60 * 1000);
 app.use('/api/cards/match-users', strictApiLimiter);
 app.use('/api/connections', strictApiLimiter);
 app.use('/api/teams/join', strictApiLimiter);
 app.use('/api/intro-requests', strictApiLimiter);
+app.use('/api/ocr', ocrApiLimiter);
 app.use('/api', normalApiLimiter);
 
 async function requireAuth(req, res, next) {
@@ -86,7 +89,8 @@ app.get('/api/config', (_req, res) => {
     storageBucket: firebaseConfig.storageBucket,
     messagingSenderId: firebaseConfig.messagingSenderId,
     appId: firebaseConfig.appId,
-    firestoreDatabaseId: firebaseConfig.firestoreDatabaseId
+    firestoreDatabaseId: firebaseConfig.firestoreDatabaseId,
+    hasServerOcr: Boolean((process.env.GEMINI_API_KEY || '').trim())
   });
 });
 
@@ -421,6 +425,100 @@ app.get('/api/teams/:teamId/map', requireAuth, async (req, res) => {
   } catch (err) {
     console.error('teams/map error:', err);
     return res.status(500).json({ error: 'チーム合体マップの取得に失敗しました' });
+  }
+});
+
+// Standard AI-OCR proxy (uses server-managed GEMINI_API_KEY; never exposed to clients)
+let cachedServerGeminiModel = '';
+const SERVER_OCR_PROMPT = `あなたは日本語・英語の名刺を正確に読み取るAI-OCRです。添付された名刺画像（表面・裏面）から情報を抽出し、必ず次のJSON形式のみで返してください。読み取れない項目は空文字 "" にしてください。
+※「kana（氏名ふりがな）」と「companyKana（会社名ふりがな）」は、名刺にふりがなやローマ字が印字されていなくても、漢字・英語から最も自然な読みをひらがなで必ず予測して入力してください。
+※固定電話（会社・代表・直通）は "phone"、携帯電話（090/080/070等）は "mobile" に分けて入れてください。
+{
+  "name": "氏名（姓と名の間に半角スペース1つ）",
+  "kana": "氏名のふりがな（ひらがな・名刺に無くても漢字や英語から必ず予測、姓と名の間に半角スペース1つ）",
+  "company": "会社名・団体名（正式名称）",
+  "companyKana": "会社名・団体名のふりがな（ひらがな・名刺に無くても必ず予測）",
+  "branch": "支店・拠点・営業所名（例: 富山支店 / 東京本社。無ければ空文字）",
+  "department": "部署1（上位の部署・本部名、例: 法人営業本部）",
+  "department2": "部署2（下位の部署・課・チーム名、例: 第一営業部。1つしかなければ空文字）",
+  "title": "役職のみ（例: 課長 / 代表取締役）",
+  "qualifications": "名刺に記載されている主な資格（例: 税理士 / 一級建築士 / 宅地建物取引士。複数あればスラッシュ区切り、無ければ空文字）",
+  "phone": "会社の固定電話・代表番号（半角ハイフン付き）",
+  "mobile": "携帯電話番号（090/080/070等、無ければ空文字、半角ハイフン付き）",
+  "email": "メールアドレス",
+  "url": "WebサイトURL（https://から）",
+  "zip": "郵便番号のみ（XXX-XXXX 形式、〒記号は不要）",
+  "address": "郵便番号を除いた住所（都道府県から建物名まで）",
+  "industry": "業種・ジャンル（IT・Web / 金融・銀行 / 建設・不動産 / 士業 / コンサル / 製造・メーカー / 医療・福祉 / 飲食・小売 / 保険 など簡潔に1つ）"
+}`;
+
+app.post('/api/ocr', requireAuth, async (req, res) => {
+  try {
+    const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+    if (!apiKey) {
+      return res.status(503).json({ error: '標準AI読み取りは現在未設定です' });
+    }
+    const toInlinePart = (dataUrl) => {
+      if (typeof dataUrl !== 'string' || !dataUrl) return null;
+      const m = dataUrl.match(/^data:(image\/(?:jpeg|jpg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
+      if (!m || m[2].length > 5 * 1024 * 1024) return null;
+      return { inlineData: { mimeType: m[1] === 'image/jpg' ? 'image/jpeg' : m[1], data: m[2] } };
+    };
+    const parts = [{ text: SERVER_OCR_PROMPT }];
+    const frontPart = toInlinePart(req.body?.front);
+    const backPart = toInlinePart(req.body?.back);
+    if (frontPart) parts.push(frontPart);
+    if (backPart) parts.push(backPart);
+    if (parts.length < 2) {
+      return res.status(400).json({ error: '有効な名刺画像（JPEG/PNG/WebP）を送信してください' });
+    }
+
+    const preferredModels = ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-flash-lite-latest', 'gemini-2.0-flash-lite', 'gemini-2.0-flash'];
+    const models = cachedServerGeminiModel
+      ? [cachedServerGeminiModel, ...preferredModels.filter((m) => m !== cachedServerGeminiModel)]
+      : preferredModels;
+
+    let lastErr = 'AI読み取りに失敗しました';
+    for (const model of models.slice(0, 4)) {
+      const genCfg = { temperature: 0.1, responseMimeType: 'application/json' };
+      if (/gemini-2\.5-flash/i.test(model) && !/lite/i.test(model)) {
+        genCfg.thinkingConfig = { thinkingBudget: 0 };
+      }
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 15000);
+      try {
+        const resp = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': apiKey
+            },
+            body: JSON.stringify({ contents: [{ parts }], generationConfig: genCfg }),
+            signal: ctrl.signal
+          }
+        );
+        clearTimeout(timer);
+        if (resp.ok) {
+          const data = await resp.json();
+          const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+          const parsed = JSON.parse(cleaned);
+          cachedServerGeminiModel = model;
+          return res.json({ parsed, model });
+        }
+        lastErr = `AIサービスエラー (HTTP ${resp.status})`;
+        if (resp.status !== 404 && resp.status !== 400 && resp.status !== 429) break;
+      } catch (e) {
+        clearTimeout(timer);
+        lastErr = e.name === 'AbortError' ? 'タイムアウト(15秒)' : '通信エラー';
+      }
+    }
+    return res.status(502).json({ error: lastErr });
+  } catch (err) {
+    console.error('ocr proxy error:', err?.message || 'unknown');
+    return res.status(500).json({ error: 'AI名刺読み取りに失敗しました' });
   }
 });
 

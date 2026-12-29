@@ -1609,6 +1609,11 @@ window.LinkCardCloud = {
   renderTeamCheckboxes,
   getProfile: () => cloud.profile,
   isSignedIn: () => !!cloud.user,
+  hasServerOcr: () => !!cloud.hasServerOcr,
+  callServerOcr: async (front, back) => apiFetch('/api/ocr', {
+    method: 'POST',
+    body: JSON.stringify({ front: front || '', back: back || '' })
+  }),
   getPublicMapInfoForCard,
   openCardPublicMap,
   matchRegisteredCards: matchRegisteredCardsWithCloud,
@@ -1628,12 +1633,15 @@ async function bootCloud() {
   try {
     const cfgResp = await fetch('/api/config');
     const firebaseConfig = await cfgResp.json();
+    cloud.hasServerOcr = !!firebaseConfig.hasServerOcr;
+    window.dispatchEvent(new CustomEvent('linkcard:cloudstate'));
     const fbApp = initializeApp(firebaseConfig);
     auth = getAuth(fbApp);
     db = getFirestore(fbApp, firebaseConfig.firestoreDatabaseId);
 
     onAuthStateChanged(auth, async (user) => {
       cloud.user = user;
+      window.dispatchEvent(new CustomEvent('linkcard:cloudstate'));
       if (!user) {
         clearSubscriptions();
         cloud.profile = null;

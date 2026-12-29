@@ -4441,24 +4441,82 @@
         }
       }
 
+      function hasPersonalGeminiKey() {
+        return !!(state.settings.geminiApiKey && state.settings.geminiApiKey.trim());
+      }
+      function canUseServerOcr() {
+        return !!(window.LinkCardCloud?.hasServerOcr?.() && window.LinkCardCloud?.isSignedIn?.());
+      }
+      function canUseAiOcr() {
+        return hasPersonalGeminiKey() || canUseServerOcr();
+      }
+
       function renderAiOcrStatus() {
-        const hasKey = !!(state.settings.geminiApiKey && state.settings.geminiApiKey.trim());
+        const hasPersonal = hasPersonalGeminiKey();
+        const hasServer = window.LinkCardCloud?.hasServerOcr?.();
+        const signedIn = window.LinkCardCloud?.isSignedIn?.();
+        const ready = hasPersonal || (hasServer && signedIn);
         const autoOn = state.settings.autoAiOcr !== false;
         const barEl = document.getElementById('ai-ocr-status-text');
         const menuEl = document.getElementById('menu-ai-ocr-status');
         const clearBtn = document.getElementById('btn-clear-gemini-key');
         const batchBtn = document.getElementById('btn-queue-register-all');
         if (barEl) {
-          barEl.textContent = hasKey
-            ? (autoOn ? '準備OK：名刺画像をセットすると自動で文字を読み取ります' : '準備OK：「AIで読み取る」ボタンで文字を抽出します')
-            : '無料APIキーを設定すると、画像をセットするだけで自動で文字を読み取ります';
+          if (hasPersonal) {
+            barEl.textContent = autoOn
+              ? '準備OK（マイAPIキー）：名刺画像をセットすると自動で文字を読み取ります'
+              : '準備OK（マイAPIキー）：「AIで読み取る」ボタンで文字を抽出します';
+          } else if (hasServer && signedIn) {
+            barEl.textContent = autoOn
+              ? '準備OK（標準AI読取）：設定不要！画像をセットすると自動で文字を読み取ります'
+              : '準備OK（標準AI読取）：「AIで読み取る」ボタンで文字を抽出します';
+          } else if (hasServer && !signedIn) {
+            barEl.textContent = 'Googleでログインすると、設定不要で標準AI自動読取が使えます';
+          } else {
+            barEl.textContent = '無料APIキーを設定すると、画像をセットするだけで自動で文字を読み取ります';
+          }
         }
-        if (menuEl) menuEl.textContent = hasKey ? (autoOn ? '設定済み（自動読取オン）' : '設定済み（手動）') : '未設定（無料枠対応）';
-        if (clearBtn) clearBtn.classList.toggle('hidden', !hasKey);
-        if (batchBtn && !batchBtn.disabled) batchBtn.textContent = hasKey ? '✨ AI読取して一括登録' : 'まとめて一括登録';
+        if (menuEl) {
+          if (hasPersonal) menuEl.textContent = autoOn ? 'マイキー設定済み（自動オン）' : 'マイキー設定済み（手動）';
+          else if (hasServer && signedIn) menuEl.textContent = autoOn ? '標準AI読取OK（設定不要）' : '標準AI読取OK（手動）';
+          else if (hasServer) menuEl.textContent = 'ログインで標準AI読取OK';
+          else menuEl.textContent = '未設定（無料枠対応）';
+        }
+        if (clearBtn) clearBtn.classList.toggle('hidden', !hasPersonal);
+        if (batchBtn && !batchBtn.disabled) batchBtn.textContent = ready ? '✨ AI読取して一括登録' : 'まとめて一括登録';
+      }
+
+      function normalizeOcrParsed(parsed) {
+        const loc = splitZipAddress(parsed.zip || '', parsed.address || '');
+        return {
+          name: (parsed.name || '').trim(),
+          kana: (parsed.kana || '').trim(),
+          company: normalizeCompany(parsed.company || ''),
+          companyKana: (parsed.companyKana || '').trim(),
+          branch: toHalfWidthAscii(parsed.branch || '').replace(/\s+/g, ' ').trim(),
+          department: toHalfWidthAscii(parsed.department || '').replace(/\s+/g, ' ').trim(),
+          department2: toHalfWidthAscii(parsed.department2 || '').replace(/\s+/g, ' ').trim(),
+          title: toHalfWidthAscii(parsed.title || '').replace(/\s+/g, ' ').trim(),
+          qualifications: toHalfWidthAscii(parsed.qualifications || '').replace(/\s+/g, ' ').trim(),
+          phone: normalizePhone(parsed.phone || ''),
+          mobile: normalizePhone(parsed.mobile || ''),
+          email: normalizeEmail(parsed.email || ''),
+          url: normalizeUrl(parsed.url || ''),
+          zip: loc.zip,
+          address: loc.address,
+          industry: (parsed.industry || '').trim()
+        };
       }
 
       async function callGeminiOcr(front, back, apiKey, shouldAbort = () => false) {
+        // Prefer standard server-side OCR when user hasn't configured a personal key
+        if (!apiKey && canUseServerOcr()) {
+          const serverRes = await window.LinkCardCloud.callServerOcr(front, back);
+          if (shouldAbort()) return { aborted: true };
+          if (!serverRes || !serverRes.parsed) throw new Error(serverRes?.error || '標準AI読み取りに失敗しました');
+          return { parsed: normalizeOcrParsed(serverRes.parsed) };
+        }
+
         const toInlinePart = (dataUrl) => {
           const m = String(dataUrl).match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
           return m ? { inlineData: { mimeType: m[1], data: m[2] } } : null;
@@ -4519,8 +4577,8 @@
             if (shouldAbort()) return { aborted: true };
             try {
               const resp = await fetchWithTimeout(
-                `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
-                { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: buildBody(model) },
+                `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+                { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey }, body: buildBody(model) },
                 15000
               );
               if (resp.ok) {
@@ -4541,7 +4599,7 @@
         let res = await tryModels(candidateModels.slice(0, 4));
         if (!res.aborted && !res.json) {
           try {
-            const listResp = await fetchWithTimeout(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`, {}, 8000);
+            const listResp = await fetchWithTimeout('https://generativelanguage.googleapis.com/v1beta/models', { headers: { 'x-goog-api-key': apiKey } }, 8000);
             if (listResp.ok) {
               const listData = await listResp.json();
               const discovered = (listData.models || [])
@@ -4560,34 +4618,19 @@
         const rawText = res.json.candidates?.[0]?.content?.parts?.[0]?.text || '';
         const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
         const parsed = JSON.parse(cleaned);
-        const loc = splitZipAddress(parsed.zip || '', parsed.address || '');
-        return {
-          parsed: {
-            name: (parsed.name || '').trim(),
-            kana: (parsed.kana || '').trim(),
-            company: normalizeCompany(parsed.company || ''),
-            companyKana: (parsed.companyKana || '').trim(),
-            branch: toHalfWidthAscii(parsed.branch || '').replace(/\s+/g, ' ').trim(),
-            department: toHalfWidthAscii(parsed.department || '').replace(/\s+/g, ' ').trim(),
-            department2: toHalfWidthAscii(parsed.department2 || '').replace(/\s+/g, ' ').trim(),
-            title: toHalfWidthAscii(parsed.title || '').replace(/\s+/g, ' ').trim(),
-            qualifications: toHalfWidthAscii(parsed.qualifications || '').replace(/\s+/g, ' ').trim(),
-            phone: normalizePhone(parsed.phone || ''),
-            mobile: normalizePhone(parsed.mobile || ''),
-            email: normalizeEmail(parsed.email || ''),
-            url: normalizeUrl(parsed.url || ''),
-            zip: loc.zip,
-            address: loc.address,
-            industry: (parsed.industry || '').trim()
-          }
-        };
+        return { parsed: normalizeOcrParsed(parsed) };
       }
 
       let aiOcrInFlight = 0;
       async function runGeminiAiOcr({ silent = false } = {}) {
         const apiKey = (state.settings.geminiApiKey || '').trim();
-        if (!apiKey) {
+        const useServer = !apiKey && canUseServerOcr();
+        if (!apiKey && !useServer) {
           if (!silent) {
+            if (window.LinkCardCloud?.hasServerOcr?.() && !window.LinkCardCloud?.isSignedIn?.()) {
+              showToast('左上の「Googleでログイン」をすると設定不要で標準AI読取が使えます');
+              return;
+            }
             document.getElementById('input-gemini-key').value = '';
             document.getElementById('input-auto-ai-ocr').checked = state.settings.autoAiOcr !== false;
             renderAiOcrStatus();
@@ -4606,7 +4649,7 @@
         const reqId = ++aiOcrInFlight;
         const statusEl = document.getElementById('ai-ocr-status-text');
         const btn = document.getElementById('btn-run-ai-ocr');
-        if (statusEl) statusEl.textContent = '✨ Gemini AI-OCR で名刺の文字を読み取り中...';
+        if (statusEl) statusEl.textContent = '✨ AIで名刺の文字を読み取り中...';
         if (btn) { btn.disabled = true; btn.textContent = '読取中...'; }
 
         try {
@@ -4624,13 +4667,13 @@
             const el = document.getElementById(`f-${k}`);
             if (el && v) { el.value = v; filled++; }
           });
-          if (statusEl) statusEl.textContent = `✨ AI-OCR完了：${filled}項目を自動入力しました（内容を確認して保存してください）`;
-          showToast(`✨ Gemini AI-OCRで ${filled}項目を自動入力しました`);
+          if (statusEl) statusEl.textContent = `✨ AI読取完了：${filled}項目を自動入力しました（内容を確認して保存してください）`;
+          showToast(`✨ AIで ${filled}項目を自動入力しました`);
         } catch (err) {
           if (reqId !== aiOcrInFlight) return;
-          console.error('Gemini AI-OCR error:', err);
-          if (statusEl) statusEl.textContent = `読み取り失敗：${err.message || 'APIキーや通信状態を確認してください'}`;
-          if (!silent) showToast(`AI-OCR読み取り失敗: ${err.message || 'APIキーを確認してください'}`);
+          console.error('AI-OCR error:', err);
+          if (statusEl) statusEl.textContent = `読み取り失敗：${err.message || '通信状態を確認してください'}`;
+          if (!silent) showToast(`AI読み取り失敗: ${err.message || 'もう一度お試しください'}`);
         } finally {
           if (reqId === aiOcrInFlight && btn) {
             btn.disabled = false;
@@ -4650,7 +4693,7 @@
         document.getElementById('scansnap-queue-title').textContent = `まとめ登録リスト（残り ${state.scansnapQueue.length}人分）`;
         const batchBtn = document.getElementById('btn-queue-register-all');
         if (batchBtn && !batchBtn.disabled) {
-          batchBtn.textContent = (state.settings.geminiApiKey || '').trim() ? '✨ AI読取して一括登録' : 'まとめて一括登録';
+          batchBtn.textContent = canUseAiOcr() ? '✨ AI読取して一括登録' : 'まとめて一括登録';
         }
         document.getElementById('scansnap-queue-list').innerHTML = state.scansnapQueue.map((item, idx) => {
           const isActive = state.activeQueueIndex === idx;
@@ -4716,7 +4759,7 @@
         if (commonDate && !keepEventAndDate) document.getElementById('f-created-at').value = commonDate;
         renderScanSnapQueue();
         showToast(`「${item.name || item.label}」をフォームに反映しました${item.back ? '（表・裏）' : ''}`);
-        if (state.settings.geminiApiKey && state.settings.autoAiOcr !== false) {
+        if (canUseAiOcr() && state.settings.autoAiOcr !== false) {
           runGeminiAiOcr({ silent: true });
         }
       }
@@ -4729,12 +4772,13 @@
         const total = items.length;
         if (!total) { showToast('一括登録できる名刺がありません'); return; }
         const apiKey = (state.settings.geminiApiKey || '').trim();
+        const aiReady = canUseAiOcr();
         const commonEvent = (document.getElementById('queue-common-event')?.value || '').trim();
         const commonDate = (document.getElementById('queue-common-date')?.value || '').trim() || todayStr();
 
-        const useAi = apiKey && confirm(`まとめ登録リストの ${total}人分を Gemini AI-OCR で自動読み取りしながら一括登録しますか？\n\n・OK：AIで文字を読み取って登録（1枚あたり約2秒）\n・キャンセル：今回は中止`);
-        if (apiKey && !useAi) return;
-        if (!apiKey && !confirm(`まとめ登録リストの ${total}人分の名刺（表・裏画像つき）を一括で登録しますか？\n※Gemini APIキーを設定すると自動で文字も読み取れます`)) return;
+        const useAi = aiReady && confirm(`まとめ登録リストの ${total}人分を AI-OCR で自動読み取りしながら一括登録しますか？\n\n・OK：AIで文字を読み取って登録（1枚あたり約2秒）\n・キャンセル：今回は中止`);
+        if (aiReady && !useAi) return;
+        if (!aiReady && !confirm(`まとめ登録リストの ${total}人分の名刺（表・裏画像つき）を一括で登録しますか？\n※Googleでログインすると自動で文字も読み取れます`)) return;
 
         const btn = document.getElementById('btn-queue-register-all');
         const statusEl = document.getElementById('queue-batch-status');
@@ -5979,10 +6023,14 @@
         };
 
         const maybeAutoAiOcr = (slot) => {
-          if (slot !== 'avatar' && state.settings.geminiApiKey && state.settings.autoAiOcr !== false) {
+          if (slot !== 'avatar' && canUseAiOcr() && state.settings.autoAiOcr !== false) {
             runGeminiAiOcr({ silent: true });
           }
         };
+        window.addEventListener('linkcard:cloudstate', () => {
+          renderAiOcrStatus();
+          renderScanSnapQueue();
+        });
 
         // Unified multi-file handler for Drag & Drop and Multi-select Browse (JPG/PNG/PDF/CSV/vCard)
         const handleMultiFiles = async (fileList) => {
