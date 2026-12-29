@@ -768,7 +768,7 @@ function heuristicTagCard(item) {
 
 app.post('/api/ai-tag-cards', requireAuth, ocrApiLimiter, async (req, res) => {
   try {
-    const rawItems = Array.isArray(req.body?.items) ? req.body.items.slice(0, 30) : [];
+    const rawItems = Array.isArray(req.body?.items) ? req.body.items.slice(0, 50) : [];
     if (!rawItems.length) return res.status(400).json({ error: '対象の名刺データがありません' });
     // Strip all PII; keep only organization/role/qualification context
     const safeItems = rawItems.map((it) => ({
@@ -803,13 +803,15 @@ ${JSON.stringify(safeItems)}`;
       ? [cachedServerGeminiModel, ...preferredModels.filter((m) => m !== cachedServerGeminiModel)]
       : preferredModels;
 
+    let sawRateLimit = false;
+    let retryAfterSec = 0;
     for (const model of models.slice(0, 3)) {
       const genCfg = { temperature: 0.1, responseMimeType: 'application/json' };
       if (/gemini-2\.5-flash/i.test(model) && !/lite/i.test(model)) {
         genCfg.thinkingConfig = { thinkingBudget: 0 };
       }
       const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 18000);
+      const timer = setTimeout(() => ctrl.abort(), 25000);
       try {
         const resp = await fetch(
           `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
@@ -843,12 +845,25 @@ ${JSON.stringify(safeItems)}`;
             return res.json({ results, source: 'ai', model });
           }
         }
+        if (resp.status === 429) {
+          sawRateLimit = true;
+          const ra = Number(resp.headers.get('retry-after') || 0);
+          if (ra > 0) retryAfterSec = Math.max(retryAfterSec, Math.min(60, Math.ceil(ra)));
+        }
         if (resp.status !== 404 && resp.status !== 400 && resp.status !== 429) break;
       } catch (_) {
         clearTimeout(timer);
       }
     }
-    // Graceful fallback to instant local heuristic when Gemini free quota is exhausted
+    if (sawRateLimit) {
+      const waitSec = retryAfterSec || 12;
+      res.setHeader('Retry-After', String(waitSec));
+      return res.status(429).json({
+        error: 'AI分類が混み合っています。少し待って自動再試行します',
+        retryAfterSec: waitSec
+      });
+    }
+    // Graceful fallback to instant local heuristic when AI is otherwise unavailable
     return res.json({ results: safeItems.map(heuristicTagCard), source: 'heuristic' });
   } catch (err) {
     console.error('ai-tag-cards error:', err?.message || 'unknown');

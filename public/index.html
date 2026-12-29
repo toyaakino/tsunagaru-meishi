@@ -8352,38 +8352,66 @@
         if (abortBtn) { abortBtn.classList.remove('hidden'); abortBtn.onclick = () => { aiTaggerAbort = true; }; }
         if (progWrap) progWrap.classList.remove('hidden');
 
-        const BATCH_SIZE = 25;
+        const BATCH_SIZE = 40;
         let processed = 0;
         let updatedCards = [];
-        let usedAi = false;
+        let aiBatchCount = 0;
+        let fallbackBatchCount = 0;
+        let paceMs = 3500;
         const canServerTag = Boolean(window.LinkCardCloud?.isSignedIn?.() && window.LinkCardCloud?.callAiTagCards);
+
+        const waitTagCountdown = async (ms, labelFn) => {
+          const end = Date.now() + ms;
+          while (!aiTaggerAbort && Date.now() < end) {
+            const rem = Math.max(1, Math.ceil((end - Date.now()) / 1000));
+            if (msgEl) msgEl.textContent = labelFn(rem);
+            await new Promise((r) => setTimeout(r, Math.min(500, Math.max(50, end - Date.now()))));
+          }
+        };
 
         for (let i = 0; i < targets.length; i += BATCH_SIZE) {
           if (aiTaggerAbort) break;
           const batch = targets.slice(i, i + BATCH_SIZE);
+          const batchRange = `${i + 1}〜${Math.min(i + BATCH_SIZE, targets.length)} / ${targets.length}枚`;
           const pct = Math.round((processed / targets.length) * 100);
-          if (msgEl) msgEl.textContent = `${i + 1}〜${Math.min(i + BATCH_SIZE, targets.length)} / ${targets.length}枚を分類中...`;
+          if (msgEl) msgEl.textContent = `${batchRange} をAIで分類中...`;
           if (pctEl) pctEl.textContent = `${pct}%`;
           if (barEl) barEl.style.width = `${pct}%`;
 
           let results = [];
+          let gotAi = false;
           if (canServerTag) {
-            try {
-              const payload = batch.map((c) => ({
-                id: c.id, company: c.company, department: c.department, department2: c.department2,
-                title: c.title, qualifications: c.qualifications, industry: c.industry, memo: (c.memo || '').slice(0, 100)
-              }));
-              const res = await window.LinkCardCloud.callAiTagCards(payload);
-              if (Array.isArray(res?.results)) {
-                results = res.results;
-                if (res.source === 'ai') usedAi = true;
+            const payload = batch.map((c) => ({
+              id: c.id, company: c.company, department: c.department, department2: c.department2,
+              title: c.title, qualifications: c.qualifications, industry: c.industry, memo: (c.memo || '').slice(0, 100)
+            }));
+            for (let attempt = 0; attempt <= 3; attempt++) {
+              if (aiTaggerAbort) break;
+              try {
+                const res = await window.LinkCardCloud.callAiTagCards(payload);
+                if (Array.isArray(res?.results)) {
+                  results = res.results;
+                  if (res.source === 'ai') gotAi = true;
+                  if (attempt === 0 && paceMs > 3500) paceMs = Math.max(3500, paceMs - 500);
+                  break;
+                }
+              } catch (err) {
+                const isRate = err?.status === 429 || /429|混み合って/i.test(err?.message || '');
+                if (isRate && attempt < 3 && !aiTaggerAbort) {
+                  paceMs = Math.min(8000, paceMs + 1500);
+                  const waitSec = Math.min(45, Math.max(Number(err?.retryAfterSec || 0), 10 + attempt * 6));
+                  await waitTagCountdown(waitSec * 1000, (s) => `AI混雑のため ${s}秒後に自動再試行（${batchRange} / ${attempt + 1}回目）`);
+                  continue;
+                }
+                break;
               }
-            } catch (_) {
-              results = batch.map(localHeuristicTag);
             }
-          } else {
+          }
+          if (!results.length) {
             results = batch.map(localHeuristicTag);
           }
+          if (gotAi) aiBatchCount += batch.length;
+          else fallbackBatchCount += batch.length;
 
           const byId = new Map(results.map((r) => [r.id, r]));
           batch.forEach((c) => {
@@ -8407,7 +8435,7 @@
           });
           processed += batch.length;
           if (canServerTag && i + BATCH_SIZE < targets.length && !aiTaggerAbort) {
-            await new Promise((r) => setTimeout(r, 1200));
+            await waitTagCountdown(paceMs, (s) => `ペース調整中… 次まで ${s}秒（${processed}/${targets.length}枚完了）`);
           }
         }
 
@@ -8419,10 +8447,12 @@
         const finalPct = Math.round((processed / targets.length) * 100);
         if (pctEl) pctEl.textContent = `${finalPct}%`;
         if (barEl) barEl.style.width = `${finalPct}%`;
-        const modeLabel = usedAi ? 'AI分類' : '自動ルール分類';
+        const detailLabel = aiBatchCount && fallbackBatchCount
+          ? `AI処理 ${aiBatchCount}枚 / ルール補完 ${fallbackBatchCount}枚`
+          : (aiBatchCount ? `AI分類 ${aiBatchCount}枚` : '自動ルール分類');
         const doneMsg = aiTaggerAbort
           ? `中断しました（${updatedCards.length}枚を更新）`
-          : `完了！${updatedCards.length}枚の名刺にタグを自動付与しました（${modeLabel}）`;
+          : `完了！${updatedCards.length}枚を更新しました（${detailLabel}）`;
         if (msgEl) msgEl.textContent = doneMsg;
         if (runBtn) { runBtn.disabled = false; }
         if (abortBtn) abortBtn.classList.add('hidden');
