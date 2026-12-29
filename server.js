@@ -260,10 +260,17 @@ async function canAccessTargetMap(callerUid, targetUid, targetUserData, callerEm
   return { allowed: false, reason: vis };
 }
 
-// Match caller's registered business card emails against Link×Card users (batched, no N+1)
+// Match caller's registered business card emails against Link×Card users (batched, cached per UID)
+const matchUsersCache = new Map();
+const MATCH_USERS_TTL_MS = 5 * 60 * 1000;
 app.post('/api/cards/match-users', requireAuth, async (req, res) => {
   try {
     const callerUid = req.user.uid;
+    const now = Date.now();
+    const cached = matchUsersCache.get(callerUid);
+    if (cached && now - cached.at < MATCH_USERS_TTL_MS && !req.body?.force) {
+      return res.json({ matches: cached.matches, cached: true });
+    }
     // Only match emails from the caller's own cloud-synced cards (prevents arbitrary email enumeration)
     const callerCardsSnap = await adminDb.collection('cards')
       .where('ownerId', '==', callerUid)
@@ -275,7 +282,10 @@ app.post('/api/cards/match-users', requireAuth, async (req, res) => {
         .filter((e) => e.includes('@') && e.length <= 120)
     )].slice(0, 500);
 
-    if (!emails.length) return res.json({ matches: [] });
+    if (!emails.length) {
+      matchUsersCache.set(callerUid, { at: now, matches: [] });
+      return res.json({ matches: [] });
+    }
 
     const matchedUsers = new Map();
     const chunks = [];
@@ -300,7 +310,10 @@ app.post('/api/cards/match-users', requireAuth, async (req, res) => {
     });
 
     let entries = [...matchedUsers.values()];
-    if (!entries.length) return res.json({ matches: [] });
+    if (!entries.length) {
+      matchUsersCache.set(callerUid, { at: now, matches: [] });
+      return res.json({ matches: [] });
+    }
 
     // Trust only Google-verified primary emails; self-declared extra emails need mutual registration
     const verifiedMap = await getVerifiedEmailMap(entries.map((e) => e.uid));
@@ -313,7 +326,10 @@ app.post('/api/cards/match-users', requireAuth, async (req, res) => {
     entries = entries
       .map((e, i) => ({ ...e, emailTrust: verifiedFlags[i] }))
       .filter((e) => e.emailTrust);
-    if (!entries.length) return res.json({ matches: [] });
+    if (!entries.length) {
+      matchUsersCache.set(callerUid, { at: now, matches: [] });
+      return res.json({ matches: [] });
+    }
 
     // Batch-fetch connections in a single round-trip
     const connRefs = entries.map(({ uid }) => adminDb.collection('connections').doc(pairIdFor(callerUid, uid)));
@@ -342,8 +358,13 @@ app.post('/api/cards/match-users', requireAuth, async (req, res) => {
       canViewMap: countResults[idx].canViewMap,
       sharedCount: countResults[idx].sharedCount
     }));
+    if (matchUsersCache.size > 1000) matchUsersCache.clear();
+    matchUsersCache.set(callerUid, { at: now, matches });
     return res.json({ matches });
   } catch (err) {
+    if (err?.code === 8 || String(err?.message || '').toLowerCase().includes('quota')) {
+      return res.status(503).json({ error: '本日のクラウド同期上限に達しています', quotaExceeded: true });
+    }
     console.error('match-users error:', err);
     return res.status(500).json({ error: '公開マップの照合に失敗しました' });
   }

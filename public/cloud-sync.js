@@ -166,6 +166,13 @@ const genInviteCode = (prefix = 'LC') => {
 };
 const toast = (msg) => window.LinkCardApp?.showToast?.(msg);
 
+let quotaToastShown = false;
+function isQuotaError(err) {
+  const code = String(err?.code || '').toLowerCase();
+  const msg = String(err?.message || err || '').toLowerCase();
+  return code === 'resource-exhausted' || msg.includes('quota') || msg.includes('resource_exhausted') || msg.includes('resource-exhausted');
+}
+
 function handleFirestoreError(error, operationType, path) {
   const errInfo = {
     error: error instanceof Error ? error.message : String(error),
@@ -173,6 +180,14 @@ function handleFirestoreError(error, operationType, path) {
     path
   };
   console.error('Firestore Error:', JSON.stringify(errInfo));
+  if (isQuotaError(error)) {
+    cloud.quotaExceeded = true;
+    if (!quotaToastShown) {
+      quotaToastShown = true;
+      toast('本日のクラウド同期上限に達しています（端末保存・AI読取はそのまま使えます）');
+    }
+    return;
+  }
   toast('クラウド同期でエラーが発生しました');
 }
 
@@ -602,6 +617,23 @@ async function ensureUserProfile(user) {
     }
     renderCloudAuthUI();
   } catch (err) {
+    if (!cloud.profile) {
+      cloud.profile = {
+        id: user.uid,
+        uid: user.uid,
+        displayName: (user.displayName || user.email?.split('@')[0] || 'ユーザー').slice(0, 80),
+        company: '',
+        department: '',
+        title: '',
+        roleTags: [],
+        inviteCode: '',
+        avatarUrl: (user.photoURL || '').slice(0, 500),
+        bio: '',
+        emails: authEmail ? [authEmail] : [],
+        mapVisibility: 'friends_only'
+      };
+    }
+    renderCloudAuthUI();
     handleFirestoreError(err, OperationType.WRITE, `users/${user.uid}`);
   }
 }
@@ -615,7 +647,7 @@ function attachListeners(user) {
     query(collection(db, 'cards'), where('ownerId', '==', uid)),
     (snap) => {
       if (snap.empty) {
-        matchRegisteredCardsWithCloud();
+        scheduleMatchRegisteredCards();
         return;
       }
       const app = window.LinkCardApp;
@@ -657,7 +689,7 @@ function attachListeners(user) {
       st.cards = [...merged, ...localOnly];
       app.save(false);
       app.refreshAll();
-      matchRegisteredCardsWithCloud();
+      scheduleMatchRegisteredCards();
       if (needsPhotoBackfill.length) {
         (async () => {
           for (const card of needsPhotoBackfill) {
@@ -781,21 +813,58 @@ function renderTeamCheckboxes(selectedIds = null) {
   `).join('');
 }
 
-async function matchRegisteredCardsWithCloud() {
+let matchUsersTimer = null;
+let lastMatchUsersAt = 0;
+let lastMatchEmailKey = '';
+const CLIENT_MATCH_TTL_MS = 5 * 60 * 1000;
+
+function scheduleMatchRegisteredCards(delayMs = 3000) {
+  if (matchUsersTimer) clearTimeout(matchUsersTimer);
+  matchUsersTimer = setTimeout(() => {
+    matchUsersTimer = null;
+    matchRegisteredCardsWithCloud();
+  }, delayMs);
+}
+
+async function matchRegisteredCardsWithCloud({ force = false } = {}) {
   if (!cloud.user) {
     cloud.matchedUsers = [];
     renderFriendsPanel();
     return;
   }
+  if (cloud.quotaExceeded && !force) {
+    renderFriendsPanel();
+    return;
+  }
   const appState = window.LinkCardApp?.getState?.();
   if (!appState) return;
+  const emailKey = [...new Set(
+    (appState.cards || [])
+      .map((c) => String(c.email || '').trim().toLowerCase())
+      .filter((e) => e.includes('@'))
+  )].sort().join('|');
+  const now = Date.now();
+  if (!force && emailKey === lastMatchEmailKey && (now - lastMatchUsersAt) < CLIENT_MATCH_TTL_MS) {
+    renderFriendsPanel();
+    return;
+  }
+  if (!emailKey) {
+    lastMatchEmailKey = '';
+    lastMatchUsersAt = now;
+    cloud.matchedUsers = [];
+    renderFriendsPanel();
+    return;
+  }
+  lastMatchEmailKey = emailKey;
+  lastMatchUsersAt = now;
   try {
     const res = await apiFetch('/api/cards/match-users', {
       method: 'POST',
-      body: JSON.stringify({})
+      body: JSON.stringify(force ? { force: true } : {})
     });
     cloud.matchedUsers = Array.isArray(res.matches) ? res.matches : [];
   } catch (err) {
+    if (err?.status === 503) cloud.quotaExceeded = true;
     console.warn('matchRegisteredCardsWithCloud skipped:', err.message);
   }
   renderFriendsPanel();
@@ -1825,6 +1894,8 @@ async function bootCloud() {
       if (!user) {
         clearSubscriptions();
         cloud.profile = null;
+        cloud.quotaExceeded = false;
+        quotaToastShown = false;
         cloud.connections = [];
         cloud.introIncoming = [];
         cloud.introOutgoing = [];
@@ -1836,6 +1907,7 @@ async function bootCloud() {
         renderTeamCheckboxes([]);
         return;
       }
+      renderCloudAuthUI();
       await ensureUserProfile(user);
       attachListeners(user);
     });
