@@ -828,7 +828,16 @@
             <input id="queue-common-date" type="date" class="flex-1 h-8 px-2.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs" />
           </div>
         </div>
-        <div id="queue-batch-status" class="hidden text-xs font-medium text-[var(--primary)]"></div>
+        <div id="queue-batch-status" class="hidden rounded-xl border border-[var(--primary)]/30 bg-[var(--card)] p-3 space-y-2 text-xs shadow-sm">
+          <div class="flex items-center justify-between gap-2">
+            <span id="queue-batch-msg" class="font-semibold text-[var(--foreground)] truncate">準備中...</span>
+            <span id="queue-batch-pct" class="font-bold text-[var(--primary)] tabular-nums shrink-0">0%</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-[var(--background)] overflow-hidden border border-[var(--border)]/60">
+            <div id="queue-batch-bar" class="h-full bg-[var(--primary)] rounded-full transition-all duration-300" style="width:0%"></div>
+          </div>
+          <div id="queue-batch-meta" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--muted-foreground)] tabular-nums"></div>
+        </div>
         <div id="scansnap-queue-list" class="flex gap-2 overflow-x-auto pb-1"></div>
       </div>
 
@@ -2072,6 +2081,22 @@
         <button id="app-dialog-ok" type="button" class="px-4 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90">OK</button>
       </div>
     </div>
+  </div>
+
+  <!-- Floating Batch OCR Progress Badge (visible across all tabs) -->
+  <div id="batch-ocr-float" class="hidden fixed left-3 right-3 sm:left-auto sm:right-5 sm:w-80 bottom-20 sm:bottom-6 z-[88] rounded-2xl border border-[var(--primary)]/40 bg-[var(--card)]/95 backdrop-blur shadow-xl p-3 space-y-1.5 text-xs">
+    <div class="flex items-center justify-between gap-2">
+      <button id="batch-ocr-float-jump" type="button" class="flex items-center gap-2 min-w-0 flex-1 text-left">
+        <span id="batch-ocr-float-dot" class="w-2 h-2 rounded-full bg-[var(--primary)] animate-pulse shrink-0"></span>
+        <span id="batch-ocr-float-title" class="font-bold truncate">AI名刺取り込み中...</span>
+      </button>
+      <span id="batch-ocr-float-pct" class="font-bold text-[var(--primary)] tabular-nums shrink-0">0%</span>
+      <button id="batch-ocr-float-close" type="button" class="hidden p-0.5 text-[var(--muted-foreground)] hover:text-[var(--foreground)] shrink-0" aria-label="閉じる">✕</button>
+    </div>
+    <div class="w-full h-1.5 rounded-full bg-[var(--background)] overflow-hidden">
+      <div id="batch-ocr-float-bar" class="h-full bg-[var(--primary)] rounded-full transition-all duration-300" style="width:0%"></div>
+    </div>
+    <div id="batch-ocr-float-sub" class="text-[11px] text-[var(--muted-foreground)] truncate tabular-nums"></div>
   </div>
 
   <!-- Toast -->
@@ -5310,45 +5335,159 @@
         const commonEvent = (document.getElementById('queue-common-event')?.value || '').trim();
         const commonDate = (document.getElementById('queue-common-date')?.value || '').trim() || todayStr();
 
-        const useAi = aiReady && (await appConfirm(`まとめ登録リストの ${total}人分を AI-OCR で自動読み取りしながら一括登録しますか？\n\n・OK：AIで文字を読み取って登録（1枚あたり約2秒）\n・キャンセル：今回は中止`, { title: '一括AI登録', okLabel: 'AI読取して登録' }));
+        const useAi = aiReady && (await appConfirm(`まとめ登録リストの ${total}人分を AI-OCR で自動読み取りしながら一括登録しますか？\n\n・自動でペース調整＆混雑時は自動待機して再試行します\n・進捗バーで状況を確認でき、いつでも中断できます`, { title: '一括AI登録', okLabel: 'AI読取して登録' }));
         if (aiReady && !useAi) return;
         if (!aiReady && !(await appConfirm(`まとめ登録リストの ${total}人分の名刺（表・裏画像つき）を一括で登録しますか？\n※Googleでログインすると自動で文字も読み取れます`, { title: '一括登録', okLabel: '登録する' }))) return;
 
         const btn = document.getElementById('btn-queue-register-all');
         const abortBtn = document.getElementById('btn-queue-abort');
         const statusEl = document.getElementById('queue-batch-status');
+        const msgEl = document.getElementById('queue-batch-msg');
+        const pctEl = document.getElementById('queue-batch-pct');
+        const barEl = document.getElementById('queue-batch-bar');
+        const metaEl = document.getElementById('queue-batch-meta');
+        const floatEl = document.getElementById('batch-ocr-float');
+        const floatDot = document.getElementById('batch-ocr-float-dot');
+        const floatTitle = document.getElementById('batch-ocr-float-title');
+        const floatPct = document.getElementById('batch-ocr-float-pct');
+        const floatBar = document.getElementById('batch-ocr-float-bar');
+        const floatSub = document.getElementById('batch-ocr-float-sub');
+        const floatClose = document.getElementById('batch-ocr-float-close');
+        const floatJump = document.getElementById('batch-ocr-float-jump');
+
         let aborted = false;
+        let paceMs = 3200; // Adaptive spacing to respect upstream free-tier RPM
+        let aiSuccess = 0, skippedDup = 0, retryHits = 0;
+        const createdCards = [];
+        const remainingQueue = [];
+
+        const updateProgress = (doneCount, msg, opts = {}) => {
+          const pct = Math.max(0, Math.min(100, Math.round((doneCount / total) * 100)));
+          const colorCls = opts.state === 'done'
+            ? 'bg-emerald-500'
+            : (opts.state === 'warn' ? 'bg-amber-500' : 'bg-[var(--primary)]');
+          const paceLabel = useAi ? `ペース: 約${(paceMs / 1000).toFixed(1)}秒/枚` : '';
+          const metaParts = [
+            `登録 ${createdCards.length}件`,
+            skippedDup ? `重複スキップ ${skippedDup}件` : '',
+            remainingQueue.length ? `残り ${remainingQueue.length}件` : '',
+            retryHits ? `自動再試行 ${retryHits}回` : '',
+            paceLabel
+          ].filter(Boolean);
+
+          if (statusEl) statusEl.classList.remove('hidden');
+          if (msgEl) msgEl.textContent = msg;
+          if (pctEl) pctEl.textContent = `${pct}%`;
+          if (barEl) {
+            barEl.style.width = `${pct}%`;
+            barEl.className = `h-full ${colorCls} rounded-full transition-all duration-300`;
+          }
+          if (metaEl) metaEl.textContent = metaParts.join(' ・ ');
+
+          if (floatEl) floatEl.classList.remove('hidden');
+          if (floatTitle) floatTitle.textContent = msg;
+          if (floatPct) floatPct.textContent = `${pct}%`;
+          if (floatBar) {
+            floatBar.style.width = `${pct}%`;
+            floatBar.className = `h-full ${colorCls} rounded-full transition-all duration-300`;
+          }
+          if (floatSub) floatSub.textContent = metaParts.join(' ・ ');
+          if (floatDot) {
+            floatDot.className = opts.finished
+              ? `w-2 h-2 rounded-full ${opts.state === 'done' ? 'bg-emerald-500' : 'bg-amber-500'} shrink-0`
+              : `w-2 h-2 rounded-full ${opts.state === 'warn' ? 'bg-amber-500' : 'bg-[var(--primary)]'} animate-pulse shrink-0`;
+          }
+          if (floatClose) floatClose.classList.toggle('hidden', !opts.finished);
+        };
+
+        const waitWithCountdown = async (waitMs, doneCount, labelFn, stateColor = 'normal') => {
+          let remain = Math.max(0, waitMs);
+          while (remain > 0 && !aborted) {
+            const sec = Math.ceil(remain / 1000);
+            updateProgress(doneCount, labelFn(sec), { state: stateColor });
+            const step = Math.min(remain, 500);
+            await new Promise((r) => setTimeout(r, step));
+            remain -= step;
+          }
+        };
+
+        const isRetryableOcrErr = (err) => {
+          const msg = String(err?.message || '');
+          return err?.status === 429 || /429|混み合|タイムアウト|通信エラー|Too Many|quota|rate|503|502|Failed to fetch/i.test(msg);
+        };
+
+        if (floatJump) floatJump.onclick = () => setView('scan');
+        if (floatClose) floatClose.onclick = () => floatEl?.classList.add('hidden');
         if (btn) { btn.disabled = true; btn.textContent = '一括登録中...'; }
         if (abortBtn) {
           abortBtn.classList.remove('hidden');
           abortBtn.disabled = false;
-          abortBtn.onclick = () => { aborted = true; abortBtn.disabled = true; if (statusEl) statusEl.textContent = '中断しています...'; };
+          abortBtn.onclick = () => {
+            aborted = true;
+            abortBtn.disabled = true;
+            updateProgress(createdCards.length + skippedDup + remainingQueue.length, '中断しています...', { state: 'warn' });
+          };
         }
-        if (statusEl) statusEl.classList.remove('hidden');
 
-        let aiSuccess = 0, skippedDup = 0;
-        const createdCards = [];
-        const remainingQueue = [];
+        updateProgress(0, useAi ? `AI名刺読取を開始します (0/${total}人)` : `一括登録を開始します (0/${total}人)`);
+
         for (let i = 0; i < items.length; i++) {
           const it = items[i];
           if (aborted) { remainingQueue.push(it); continue; }
           let extracted = {};
           let aiFailed = false;
+
           if (useAi) {
-            if (statusEl) statusEl.textContent = `AI名刺読取を実行中... (${i + 1} / ${total}人目)`;
-            try {
-              const res = await callGeminiOcr(it.front, it.back, apiKey);
-              if (res.parsed && (res.parsed.name || res.parsed.company)) { extracted = res.parsed; aiSuccess++; }
-              else aiFailed = true;
-            } catch (e) {
-              console.warn('Batch AI-OCR failed for item', i, e?.message);
-              aiFailed = true;
+            const maxAttempts = 4; // initial + 3 auto-retries
+            for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+              if (aborted) break;
+              updateProgress(
+                i,
+                attempt === 1
+                  ? `AI読み取り中... (${i + 1}/${total}人目)`
+                  : `AI読み取りを再試行中... (${i + 1}/${total}人目・${attempt - 1}/3回目)`
+              );
+              try {
+                const res = await callGeminiOcr(it.front, it.back, apiKey);
+                if (res.parsed && (res.parsed.name || res.parsed.company)) {
+                  extracted = res.parsed;
+                  aiSuccess++;
+                  aiFailed = false;
+                  break;
+                }
+                aiFailed = true;
+                break;
+              } catch (e) {
+                console.warn('Batch AI-OCR attempt failed', i, attempt, e?.status, e?.message);
+                aiFailed = true;
+                if (attempt < maxAttempts && isRetryableOcrErr(e)) {
+                  retryHits++;
+                  // Adaptively slow down the batch pace after rate limits
+                  if (e?.status === 429 || /429|混み合|quota|rate/i.test(String(e?.message || ''))) {
+                    paceMs = Math.min(8000, Math.round(paceMs * 1.4));
+                  }
+                  const fallbackWaits = [10, 18, 28];
+                  const waitSec = Math.max(5, Math.min(60, Number(e?.retryAfterSec) || fallbackWaits[attempt - 1] || 15));
+                  await waitWithCountdown(
+                    waitSec * 1000,
+                    i,
+                    (s) => `混雑のため自動待機中… あと${s}秒 (${i + 1}/${total}人目・再試行${attempt}/3)`,
+                    'warn'
+                  );
+                  continue;
+                }
+                break;
+              }
             }
+            if (aborted) { remainingQueue.push(it); continue; }
           }
+
           if (useAi && aiFailed) {
             remainingQueue.push(it);
+            updateProgress(i + 1, `${i + 1}人目は読取失敗のためキューに残しました`, { state: 'warn' });
             continue;
           }
+
           const cand = migrateCard({
             id: uid('c'),
             name: extracted.name || it.name || it.label || '名称未設定',
@@ -5372,14 +5511,26 @@
             photoBack: it.back || '',
             createdAt: commonDate
           });
-          if (isDuplicateCard(cand)) { skippedDup++; continue; }
-          state.cards.unshift(cand);
-          createdCards.push(cand);
+          if (isDuplicateCard(cand)) {
+            skippedDup++;
+          } else {
+            state.cards.unshift(cand);
+            createdCards.push(cand);
+          }
+
+          // Smooth adaptive pacing between requests so free-tier RPM stays happy
+          if (useAi && i < items.length - 1 && !aborted) {
+            await waitWithCountdown(
+              paceMs,
+              i + 1,
+              (s) => `ペース調整中… 次まで${s}秒 (${i + 1}/${total}人完了)`,
+              'normal'
+            );
+          }
         }
 
         if (btn) { btn.disabled = false; btn.textContent = canUseAiOcr() ? 'AI読取して一括登録' : 'まとめて一括登録'; }
         if (abortBtn) abortBtn.classList.add('hidden');
-        if (statusEl) { statusEl.textContent = ''; statusEl.classList.add('hidden'); }
         state.scansnapQueue = remainingQueue;
         state.activeQueueIndex = -1;
         resetScanForm(false);
@@ -5388,8 +5539,14 @@
           await save();
           window.LinkCardCloud?.syncCardsBatch?.(createdCards);
         }
-        if (!remainingQueue.length && !aborted) setView('list');
-        showToast(`${aborted ? '中断しました：' : ''}新規 ${createdCards.length}件${skippedDup ? ` / 重複スキップ ${skippedDup}件` : ''}${remainingQueue.length ? ` / 残りキュー ${remainingQueue.length}件` : ''}`);
+
+        const doneState = (remainingQueue.length || aborted) ? 'warn' : 'done';
+        const doneSummary = `${aborted ? '中断しました' : (remainingQueue.length ? '一部キューに残りました' : '一括取り込み完了！')}（登録 ${createdCards.length}件${skippedDup ? ` / 重複 ${skippedDup}件` : ''}${remainingQueue.length ? ` / 残り ${remainingQueue.length}件` : ''}）`;
+        updateProgress(total, doneSummary, { state: doneState, finished: true });
+        if (!remainingQueue.length && !aborted) {
+          setView('list');
+        }
+        showToast(doneSummary);
       }
 
       // ============================================================

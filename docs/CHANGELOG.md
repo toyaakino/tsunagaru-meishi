@@ -6,6 +6,11 @@
 
 ## 2026-12-28
 
+### `一括AI読取の自動ペース調整＆進捗ステータス可視化`
+- **Added / Improved**: `/api/ocr` でGemini上流の `429` を正確に `HTTP 429`＋`Retry-After`（`retryAfterSec`）で返却するよう改善し、`public/cloud-sync.js` の `apiFetch` エラーに `status` / `retryAfterSec` を付与。
+- **Added / Improved**: まとめ登録の一括AI-OCRに**自動ペース調整（初期3.2秒間隔→429検知時に最大8秒間隔へ自動減速）**と**自動待機＆最大3回リトライ（カウントダウン表示付き・いつでも中断可）**を実装。
+- **Added**: キュー内のライブ進捗パネル（プログレスバー・%・登録/重複スキップ/残り/再試行回数/現在ペース）および、別タブ移動中でも状況が見える右下フローティング進捗バッジ（完了後もサマリーを残し×で閉じ可能）を追加。
+
 ### `5人レビュー無料枠残項目一括実装` — セキュリティ強化・チーム管理・PWA・Eight/経営者UX強化
 - **Security**: CSP / HSTS / `rel="noopener noreferrer"` 統一 / カレンダーメモ転記オプトイン / `safeImgSrc` 徹底 / 招待コード暗号学的乱数化（`crypto.randomBytes`/`getRandomValues`・10桁）/ `/api/cards/match-users` の任意メール列挙廃止（本人の同期済み名刺メールのみ参照）/ 新規ユーザー初期 `mapVisibility: 'friends_only'`＆追加メールの相互名刺登録確認 / パスコード **PBKDF2(100,000回)+ランダムソルト+定数時間比較+5回連続失敗ロックアウト**（旧SHA-256透過昇格・平文フォールバック廃止）/ チーム参加トランザクション化＆退会・除名・解散時の `teamCards` 自動クリーンアップ。
 - **Added**: チーム管理モーダル（メンバー一覧・退会・除名・コード再発行・解散）、紹介リクエスト承認専用モーダル＆承認後1タップ名刺登録・紹介エッジ作成、招待URL（`?invite=` / `?team=`）＆体験サンプルマップ表示切替、静的 `/manifest.webmanifest`・`/sw.js`（Network-First）・Node標準 `zlib` gzip配信＆ `Cache-Control`、軽量ハッシュルーター（戻るジェスチャー連動）、ヘッダーQRショートカット、アプリ内 Promise ダイアログ（ネイティブ `confirm`/`prompt` 全廃）、ARIA `role="dialog"`＆`Tab` フォーカストラップ＆`Escape` バグ修正。

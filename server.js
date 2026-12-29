@@ -709,6 +709,8 @@ app.post('/api/ocr', requireAuth, async (req, res) => {
       : preferredModels;
 
     let lastErr = 'AI読み取りに失敗しました';
+    let sawRateLimit = false;
+    let retryAfterSec = 0;
     for (const model of models.slice(0, 4)) {
       const genCfg = { temperature: 0.1, responseMimeType: 'application/json' };
       if (/gemini-2\.5-flash/i.test(model) && !/lite/i.test(model)) {
@@ -738,12 +740,25 @@ app.post('/api/ocr', requireAuth, async (req, res) => {
           cachedServerGeminiModel = model;
           return res.json({ parsed, model });
         }
+        if (resp.status === 429) {
+          sawRateLimit = true;
+          const ra = Number(resp.headers.get('retry-after') || 0);
+          if (ra > 0) retryAfterSec = Math.max(retryAfterSec, Math.min(60, Math.ceil(ra)));
+        }
         lastErr = `AIサービスエラー (HTTP ${resp.status})`;
         if (resp.status !== 404 && resp.status !== 400 && resp.status !== 429) break;
       } catch (e) {
         clearTimeout(timer);
         lastErr = e.name === 'AbortError' ? 'タイムアウト(15秒)' : '通信エラー';
       }
+    }
+    if (sawRateLimit) {
+      const waitSec = retryAfterSec || 10;
+      res.setHeader('Retry-After', String(waitSec));
+      return res.status(429).json({
+        error: 'AI読み取りが混み合っています。少し待って再試行してください',
+        retryAfterSec: waitSec
+      });
     }
     return res.status(502).json({ error: lastErr });
   } catch (err) {

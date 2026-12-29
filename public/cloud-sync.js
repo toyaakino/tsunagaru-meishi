@@ -233,7 +233,12 @@ async function apiFetch(url, options = {}) {
     }
   });
   const data = await resp.json().catch(() => ({}));
-  if (!resp.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+  if (!resp.ok) {
+    const err = new Error(data.error || `HTTP ${resp.status}`);
+    err.status = resp.status;
+    err.retryAfterSec = Number(data.retryAfterSec || resp.headers.get('retry-after') || 0) || 0;
+    throw err;
+  }
   return data;
 }
 
