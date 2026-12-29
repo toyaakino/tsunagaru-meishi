@@ -871,20 +871,20 @@
           </div>
         </div>
 
-        <!-- Gemini AI-OCR Action Bar -->
+        <!-- AI-OCR Action Bar -->
         <div class="rounded-xl border border-[var(--primary)]/30 bg-[var(--primary)]/5 p-3 flex flex-wrap items-center justify-between gap-2.5 text-xs">
           <div class="flex items-center gap-2 min-w-0">
             <span class="w-7 h-7 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center shrink-0">
               <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>
             </span>
             <div class="min-w-0">
-              <div class="font-bold text-[var(--foreground)]">Gemini AI-OCR（名刺画像から自動読取）</div>
-              <div id="ai-ocr-status-text" class="text-[11px] text-[var(--muted-foreground)] truncate">無料APIキーを設定すると、画像をセットするだけで自動で文字を読み取ります</div>
+              <div class="font-bold text-[var(--foreground)]">AI名刺自動読取</div>
+              <div id="ai-ocr-status-text" class="text-[11px] text-[var(--muted-foreground)] truncate">Googleでログインすると、画像をセットするだけで自動で文字を読み取ります</div>
             </div>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
             <button id="btn-run-ai-ocr" type="button" class="h-8 px-3 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium hover:opacity-90 transition">AIで読み取る</button>
-            <button id="btn-open-ai-ocr-settings" type="button" class="h-8 px-2.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] font-medium transition">API設定</button>
+            <button id="btn-open-ai-ocr-settings" type="button" class="hidden h-8 px-2.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] font-medium transition">API設定</button>
           </div>
         </div>
 
@@ -1696,7 +1696,7 @@
             <div class="text-[11px] text-[var(--muted-foreground)]">自分のデジタル名刺をQR表示</div>
           </div>
         </button>
-        <button id="menu-item-ai-ocr" type="button" class="w-full px-3 py-2.5 rounded-xl hover:bg-[var(--background)] flex items-center gap-3 text-left transition">
+        <button id="menu-item-ai-ocr" type="button" class="hidden w-full px-3 py-2.5 rounded-xl hover:bg-[var(--background)] flex items-center gap-3 text-left transition">
           <svg class="w-4 h-4 text-[var(--primary)] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>
           <div class="min-w-0 flex-1">
             <div class="text-xs font-bold">Gemini AI-OCR 設定</div>
@@ -4452,35 +4452,44 @@
       }
 
       function renderAiOcrStatus() {
-        const hasPersonal = hasPersonalGeminiKey();
-        const hasServer = window.LinkCardCloud?.hasServerOcr?.();
-        const signedIn = window.LinkCardCloud?.isSignedIn?.();
-        const ready = hasPersonal || (hasServer && signedIn);
+        const hasServer = !!window.LinkCardCloud?.hasServerOcr?.();
+        const signedIn = !!window.LinkCardCloud?.isSignedIn?.();
+        // Auto-wipe any legacy browser-stored Gemini API key when server-managed standard OCR is active
+        if (hasServer && state.settings.geminiApiKey) {
+          state.settings.geminiApiKey = '';
+          save(false);
+        }
+        const hasPersonal = !hasServer && hasPersonalGeminiKey();
+        const ready = hasServer ? signedIn : hasPersonal;
         const autoOn = state.settings.autoAiOcr !== false;
         const barEl = document.getElementById('ai-ocr-status-text');
         const menuEl = document.getElementById('menu-ai-ocr-status');
+        const menuItem = document.getElementById('menu-item-ai-ocr');
+        const settingsBtn = document.getElementById('btn-open-ai-ocr-settings');
         const clearBtn = document.getElementById('btn-clear-gemini-key');
         const batchBtn = document.getElementById('btn-queue-register-all');
+
+        // Hide API key settings UI completely when server standard AI-OCR is enabled
+        if (menuItem) menuItem.classList.toggle('hidden', hasServer);
+        if (settingsBtn) settingsBtn.classList.toggle('hidden', hasServer);
+
         if (barEl) {
-          if (hasPersonal) {
+          if (hasServer && signedIn) {
             barEl.textContent = autoOn
-              ? '準備OK（マイAPIキー）：名刺画像をセットすると自動で文字を読み取ります'
-              : '準備OK（マイAPIキー）：「AIで読み取る」ボタンで文字を抽出します';
-          } else if (hasServer && signedIn) {
-            barEl.textContent = autoOn
-              ? '準備OK（標準AI読取）：設定不要！画像をセットすると自動で文字を読み取ります'
-              : '準備OK（標準AI読取）：「AIで読み取る」ボタンで文字を抽出します';
+              ? '準備OK：画像をセットするだけで自動で文字を読み取ります'
+              : '準備OK：「AIで読み取る」ボタンで文字を抽出します';
           } else if (hasServer && !signedIn) {
-            barEl.textContent = 'Googleでログインすると、設定不要で標準AI自動読取が使えます';
+            barEl.textContent = '左上の「Googleでログイン」をすると、画像をセットするだけで自動読取が使えます';
+          } else if (hasPersonal) {
+            barEl.textContent = autoOn
+              ? '準備OK：名刺画像をセットすると自動で文字を読み取ります'
+              : '準備OK：「AIで読み取る」ボタンで文字を抽出します';
           } else {
             barEl.textContent = '無料APIキーを設定すると、画像をセットするだけで自動で文字を読み取ります';
           }
         }
         if (menuEl) {
-          if (hasPersonal) menuEl.textContent = autoOn ? 'マイキー設定済み（自動オン）' : 'マイキー設定済み（手動）';
-          else if (hasServer && signedIn) menuEl.textContent = autoOn ? '標準AI読取OK（設定不要）' : '標準AI読取OK（手動）';
-          else if (hasServer) menuEl.textContent = 'ログインで標準AI読取OK';
-          else menuEl.textContent = '未設定（無料枠対応）';
+          menuEl.textContent = hasPersonal ? (autoOn ? '設定済み（自動読取オン）' : '設定済み（手動）') : '未設定（無料枠対応）';
         }
         if (clearBtn) clearBtn.classList.toggle('hidden', !hasPersonal);
         if (batchBtn && !batchBtn.disabled) batchBtn.textContent = ready ? '✨ AI読取して一括登録' : 'まとめて一括登録';
@@ -4509,8 +4518,8 @@
       }
 
       async function callGeminiOcr(front, back, apiKey, shouldAbort = () => false) {
-        // Prefer standard server-side OCR when user hasn't configured a personal key
-        if (!apiKey && canUseServerOcr()) {
+        // Always use server-managed standard AI-OCR when available
+        if (canUseServerOcr()) {
           const serverRes = await window.LinkCardCloud.callServerOcr(front, back);
           if (shouldAbort()) return { aborted: true };
           if (!serverRes || !serverRes.parsed) throw new Error(serverRes?.error || '標準AI読み取りに失敗しました');

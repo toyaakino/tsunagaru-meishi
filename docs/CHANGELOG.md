@@ -6,7 +6,11 @@
 
 ## 2026-12-28
 
-### `標準AI-OCR搭載` — サーバープロキシ（`POST /api/ocr`）によるAPIキー不要の標準AI名刺読取
+### `AI-OCR設定UI非表示化` — 標準AI名刺読取への完全一本化＆旧ローカルAPIキー自動消去
+- **Removed / Changed**: 標準サーバーAI-OCR稼働時は左メニューの「Gemini AI-OCR 設定」と追加画面の「API設定」ボタンを非表示化し、「AI名刺自動読取」へ名称をシンプル化。
+- **Fixed**: 端末のIndexedDBに残っていた旧ブラウザ保存APIキーを起動時に自動消去し、サーバー標準AIプロキシ（`POST /api/ocr`）へ一本化。
+
+### `09e950b` — サーバープロキシ（`POST /api/ocr`）によるAPIキー不要の標準AI名刺読取
 - **Added**: `server.js` に認証・レート制限付き `POST /api/ocr` プロキシを実装し、Cloud Run 環境変数 `GEMINI_API_KEY` で安全に標準AI名刺読み取りを提供（キーはコード・GitHub・ブラウザに一切露出せず、`x-goog-api-key` ヘッダで送信）。
 - **Changed**: Googleログイン済みユーザーはAPIキー設定ゼロで単体・一括AI-OCRが自動動作するよう `public/cloud-sync.js` と `public/index.html` を連携（個人APIキー設定時はそちらを優先）。
 
