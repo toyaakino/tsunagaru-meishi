@@ -2127,6 +2127,55 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL: IMPORT DUPLICATE REVIEW ==================== -->
+  <div id="modal-dup-review" role="dialog" aria-modal="true" class="hidden fixed inset-0 z-[82] sheet-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="animate-in bg-[var(--card)] border border-[var(--border)] rounded-t-2xl sm:rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="px-4 py-3 border-b border-[var(--card-border)] flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="text-sm font-bold">重複候補の確認</h3>
+          <p id="dup-review-sub" class="text-[11px] text-[var(--muted-foreground)]"></p>
+        </div>
+        <button id="btn-dup-review-close" type="button" class="p-1 text-[var(--muted-foreground)]" aria-label="閉じる">✕</button>
+      </div>
+      <div class="px-4 py-2 border-b border-[var(--card-border)] bg-[var(--background)]/40 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
+        <span class="text-[var(--muted-foreground)]">1件ごとに「スキップ」か「新規登録」を選べます</span>
+        <div class="flex items-center gap-1.5">
+          <button id="btn-dup-all-skip" type="button" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] font-medium">すべてスキップ</button>
+          <button id="btn-dup-all-add" type="button" class="px-2.5 py-1 rounded-lg border border-[var(--primary)]/40 bg-[var(--primary)]/10 text-[var(--primary)] hover:bg-[var(--primary)]/20 font-semibold">すべて新規登録</button>
+        </div>
+      </div>
+      <div id="dup-review-list" class="p-4 space-y-2.5 overflow-y-auto flex-1 text-xs"></div>
+      <div class="px-4 py-3 border-t border-[var(--card-border)] flex flex-wrap items-center justify-end gap-2 shrink-0 text-xs">
+        <button id="btn-dup-review-cancel" type="button" class="px-3.5 py-2 rounded-xl border border-[var(--border)] font-medium">すべてスキップして閉じる</button>
+        <button id="btn-dup-review-apply" type="button" class="px-4 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90">選択内容で確定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: MAP SAME PERSON CONFIRM ==================== -->
+  <div id="modal-map-same-person" role="dialog" aria-modal="true" class="hidden fixed inset-0 z-[82] sheet-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="animate-in bg-[var(--card)] border border-[var(--border)] rounded-t-2xl sm:rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl">
+      <div class="px-4 py-3 border-b border-[var(--card-border)] flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <h3 class="text-sm font-bold">同一人物ですか？</h3>
+          <span id="map-same-progress" class="px-2 py-0.5 rounded-full bg-[var(--primary)]/10 text-[var(--primary)] text-[10px] font-bold tabular-nums"></span>
+        </div>
+        <button id="btn-map-same-close" type="button" class="p-1 text-[var(--muted-foreground)]" aria-label="閉じる">✕</button>
+      </div>
+      <div id="map-same-body" class="p-4 space-y-3 text-xs"></div>
+      <div class="px-4 py-3 border-t border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-1.5">
+          <button id="btn-map-same-later" type="button" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]">あとで確認</button>
+          <button id="btn-map-same-ignore" type="button" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] font-medium">別人として記録</button>
+        </div>
+        <div class="flex items-center gap-1.5 ml-auto">
+          <button id="btn-map-same-keep-a" type="button" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90">左を残して統合</button>
+          <button id="btn-map-same-keep-b" type="button" class="px-3 py-1.5 rounded-lg border border-[var(--primary)] text-[var(--primary)] hover:bg-[var(--primary)]/10 font-semibold">右を残して統合</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Floating Batch OCR Progress Badge (visible across all tabs) -->
   <div id="batch-ocr-float" class="hidden fixed left-3 right-3 sm:left-auto sm:right-5 sm:w-80 bottom-20 sm:bottom-6 z-[88] rounded-2xl border border-[var(--primary)]/40 bg-[var(--card)]/95 backdrop-blur shadow-xl p-3 space-y-1.5 text-xs">
     <div class="flex items-center justify-between gap-2">
@@ -3161,7 +3210,7 @@
           btn.classList.toggle('text-[var(--muted-foreground)]', !active);
         });
         if (nextView === 'list') renderList();
-        if (nextView === 'graph') { initNodePositions(); renderGraphControls(); renderGraphOrTree(); }
+        if (nextView === 'graph') { initNodePositions(); renderGraphControls(); renderGraphOrTree(); setTimeout(() => maybePromptMapSamePerson(), 180); }
         if (nextView === 'scan') { renderScanLinkOptions(); refreshDatalists(); window.LinkCardCloud?.renderTeamCheckboxes(); }
         if (nextView === 'insights') renderInsights();
         if (nextView === 'guide') renderGuide();
@@ -4571,21 +4620,172 @@
         return rows;
       }
 
-      function isDuplicateCard(cand) {
+      function findDuplicateMatch(cand) {
         const email = normalizeEmail(cand.email || '');
-        const phone = normalizePhone(cand.phone || '').replace(/[^\d]/g, '');
         const mobile = normalizePhone(cand.mobile || '').replace(/[^\d]/g, '');
         const nameKey = normalizeFuzzy(cand.name || '');
         const compKey = normalizeFuzzy(normalizeCompany(cand.company || ''));
-        return state.cards.some((ex) => {
-          if (email && ex.email && normalizeEmail(ex.email) === email) return true;
-          const exPhone = (ex.phone || '').replace(/[^\d]/g, '');
+        for (const ex of state.cards) {
+          if (email && ex.email && normalizeEmail(ex.email) === email) {
+            return { existing: ex, reason: '同じメール' };
+          }
           const exMobile = (ex.mobile || '').replace(/[^\d]/g, '');
-          if (phone && (exPhone === phone || exMobile === phone)) return true;
-          if (mobile && (exPhone === mobile || exMobile === mobile)) return true;
-          if (nameKey && compKey && normalizeFuzzy(ex.name) === nameKey && normalizeFuzzy(ex.company) === compKey) return true;
-          return false;
+          if (mobile.length >= 9 && exMobile.length >= 9 && exMobile === mobile) {
+            return { existing: ex, reason: '同じ携帯番号' };
+          }
+          if (nameKey && compKey && normalizeFuzzy(ex.name) === nameKey && normalizeFuzzy(normalizeCompany(ex.company || '')) === compKey) {
+            return { existing: ex, reason: '同じ氏名＋会社名' };
+          }
+        }
+        return null;
+      }
+      function isDuplicateCard(cand) {
+        return Boolean(findDuplicateMatch(cand));
+      }
+
+      function openImportDupReviewModal(dupCandidates) {
+        return new Promise((resolve) => {
+          const modal = document.getElementById('modal-dup-review');
+          if (!modal || !dupCandidates.length) { resolve([]); return; }
+          const subEl = document.getElementById('dup-review-sub');
+          const listEl = document.getElementById('dup-review-list');
+          const choices = dupCandidates.map(() => 'skip'); // default: skip
+          if (subEl) subEl.textContent = `${dupCandidates.length}件の重複候補が見つかりました（会社の代表電話のみの一致は重複扱いしません）`;
+
+          const renderRows = () => {
+            listEl.innerHTML = dupCandidates.map(({ cand, existing, reason }, idx) => {
+              const mode = choices[idx];
+              return `<div class="p-3 rounded-xl border border-[var(--border)] bg-[var(--background)]/50 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="px-2 py-0.5 rounded bg-[var(--warning)]/20 text-[var(--warning)] font-semibold">${esc(reason)}</span>
+                  <div class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--card)] p-0.5">
+                    <button type="button" data-dup-choice="${idx}:skip" class="px-2.5 py-1 rounded-md font-medium transition ${mode === 'skip' ? 'bg-[var(--foreground)] text-[var(--background)]' : 'text-[var(--muted-foreground)]'}">スキップ</button>
+                    <button type="button" data-dup-choice="${idx}:add" class="px-2.5 py-1 rounded-md font-medium transition ${mode === 'add' ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)]'}">新規登録</button>
+                  </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div class="p-2 rounded-lg bg-[var(--card)] border border-[var(--primary)]/35">
+                    <div class="text-[10px] font-bold text-[var(--primary)]">取り込み候補（今回）</div>
+                    <div class="font-bold truncate">${esc(cand.name)}</div>
+                    <div class="text-[11px] text-[var(--muted-foreground)] truncate">${esc([cand.company || '所属未登録', cand.department, cand.title].filter(Boolean).join(' / '))}</div>
+                    <div class="text-[10px] text-[var(--muted-foreground)] truncate">${esc([cand.mobile, cand.email].filter(Boolean).join(' ・ ') || '連絡先なし')}</div>
+                  </div>
+                  <div class="p-2 rounded-lg bg-[var(--card)] border border-[var(--border)]">
+                    <div class="text-[10px] font-bold text-[var(--muted-foreground)]">すでに登録済み</div>
+                    <div class="font-bold truncate">${esc(existing.name)}</div>
+                    <div class="text-[11px] text-[var(--muted-foreground)] truncate">${esc([existing.company || '所属未登録', existing.department, existing.title].filter(Boolean).join(' / '))}</div>
+                    <div class="text-[10px] text-[var(--muted-foreground)] truncate">${esc([existing.mobile, existing.email].filter(Boolean).join(' ・ ') || '連絡先なし')}</div>
+                  </div>
+                </div>
+              </div>`;
+            }).join('');
+            listEl.querySelectorAll('[data-dup-choice]').forEach((b) => {
+              b.onclick = () => {
+                const [iStr, act] = b.dataset.dupChoice.split(':');
+                choices[Number(iStr)] = act;
+                renderRows();
+              };
+            });
+          };
+          renderRows();
+
+          document.getElementById('btn-dup-all-skip').onclick = () => { choices.fill('skip'); renderRows(); };
+          document.getElementById('btn-dup-all-add').onclick = () => { choices.fill('add'); renderRows(); };
+          const finish = (selected) => { modal.classList.add('hidden'); resolve(selected); };
+          document.getElementById('btn-dup-review-close').onclick = () => finish([]);
+          document.getElementById('btn-dup-review-cancel').onclick = () => finish([]);
+          document.getElementById('btn-dup-review-apply').onclick = () => {
+            const toAdd = dupCandidates.filter((_, i) => choices[i] === 'add').map((x) => x.cand);
+            finish(toAdd);
+          };
+          modal.classList.remove('hidden');
         });
+      }
+
+      function detectDuplicatePairs() {
+        const ignored = new Set(state.settings.ignoredDupes || []);
+        const pairKey = (x, y) => [x, y].sort().join('|');
+        const pairReasons = new Map();
+        const cardMap = new Map(state.cards.map((c) => [c.id, c]));
+        const addBucketPairs = (bucketMap, reasonLabel) => {
+          bucketMap.forEach((ids) => {
+            if (ids.length < 2) return;
+            for (let i = 0; i < ids.length; i++) {
+              for (let j = i + 1; j < ids.length; j++) {
+                const pk = pairKey(ids[i], ids[j]);
+                if (ignored.has(pk)) continue;
+                if (!pairReasons.has(pk)) pairReasons.set(pk, { a: cardMap.get(ids[i]), b: cardMap.get(ids[j]), reasons: new Set() });
+                pairReasons.get(pk).reasons.add(reasonLabel);
+              }
+            }
+          });
+        };
+        const byName = new Map();
+        const byEmail = new Map();
+        const byMobile = new Map();
+        state.cards.forEach((c) => {
+          const nKey = normalizeFuzzy(c.name);
+          if (nKey) { if (!byName.has(nKey)) byName.set(nKey, []); byName.get(nKey).push(c.id); }
+          const eKey = (c.email || '').trim().toLowerCase();
+          if (eKey) { if (!byEmail.has(eKey)) byEmail.set(eKey, []); byEmail.get(eKey).push(c.id); }
+          const mKey = (c.mobile || '').replace(/[^\d]/g, '');
+          if (mKey.length >= 9) { if (!byMobile.has(mKey)) byMobile.set(mKey, []); byMobile.get(mKey).push(c.id); }
+        });
+        addBucketPairs(byName, '同姓同名');
+        addBucketPairs(byEmail, '同じメール');
+        addBucketPairs(byMobile, '同じ携帯番号');
+        return Array.from(pairReasons.values()).map((p) => ({ a: p.a, b: p.b, reasons: Array.from(p.reasons) }));
+      }
+
+      function maybePromptMapSamePerson() {
+        if (state.mapDupPromptDismissed) return;
+        const modal = document.getElementById('modal-map-same-person');
+        if (!modal) return;
+        const pairs = detectDuplicatePairs();
+        if (!pairs.length) { modal.classList.add('hidden'); return; }
+        const { a, b, reasons } = pairs[0];
+        const progEl = document.getElementById('map-same-progress');
+        const bodyEl = document.getElementById('map-same-body');
+        if (progEl) progEl.textContent = `残り ${pairs.length}組`;
+        if (bodyEl) {
+          bodyEl.innerHTML = `
+            <p class="text-[var(--muted-foreground)] leading-relaxed">人物マップ上に同一人物の可能性がある名刺があります。同じ人であれば1つに統合できます（人脈・接点履歴・空欄項目は自動で引き継がれます）。</p>
+            <div class="flex items-center gap-1.5"><span class="px-2 py-0.5 rounded bg-[var(--warning)]/20 text-[var(--warning)] font-semibold">${esc(reasons.join('・'))}</span></div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-0.5">
+                <div class="text-[10px] font-bold text-[var(--primary)]">左の名刺</div>
+                <div class="font-bold">${esc(a.name)}</div>
+                <div class="text-[11px] text-[var(--muted-foreground)] truncate">${esc([a.company || '所属未登録', a.branch, a.department, a.title].filter(Boolean).join(' / '))}</div>
+                <div class="text-[10px] text-[var(--muted-foreground)] truncate">${esc([a.mobile, a.email].filter(Boolean).join(' ・ ') || '連絡先なし')}</div>
+                <div class="text-[10px] text-[var(--muted-foreground)] tabular-nums">登録: ${esc(a.createdAt || '—')}</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-0.5">
+                <div class="text-[10px] font-bold text-[var(--primary)]">右の名刺</div>
+                <div class="font-bold">${esc(b.name)}</div>
+                <div class="text-[11px] text-[var(--muted-foreground)] truncate">${esc([b.company || '所属未登録', b.branch, b.department, b.title].filter(Boolean).join(' / '))}</div>
+                <div class="text-[10px] text-[var(--muted-foreground)] truncate">${esc([b.mobile, b.email].filter(Boolean).join(' ・ ') || '連絡先なし')}</div>
+                <div class="text-[10px] text-[var(--muted-foreground)] tabular-nums">登録: ${esc(b.createdAt || '—')}</div>
+              </div>
+            </div>`;
+        }
+        const dismissLater = () => { state.mapDupPromptDismissed = true; modal.classList.add('hidden'); };
+        document.getElementById('btn-map-same-close').onclick = dismissLater;
+        document.getElementById('btn-map-same-later').onclick = dismissLater;
+        document.getElementById('btn-map-same-ignore').onclick = async () => {
+          const pk = [a.id, b.id].sort().join('|');
+          state.settings.ignoredDupes = [...new Set([...(state.settings.ignoredDupes || []), pk])];
+          await save(false);
+          showToast('別人として記録しました');
+          maybePromptMapSamePerson();
+        };
+        const doMerge = async (keepId, dropId) => {
+          await mergeCards(keepId, dropId, true);
+          initNodePositions(); renderGraphControls(); renderGraphOrTree();
+          maybePromptMapSamePerson();
+        };
+        document.getElementById('btn-map-same-keep-a').onclick = () => doMerge(a.id, b.id);
+        document.getElementById('btn-map-same-keep-b').onclick = () => doMerge(b.id, a.id);
+        modal.classList.remove('hidden');
       }
 
       const CSV_FIELD_DEFS = [
@@ -4677,7 +4877,7 @@
           if (!idx) { showToast('CSV取り込みをキャンセルしました'); return; }
 
           let imported = 0;
-          let skipped = 0;
+          const dupCandidates = [];
           for (let r = 1; r < rows.length; r++) {
             const cols = rows[r];
             const get = (i) => (i >= 0 && cols[i] != null) ? cols[i].trim() : '';
@@ -4720,17 +4920,32 @@
               createdAt,
               lastContactAt: createdAt
             });
-            if (isDuplicateCard(cand)) { skipped++; continue; }
+            const dup = findDuplicateMatch(cand);
+            if (dup) { dupCandidates.push({ cand, existing: dup.existing, reason: dup.reason }); continue; }
             state.cards.unshift(cand);
             imported++;
           }
-          if (imported > 0 || skipped > 0) {
+          if (imported > 0 || dupCandidates.length > 0) {
+            state.mapDupPromptDismissed = false;
             if (imported > 0) {
               await save();
               window.LinkCardCloud?.syncCardsBatch?.(state.cards.slice(0, imported));
             }
             setView('list');
-            showToast(`CSV取込完了：新規 ${imported}件${skipped ? `（重複 ${skipped}件スキップ）` : ''}`);
+            if (dupCandidates.length > 0) {
+              showToast(`CSV取込：新規 ${imported}件を登録（重複候補 ${dupCandidates.length}件を確認してください）`);
+              const extraAdd = await openImportDupReviewModal(dupCandidates);
+              if (extraAdd.length) {
+                extraAdd.forEach((c) => state.cards.unshift(c));
+                await save();
+                window.LinkCardCloud?.syncCardsBatch?.(extraAdd);
+                renderList();
+              }
+              const finalSkipped = dupCandidates.length - extraAdd.length;
+              showToast(`CSV取込完了：合計新規 ${imported + extraAdd.length}件${finalSkipped ? ` / スキップ ${finalSkipped}件` : ''}`);
+            } else {
+              showToast(`CSV取込完了：新規 ${imported}件`);
+            }
           } else {
             showToast('取り込める名刺データが見つかりませんでした');
           }
@@ -4785,7 +5000,7 @@
           const unfolded = text.replace(/=\r?\n/g, '=').replace(/\r?\n[ \t]/g, '');
           const blocks = unfolded.split(/BEGIN:VCARD/i).slice(1);
           let imported = 0;
-          let skipped = 0;
+          const dupCandidates = [];
           for (const blk of blocks) {
             const lines = blk.split(/\r?\n/);
             let name = '', kana = '', company = '', department = '', title = '', phone = '', mobile = '', email = '', zip = '', address = '', url = '', memo = '', avatarPhoto = '';
@@ -4843,17 +5058,32 @@
             const cand = migrateCard({
               id: uid('c'), name: name || company, kana, company, department, title, phone, mobile, email, zip, address, url, memo: fullMemo, avatarPhoto, createdAt: todayStr()
             });
-            if (isDuplicateCard(cand)) { skipped++; continue; }
+            const dup = findDuplicateMatch(cand);
+            if (dup) { dupCandidates.push({ cand, existing: dup.existing, reason: dup.reason }); continue; }
             state.cards.unshift(cand);
             imported++;
           }
-          if (imported > 0 || skipped > 0) {
+          if (imported > 0 || dupCandidates.length > 0) {
+            state.mapDupPromptDismissed = false;
             if (imported > 0) {
               await save();
               window.LinkCardCloud?.syncCardsBatch?.(state.cards.slice(0, imported));
             }
             setView('list');
-            showToast(`電話帳(.vcf)取込完了：新規 ${imported}件${skipped ? `（重複 ${skipped}件スキップ）` : ''}`);
+            if (dupCandidates.length > 0) {
+              showToast(`電話帳(.vcf)取込：新規 ${imported}件を登録（重複候補 ${dupCandidates.length}件を確認してください）`);
+              const extraAdd = await openImportDupReviewModal(dupCandidates);
+              if (extraAdd.length) {
+                extraAdd.forEach((c) => state.cards.unshift(c));
+                await save();
+                window.LinkCardCloud?.syncCardsBatch?.(extraAdd);
+                renderList();
+              }
+              const finalSkipped = dupCandidates.length - extraAdd.length;
+              showToast(`電話帳(.vcf)取込完了：合計新規 ${imported + extraAdd.length}件${finalSkipped ? ` / スキップ ${finalSkipped}件` : ''}`);
+            } else {
+              showToast(`電話帳(.vcf)取込完了：新規 ${imported}件`);
+            }
           } else {
             showToast('有効な連絡先データが見つかりませんでした');
           }
@@ -5408,6 +5638,7 @@
         let paceMs = 3200; // Adaptive spacing to respect upstream free-tier RPM
         let aiSuccess = 0, skippedDup = 0, retryHits = 0;
         const createdCards = [];
+        const dupCandidates = [];
         const remainingQueue = [];
 
         const updateProgress = (doneCount, msg, opts = {}) => {
@@ -5560,8 +5791,10 @@
             photoBack: it.back || '',
             createdAt: commonDate
           });
-          if (isDuplicateCard(cand)) {
+          const dup = findDuplicateMatch(cand);
+          if (dup) {
             skippedDup++;
+            dupCandidates.push({ cand, existing: dup.existing, reason: dup.reason });
           } else {
             state.cards.unshift(cand);
             createdCards.push(cand);
@@ -5589,13 +5822,27 @@
           window.LinkCardCloud?.syncCardsBatch?.(createdCards);
         }
 
+        state.mapDupPromptDismissed = false;
         const doneState = (remainingQueue.length || aborted) ? 'warn' : 'done';
-        const doneSummary = `${aborted ? '中断しました' : (remainingQueue.length ? '一部キューに残りました' : '一括取り込み完了！')}（登録 ${createdCards.length}件${skippedDup ? ` / 重複 ${skippedDup}件` : ''}${remainingQueue.length ? ` / 残り ${remainingQueue.length}件` : ''}）`;
+        const doneSummary = `${aborted ? '中断しました' : (remainingQueue.length ? '一部キューに残りました' : '一括取り込み完了！')}（登録 ${createdCards.length}件${dupCandidates.length ? ` / 重複候補 ${dupCandidates.length}件` : ''}${remainingQueue.length ? ` / 残り ${remainingQueue.length}件` : ''}）`;
         updateProgress(total, doneSummary, { state: doneState, finished: true });
         if (!remainingQueue.length && !aborted) {
           setView('list');
         }
         showToast(doneSummary);
+        if (dupCandidates.length > 0) {
+          const extraAdd = await openImportDupReviewModal(dupCandidates);
+          if (extraAdd.length) {
+            extraAdd.forEach((c) => state.cards.unshift(c));
+            await save();
+            window.LinkCardCloud?.syncCardsBatch?.(extraAdd);
+            if (state.view === 'list') renderList();
+          }
+          const finalSkipped = dupCandidates.length - extraAdd.length;
+          const finalMsg = `一括取り込み確定：合計登録 ${createdCards.length + extraAdd.length}件${finalSkipped ? ` / スキップ ${finalSkipped}件` : ''}${remainingQueue.length ? ` / 残り ${remainingQueue.length}件` : ''}`;
+          updateProgress(total, finalMsg, { state: doneState, finished: true });
+          showToast(finalMsg);
+        }
       }
 
       // ============================================================
