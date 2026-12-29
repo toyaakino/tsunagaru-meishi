@@ -338,7 +338,13 @@
         </button>
         <button id="btn-cloud-profile" type="button" class="hidden h-9 px-2 rounded-xl border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] text-xs font-medium flex items-center gap-1.5 transition">
           <img id="cloud-hdr-avatar" class="w-5 h-5 rounded-full object-cover hidden" alt="" />
-          <span id="cloud-hdr-name" class="max-w-[82px] truncate font-bold"></span>
+          <span id="cloud-hdr-name" class="max-w-[68px] sm:max-w-[88px] truncate font-bold"></span>
+        </button>
+        <button id="btn-header-myqr" type="button" title="マイ名刺QRを表示" aria-label="マイ名刺QRを表示" class="w-8 h-8 rounded-xl border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] hover:text-[var(--primary)] text-[var(--foreground)] flex items-center justify-center shrink-0 transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 20h2"/></svg>
+        </button>
+        <button id="btn-header-guide" type="button" title="機能ガイドを開く" aria-label="機能ガイドを開く" class="w-8 h-8 rounded-xl border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] hover:text-[var(--primary)] text-[var(--foreground)] flex items-center justify-center shrink-0 transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
         </button>
         <span id="cloud-sync-status" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] tabular-nums whitespace-nowrap"></span>
       </div>
@@ -373,9 +379,6 @@
         <div class="min-w-0 text-right">
           <div class="flex items-center justify-end gap-1.5">
             <span id="offline-badge" class="hidden px-1.5 py-0.5 rounded text-xs bg-[var(--warning)]/20 text-[var(--warning)] font-medium">オフライン</span>
-            <button id="btn-header-myqr" type="button" title="マイ名刺QRを表示" aria-label="マイ名刺QRを表示" class="w-8 h-8 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] text-[var(--foreground)] flex items-center justify-center shrink-0 transition">
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 20h2"/></svg>
-            </button>
             <h1 class="text-sm sm:text-base font-bold tracking-tight truncate leading-tight">Link×Card</h1>
           </div>
           <p class="text-[11px] text-[var(--muted-foreground)] truncate leading-tight hidden md:block">リンクカード</p>
@@ -1422,6 +1425,37 @@
         </div>
       </div>
     </section>
+
+    <!-- ==================== VIEW: FEATURE GUIDE ==================== -->
+    <section id="view-guide" class="hidden space-y-4">
+      <div class="card-surface p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-[var(--primary)]/10 text-[var(--primary)] flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          </div>
+          <div class="min-w-0">
+            <h2 class="text-sm sm:text-base font-bold leading-tight">Link×Card 機能ガイド</h2>
+            <p class="text-[11px] text-[var(--muted-foreground)] truncate">全7カテゴリ・24機能の画面操作と仕様リファレンス</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
+          <div class="relative flex-1 sm:w-56">
+            <svg class="w-3.5 h-3.5 text-[var(--muted-foreground)] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="guide-search-input" type="search" placeholder="機能名で検索..." class="w-full h-9 pl-8 pr-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/40" />
+          </div>
+          <button id="btn-guide-home" type="button" class="h-9 px-3 rounded-xl border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] text-xs font-medium shrink-0 transition">トップ</button>
+          <button id="btn-guide-back" type="button" class="h-9 px-3 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium hover:opacity-90 shrink-0 transition">元の画面へ</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-4 gap-4 items-start">
+        <aside class="hidden lg:block lg:col-span-1 card-surface p-3 sticky top-18 max-h-[calc(100vh-6rem)] overflow-y-auto">
+          <div class="text-[11px] font-bold text-[var(--muted-foreground)] px-1.5 pb-2 border-b border-[var(--card-border)] mb-2">機能ツリー目次</div>
+          <div id="guide-sidebar-tree" class="space-y-1 text-xs"></div>
+        </aside>
+        <div id="guide-main-content" class="lg:col-span-3 space-y-4"></div>
+      </div>
+    </section>
   </main>
 
   <!-- Mobile Quick-Scan Floating Action Button (List view only) -->
@@ -1770,7 +1804,17 @@
         <button id="menu-btn-close" class="p-1.5 rounded-lg hover:bg-[var(--background)] text-[var(--muted-foreground)]">✕</button>
       </div>
       <div class="p-3 space-y-1.5 overflow-y-auto flex-1 text-sm">
-        <div class="px-2 pt-1 pb-0.5 text-xs font-medium text-[var(--muted-foreground)]">カスタマイズ</div>
+        <div class="px-2 pt-1 pb-0.5 text-xs font-medium text-[var(--muted-foreground)]">機能ガイド</div>
+        <button id="menu-item-guide-top" type="button" class="w-full px-3 py-2 rounded-xl hover:bg-[var(--background)] flex items-center gap-3 text-left transition">
+          <svg class="w-4 h-4 text-[var(--primary)] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          <div class="min-w-0">
+            <div class="text-xs font-bold">機能ガイド トップ</div>
+            <div class="text-[11px] text-[var(--muted-foreground)]">全機能の操作と仕様を見る</div>
+          </div>
+        </button>
+        <div id="menu-guide-tree" class="pl-2 pr-1 pb-2 space-y-1 text-xs"></div>
+
+        <div class="px-2 pt-3 pb-0.5 text-xs font-medium text-[var(--muted-foreground)] border-t border-[var(--card-border)]">カスタマイズ</div>
         <button id="menu-item-tags" type="button" class="w-full px-3 py-2.5 rounded-xl hover:bg-[var(--background)] flex items-center gap-3 text-left transition">
           <svg class="w-4 h-4 text-[var(--primary)] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/><path d="M7 7h.01"/></svg>
           <div class="min-w-0">
@@ -2347,6 +2391,9 @@
         relations: [],
         settings: JSON.parse(JSON.stringify(DEMO_DATA.settings)),
         view: 'list',
+        lastNonGuideView: 'list',
+        guideTopicId: '',
+        guideSearch: '',
         insightsTab: 'hub',
         tagMgrTab: 'relations',
         search: '',
@@ -3093,9 +3140,10 @@
       const appConfirm = (message, opts = {}) => openAppDialog({ mode: 'confirm', message, ...opts });
       const appPrompt = (message, defaultValue = '', opts = {}) => openAppDialog({ mode: 'prompt', message, defaultValue, ...opts });
 
-      const VALID_VIEWS = ['list', 'graph', 'share', 'scan', 'insights'];
+      const VALID_VIEWS = ['list', 'graph', 'share', 'scan', 'insights', 'guide'];
       function setView(view, opts = {}) {
         const nextView = VALID_VIEWS.includes(view) ? view : 'list';
+        if (nextView !== 'guide') state.lastNonGuideView = nextView;
         state.view = nextView;
         if (!opts.skipHistory && location.hash !== `#${nextView}`) {
           try { history.pushState({ view: nextView }, '', `#${nextView}`); } catch (_) {}
@@ -3116,6 +3164,7 @@
         if (nextView === 'graph') { initNodePositions(); renderGraphControls(); renderGraphOrTree(); }
         if (nextView === 'scan') { renderScanLinkOptions(); refreshDatalists(); window.LinkCardCloud?.renderTeamCheckboxes(); }
         if (nextView === 'insights') renderInsights();
+        if (nextView === 'guide') renderGuide();
         window.LinkCardCloud?.onViewChange?.(nextView);
       }
 
@@ -6509,8 +6558,1094 @@
         document.getElementById('my-qr-caption').textContent = `${mc.name || '未設定'} / ${mc.company || ''}`;
       }
 
+
       // ============================================================
-      // 15. BIND ALL EVENTS & BOOT
+      // 15. FULL FEATURE GUIDE (Tree Menu + 24 Topics + SVG UI Mockups)
+      // ============================================================
+      const GUIDE_CATEGORIES = [
+        {
+          id: 'basics',
+          title: '1. はじめに（基本・アカウント）',
+          desc: '初回表示・Googleログイン同期・マイ名刺QR',
+          topics: [
+            {
+              id: 'first-start',
+              title: '初回起動・見本データの扱い',
+              summary: '初回起動時はサンプル名刺と案内バナーが表示され、確認後にワンタップで見本を消して空から始められます。',
+              diagram: 'first-start',
+              where: '一覧画面上部バナー / 左メニュー「サンプルを消して空から始める」',
+              steps: [
+                '初回のみオープニング表示後に一覧画面が開き、上部に「見本データ表示中」バナーが表示されます。',
+                '実際の名刺を登録する前に見本を消す場合は「見本を消して始める」をタップします。',
+                '再度サンプルに戻したいときは左メニュー「サンプルデータに戻す」から復元できます。'
+              ],
+              specs: [
+                'オープニング演出は初回のみ再生され、2回目以降は自動でスキップされます。',
+                '「見本を消して始める」はログイン中のクラウド側データも連動して削除されます。'
+              ],
+              action: { label: '一覧画面を開く', type: 'view', target: 'list' }
+            },
+            {
+              id: 'cloud-sync',
+              title: 'Googleログイン＆自動クラウド同期',
+              summary: 'Googleアカウントでログインすると、名刺・写真・関係性・接点履歴が自動でクラウドに保存され、別端末でもそのまま利用できます。',
+              diagram: 'cloud-sync',
+              where: '上部ヘッダー「ログイン」ボタン / プロフィール名ボタン',
+              steps: [
+                '上部ヘッダーの「Googleでログイン」をタップしてアカウントを選択します。',
+                '登録・編集・削除・お気に入り切替・取込を行うと自動でクラウドへ同期されます。',
+                'ログイン名の横の同期ステータスで「同期中 / 同期済（時刻）」を確認できます。'
+              ],
+              specs: [
+                '名刺写真は表・裏（長辺800px以下）・顔写真（240px以下）に自動圧縮して同期されます（元端末では高画質版を保持）。',
+                'プロフィール画面から表示名・会社・役職・公開範囲・名刺用メールアドレス（最大5件）を設定できます。'
+              ],
+              action: { label: '共有・同期タブを開く', type: 'view', target: 'share' }
+            },
+            {
+              id: 'my-qr',
+              title: 'マイ名刺QR（デジタル名刺）',
+              summary: '自分の連絡先をQRコードでオフライン表示し、相手のスマホカメラで読み取って連絡先登録してもらえます。',
+              diagram: 'my-qr',
+              where: '上部ヘッダー（ログイン名の右隣 QRアイコン） / 左メニュー「マイ名刺QR」',
+              steps: [
+                '上部ヘッダーのQRアイコンをタップすると、自分のQRコード画面が開きます。',
+                '氏名・会社・役職・電話・メール・URLを入力して「マイ名刺を更新してQRを再生成」を押します。',
+                '相手に提示するときは右上の「見せるモード」を押すと入力欄を隠してQRを大きく表示できます。'
+              ],
+              specs: [
+                'Googleログイン済みの場合、プロフィール情報から氏名・会社・役職・メールが初期値として自動反映されます。',
+                'QRコード生成は端末内で完結するため、オフライン環境でも表示できます。'
+              ],
+              action: { label: 'マイ名刺QRを開く', type: 'modal', target: 'myqr' }
+            }
+          ]
+        },
+        {
+          id: 'scan',
+          title: '2. 名刺の登録・取り込み（追加）',
+          desc: '撮影・連続撮影・PDF/ScanSnap・AI読取・CSV/電話帳',
+          topics: [
+            {
+              id: 'camera-shoot',
+              title: 'スマホ撮影＆連続撮影モード',
+              summary: 'カメラで名刺の表・裏を撮影してそのまま登録できます。複数枚を連続して表→裏→次へと撮る連続撮影モードにも対応しています。',
+              diagram: 'camera-shoot',
+              where: '追加タブ「スマホで名刺撮影」 / 一覧右下「名刺を撮る」ボタン',
+              steps: [
+                '「表面を撮影」「裏面を撮影」をタップすると、スマホではOSカメラが直接起動します。',
+                '複数枚を続けて撮る場合は「連続撮影モード（表→裏→次へ）」を開きます。',
+                '連続撮影では表面→裏面を撮るたびにまとめ登録キューへ追加され、裏面がない名刺は「裏なし次へ」でスキップできます。'
+              ],
+              specs: [
+                'スマホ幅ではスロット側の重複カメラボタンを非表示にし、上部カードに操作を集約しています。',
+                '顔写真アイコンはフォーム内の顔写真スロットから別途撮影・選択できます。'
+              ],
+              action: { label: '追加画面を開く', type: 'view', target: 'scan' }
+            },
+            {
+              id: 'queue-scansnap',
+              title: 'ファイル・ScanSnap・PDFのまとめ登録',
+              summary: '複数の名刺画像やPDFを一括選択またはドラッグ＆ドロップで取り込み、表裏ペアを自動認識してまとめ登録キューへ積めます。',
+              diagram: 'queue-scansnap',
+              where: '追加タブ「ファイルから名刺登録」 / まとめ登録リスト',
+              steps: [
+                '「参照（複数選択）」または枠内へのドラッグ＆ドロップでJPG/PNG/PDFを選択します。',
+                'PDFの場合は「両面（2P=1人）」または「片面（1P=1人）」を事前に選択します。',
+                'キューに追加された名刺は「共通の出会った場」「共通登録日」を指定し、1枚ずつ「反映」または「まとめて一括登録」で登録できます。'
+              ],
+              specs: [
+                'ファイル名の _front/_back・_f/_b・表/裏・連番から表裏ペアを自動認識し、キュー上で表裏入替も可能です。',
+                'メール署名などのテキスト貼り付け自動入力や、詳細項目の折りたたみフォームにも対応しています。'
+              ],
+              action: { label: '追加画面を開く', type: 'view', target: 'scan' }
+            },
+            {
+              id: 'ai-ocr',
+              title: 'AI名刺自動読取＆自動ペース調整',
+              summary: 'Googleログイン済みであれば追加設定なしで、名刺画像から氏名・ふりがな・会社・部署・役職・連絡先・住所・業界を自動入力します。',
+              diagram: 'ai-ocr',
+              where: '追加タブ「AI名刺自動読取」バー / まとめ登録「AI読取して一括登録」',
+              steps: [
+                '単体登録では画像をセットすると自動でAI読取が走り、再実行したい場合は「AIで読み取る」を押します。',
+                'まとめ登録で一括実行すると、自動でペース調整しながら1人ずつ読み取り・重複スキップを行います。',
+                '混雑時は自動で待機＆最大3回再試行し、キュー内進捗バーと右下フローティングバッジで状況を確認できます。'
+              ],
+              specs: [
+                '処理中はいつでも「中断」でき、未処理分や読取失敗分は消えずにキューへ残ります。',
+                '右下フローティングバッジは別タブ移動中も表示され、タップで追加画面へ戻れます。'
+              ],
+              action: { label: '追加画面を開く', type: 'view', target: 'scan' }
+            },
+            {
+              id: 'image-crop',
+              title: '画像補正・余白自動カット・画像固定見比べ',
+              summary: '取り込んだ名刺画像の傾き調整・90度回転・明るさ・余白自動カットと、フォーム入力中の画像固定見比べが行えます。',
+              diagram: 'image-crop',
+              where: '追加タブ各写真スロット「補正」 / フォーム上部「画像を固定して見比べ」',
+              steps: [
+                '画像がセットされたスロットの「補正」を押すと補正モーダルが開きます。',
+                '「余白カット」で背景余白を自動トリミングでき、スライダーで傾き・ズーム・明るさを微調整して「適用」します。',
+                'フォーム入力中に文字を確認したいときは「画像を固定して見比べ」をONにすると、上部固定プレビューで表/裏切替・拡大ができます。'
+              ],
+              specs: [
+                '「戻す」ボタンで自動カットや回転・傾きを元の画像状態へリセットできます。',
+                '名刺詳細画面で画像をタップすると拡大・回転ライトボックスが開きます。'
+              ],
+              action: { label: '追加画面を開く', type: 'view', target: 'scan' }
+            },
+            {
+              id: 'csv-vcard',
+              title: 'CSVマッピング取込＆電話帳(.vcf)取込',
+              summary: 'Eight・ScanSnap・ExcelのCSVや電話帳(.vcf)を一括インポートできます。CSVは取込前に列対応と先頭3行を確認できます。',
+              diagram: 'csv-vcard',
+              where: '追加タブ「参照」/ 左メニュー「復元・インポート」',
+              steps: [
+                'CSVファイルを選ぶと「CSV列マッピング確認・プレビュー」モーダルが開きます。',
+                '自動判定された列対応（分割住所・FAX・タグ列含む）と先頭3行を確認・変更し「この対応で取り込む」を押します。',
+                '電話帳(.vcf)ファイルを選ぶと自動で取り込まれ、既存名刺と重複する行はスキップされます。'
+              ],
+              specs: [
+                'CSVはUTF-8 / Shift-JISを自動判定し、都道府県/市区町村/番地/建物名の結合やFAX・タグ取込に対応します。',
+                'vCardはQuoted-Printableデコード・写真(PHOTO)・複数TEL/EMAIL・FAXに対応し、取込後に自動クラウド同期されます。'
+              ],
+              action: { label: '復元・インポートを開く', type: 'modal', target: 'restore' }
+            }
+          ]
+        },
+        {
+          id: 'list',
+          title: '3. 名刺を探す・整理する（一覧）',
+          desc: '横断検索・五十音バー・一括編集・詳細アクション',
+          topics: [
+            {
+              id: 'list-search',
+              title: 'スペースAND検索・3階層タグ・共有フィルタ',
+              summary: '名前・会社・部署・メモ・会話ネタ・接点履歴・出会った場などをスペース区切りのAND検索とタグ・共有状態で絞り込めます。',
+              diagram: 'list-search',
+              where: '一覧タブ上部 KPIカード / 検索窓 / タグ・共有フィルタバー',
+              steps: [
+                '検索窓に「渋谷 税理士」のようにスペース区切りで入力すると、全条件に一致する名刺だけが表示されます。',
+                '上部のKPIカード（登録名刺・人脈の繋がり・紹介経由・ご無沙汰）や★重要ボタンでもワンタップ絞り込みできます。',
+                '「1.関係」「2.役割」「3.記憶のヒント」「共有」のチップを組み合わせ、解除は「絞り込みをすべて解除」で行います。'
+              ],
+              specs: [
+                '旧字体（髙/高・邊/辺など）や全角・半角の表記ゆれを吸収して検索します。',
+                'ヒット件数が「N件中 M件を表示」と表示され、60件単位で段階表示されます。'
+              ],
+              action: { label: '一覧画面を開く', type: 'view', target: 'list' }
+            },
+            {
+              id: 'list-kana',
+              title: '並び替え＆五十音インデックスバー',
+              summary: '登録日・ご無沙汰順・繋がり数順・会社名順・名前順の7通りで並び替えでき、五十音順では行インデックスバーが表示されます。',
+              diagram: 'list-kana',
+              where: '一覧タブ 並び替えセレクト / 五十音インデックスバー',
+              steps: [
+                '並び替えプルダウンから「会社名順（五十音）」または「名前順（五十音）」を選択します。',
+                'カード一覧のすぐ上に「すべて / あ / か / さ … わ / 英数・他」バーが表示されます。',
+                '行ボタンをタップすると該当する頭文字の名刺だけに絞り込まれます。'
+              ],
+              specs: [
+                'ふりがな（kana / companyKana）を優先し、未入力時は氏名・会社名で判定します。'
+              ],
+              action: { label: '一覧画面を開く', type: 'view', target: 'list' }
+            },
+            {
+              id: 'list-bulk',
+              title: '複数選択モード（一括編集）',
+              summary: '一覧画面で複数枚の名刺を選択し、公開レベル・チーム共有の追加・出会った場を一括で変更できます。',
+              diagram: 'list-bulk',
+              where: '一覧タブ「複数選択」ボタン',
+              steps: [
+                '一覧ツールバーの「複数選択」を押すと各カードにチェックボックスが表示されます。',
+                '変更したいカードをタップ（または「表示中を全選択」）して選択します。',
+                '上部バーで公開設定・追加するチーム・出会った場を指定し「一括反映」を押します。'
+              ],
+              specs: [
+                '変更した名刺はローカル保存と同時に自動でクラウドへバッチ同期されます。'
+              ],
+              action: { label: '一覧画面を開く', type: 'view', target: 'list' }
+            },
+            {
+              id: 'detail-actions',
+              title: '名刺詳細・ワンタップ連絡＆自動接点記録',
+              summary: '名刺詳細画面から電話・メール・地図・電話帳保存・予定作成・紹介共有をワンタップで実行でき、最終接点が自動更新されます。',
+              diagram: 'detail-actions',
+              where: '一覧カードをタップ → 名刺詳細モーダル',
+              steps: [
+                'カードをタップして詳細を開き、6つのアクションボタンから電話・メール・地図・予定作成などを実行します。',
+                '「今日会った」ボタンや電話・メール・予定作成・紹介共有を行うと最終接点が自動で「今日」に更新されます。',
+                '下部の「接点タイムライン」では日付・種別・場所（会）・メモを手動で記録・削除できます。'
+              ],
+              specs: [
+                'Googleカレンダー「予定作成」は初期状態では個人メモを含めず、チェックを入れた場合のみメモを含めます。',
+                '名刺の編集・削除・繋がり追加・公開マップ遷移も詳細画面から実行できます。'
+              ],
+              action: { label: '一覧画面を開く', type: 'view', target: 'list' }
+            }
+          ]
+        },
+        {
+          id: 'graph',
+          title: '4. 人脈マップ＆紹介ツリー（マップ）',
+          desc: 'ピン固定・ズーム・力学整列・最短ルート・系統図',
+          topics: [
+            {
+              id: 'graph-nav',
+              title: 'ピン固定・2本指ピンチズーム・配置編集',
+              summary: '人物と出会いの場の相関図を閲覧します。初期状態は「ピン固定」で誤ドラッグを防ぎ、必要なときだけ配置編集をONにできます。',
+              diagram: 'graph-nav',
+              where: 'マップタブ「相関図マップ」キャンバス',
+              steps: [
+                '閲覧中はスワイプでマップ全体を移動、2本指ピンチまたは右上「− / ＋ / 全体」ボタンで拡大縮小します。',
+                'ノードを軽くタップすると詳細モーダルが開きます。',
+                '位置を手動で動かしたいときは左上の「ピン固定（閲覧中）」を押して「配置を編集中」に切り替え、ドラッグします。'
+              ],
+              specs: [
+                '手動で移動したノード座標は端末内に自動保存され、次回も同じ位置で表示されます。',
+                'PCではマウスホイールでも滑らかにズームできます。'
+              ],
+              action: { label: 'マップ画面を開く', type: 'view', target: 'graph' }
+            },
+            {
+              id: 'graph-layout',
+              title: '力学整列・起点ハイライト・ご無沙汰色枠',
+              summary: '「力学整列」で繋がりの近い人同士を自動配置し、起点・深さ・タグ絞り込みやご無沙汰の色枠表示で人脈を俯瞰できます。',
+              diagram: 'graph-layout',
+              where: 'マップタブ上部「力学整列」「配置を整える」 / 絞込・探索パネル',
+              steps: [
+                '「力学整列」を押すと関係エッジの強さに基づいて見やすい位置へ自動再配置されます。',
+                '「配置を整える」を押すと標準の同心円リング配置へリセットされます。',
+                '「起点」「深さ（1〜3人先）」「関係/役割/ヒント」や「私・出会いの場・ご無沙汰枠」のチェックで表示を切り替えられます。'
+              ],
+              specs: [
+                'ノード外枠の色（緑/黄/赤）は★重要・通常それぞれに設定したフォロー周期に応じて自動判定されます。'
+              ],
+              action: { label: 'マップ画面を開く', type: 'view', target: 'graph' }
+            },
+            {
+              id: 'graph-path',
+              title: '最短ルート探索（2人の繋ぎ方）',
+              summary: '指定した2人の間を最も少ないステップで繋ぐ経路を探索し、マップ上でハイライト表示します。',
+              diagram: 'graph-path',
+              where: 'マップタブ「最短ルートを探索（2人の繋ぎ方）」折りたたみパネル',
+              steps: [
+                '「最短ルートを探索（2人の繋ぎ方）」を開き、起点と相手をそれぞれ選択します（検索窓で絞り込み可）。',
+                '必要に応じて「場を除く」「予定を除く」のチェックを調整します。',
+                '「探索」を押すとステップ数と経由ルートが表示され、マップ上の経路が強調されます。「解除」で元に戻ります。'
+              ],
+              specs: [
+                '「関係を追加」モーダルや名刺登録フォームの紹介元選択でも、同様に名前検索付きセレクトが使えます。'
+              ],
+              action: { label: 'マップ画面を開く', type: 'view', target: 'graph' }
+            },
+            {
+              id: 'graph-tree',
+              title: '紹介ツリー（系統図）',
+              summary: '指定した頂点人物から誰が誰を紹介したかを階層カード形式の系統図で表示します。',
+              diagram: 'graph-tree',
+              where: 'マップタブ上部切替「紹介ツリー（系統図）」',
+              steps: [
+                'マップ上部の切替ボタンで「紹介ツリー（系統図）」を選びます。',
+                '「ツリーの頂点」プルダウンから基準となる人物（または「私」）を選びます。',
+                '階層カード上の人物をタップすると名刺詳細モーダルが開きます。'
+              ],
+              specs: [
+                '関係フィルタと連動して表示対象を絞り込めます。'
+              ],
+              action: { label: 'マップ画面を開く', type: 'view', target: 'graph' }
+            }
+          ]
+        },
+        {
+          id: 'share',
+          title: '5. 人脈マップの共有＆チーム（共有）',
+          desc: '公開範囲・シルエット・招待URL・チーム合体マップ',
+          topics: [
+            {
+              id: 'share-visibility',
+              title: '公開範囲3段階＆メアド自動紐づけ',
+              summary: 'アカウント全体の公開範囲と名刺ごとの公開レベル（非公開／シルエット／公開OK）の2段階で共有範囲を制御します。',
+              diagram: 'share-visibility',
+              where: 'プロフィール設定 / 名刺登録・編集フォーム「マップ共有設定」',
+              steps: [
+                '上部ヘッダーのプロフィール名から「自分の人脈マップの公開設定（自動公開／承認制／非公開）」を選びます。',
+                '各名刺の編集画面で「完全非公開」「シルエット公開」「公開OK」を選びます（初期値は完全非公開）。',
+                '共有タブの「名刺から見つかった人脈マップ」に、公開している相手が自動表示されます。'
+              ],
+              specs: [
+                'Google認証済みメインメールは片側登録で自動連携、追加の会社メール等は相互に名刺登録している場合のみ自動連携されます。',
+                '新規作成アカウントの初期公開設定は「招待コードで承認した人だけ公開」です。'
+              ],
+              action: { label: '共有画面を開く', type: 'view', target: 'share' }
+            },
+            {
+              id: 'share-silhouette',
+              title: 'シルエットマップ＆紹介リクエスト',
+              summary: '氏名や社名を伏せた「役割シルエット」として人脈を公開し、マップ上から紹介リクエストを送受信・承認できます。',
+              diagram: 'share-silhouette',
+              where: '共有タブ「相手の人脈マップ」',
+              steps: [
+                '左一覧から相手を選ぶと、相手のシルエット／公開OKノードがマップに表示されます（検索・ズーム・パン対応）。',
+                '気になるノードをタップしてメッセージを送り、紹介リクエストを送信します。',
+                '届いたリクエストは「承認して返信」モーダルで返答でき、承認後は「名刺登録＆紹介エッジを作成」で1タップ登録できます。'
+              ],
+              specs: [
+                'シルエット設定の名刺はデータベースルールとサーバー双方で氏名・社名・役職を空文字化して保護しています。'
+              ],
+              action: { label: '共有画面を開く', type: 'view', target: 'share' }
+            },
+            {
+              id: 'share-invite',
+              title: '招待コード・招待URL＆体験サンプル切替',
+              summary: '自分専用の招待コードまたは招待URLを発行して個別に繋がることができます。体験用サンプルマップの表示切替も可能です。',
+              diagram: 'share-invite',
+              where: '共有タブ「招待コードで個別に繋がる」 / 体験用サンプルチェック',
+              steps: [
+                '「コピー」で招待コードを、「招待URL」で自動入力用リンク（/?invite=...）をコピーしてLINE等で共有します。',
+                '招待URLを開くと自動で共有タブへ遷移してコードが入力され、「繋がる」を押すだけで申請できます。',
+                '「体験用サンプルマップを表示」のチェックを外すと、見本マップを非表示にできます。'
+              ],
+              specs: [
+                '招待コードは暗号学的乱数（10桁・紛らわしい文字除外）で生成されます。'
+              ],
+              action: { label: '共有画面を開く', type: 'view', target: 'share' }
+            },
+            {
+              id: 'share-team',
+              title: '招待制チーム合体マップ＆チーム管理',
+              summary: '招待コード・招待URLでチームを作成・参加し、メンバーが共有した名刺を1つの統合マップへ合体表示します。',
+              diagram: 'share-team',
+              where: '共有タブ「チーム合体マップ」 / 「管理」ボタン',
+              steps: [
+                'チームを作成（または招待コード・URLで参加）し、名刺編集画面のチーム共有チェックをONにします。',
+                'チームを選ぶとメンバー全員の共有名刺が合体表示され、同一人物は緑バッジで1ノードへ自動統合されます。',
+                'ノードタップで共有メンバー詳細を表示。「管理」ボタンからメンバー一覧・退会・除名・招待コード再発行・解散が行えます。'
+              ],
+              specs: [
+                'チーム参加はトランザクション処理で競合を防止し、退会・除名・解散時は共有済みチーム名刺が自動削除されます。'
+              ],
+              action: { label: '共有画面を開く', type: 'view', target: 'share' }
+            }
+          ]
+        },
+        {
+          id: 'insights',
+          title: '6. 分析・メンテナンス（分析）',
+          desc: 'ハブ・まとめ・月別・ダブり統合・フォロー周期・紹介予定',
+          topics: [
+            {
+              id: 'ins-hub-groups',
+              title: '紹介ハブ・会社/業界まとめ・月別振り返り',
+              summary: '紹介数・繋がり数の多いキーマン、会社・業界別グループ、月別の出会い履歴を一覧で確認し、マップや一覧へ直接移動できます。',
+              diagram: 'ins-hub-groups',
+              where: '分析タブ「紹介が多い人」「会社・業界まとめ」「月別振り返り」',
+              steps: [
+                '「紹介が多い人」で各行の「マップ起点」を押すと、その人物を起点にした相関図マップへ直接移動します。',
+                '「会社・業界まとめ」「月別振り返り」の「一覧」ボタンを押すと、該当条件で絞り込んだ一覧画面へ移動します。',
+                '各人物チップや行をタップすると名刺詳細モーダルが開きます。'
+              ],
+              specs: [
+                '紹介ハブランキングは確定済み紹介件数（点線の予定を除く）と総繋がり数で自動集計されます。'
+              ],
+              action: { label: '分析画面を開く', type: 'view', target: 'insights' }
+            },
+            {
+              id: 'ins-dupes',
+              title: 'ダブりチェック＆一括自動統合',
+              summary: '同姓同名・同じメール・同じ携帯番号の重複候補を高速検出し、人脈や接点履歴を失わずに1枚へ統合します。',
+              diagram: 'ins-dupes',
+              where: '分析タブ「ダブりチェック・統合」',
+              steps: [
+                '候補カードで「左を残して統合」「右を残して統合」または「別人として無視」を選びます。',
+                '候補が複数ある場合は右上の「候補を一括自動統合」で新しい名刺を残してまとめて統合できます。',
+                '別人リストをやり直したいときは「無視解除」ボタンで再表示できます。'
+              ],
+              specs: [
+                '会社の代表電話の共有では誤検知しないよう設計されており、統合後の変更と削除はクラウドへ自動同期されます。'
+              ],
+              action: { label: '分析画面を開く', type: 'view', target: 'insights' }
+            },
+            {
+              id: 'ins-planned-cycle',
+              title: '★別フォロー周期＆紹介予定（点線）管理',
+              summary: 'お気に入り（★重要）と通常の名刺それぞれにご無沙汰アラート日数を設定でき、紹介予定（点線リンク）を一括管理できます。',
+              diagram: 'ins-planned-cycle',
+              where: '分析タブ「紹介予定（点線）」 / 下部「ご無沙汰アラート周期」バー',
+              steps: [
+                '分析タブ下部の「ご無沙汰アラート周期」で★重要（初期30日）と通常（初期90日）の日数を変更し「保存」します。',
+                '「紹介予定（点線）」タブを開くと、点線リンクとして登録した紹介予定が一覧表示されます。',
+                '紹介が実現したら「紹介完了（実線にする）」を1タップすると実線へ切り替わり、双方の最終接点も今日へ更新されます。'
+              ],
+              specs: [
+                '設定したフォロー周期は一覧のご無沙汰KPI・フィルタ・マップの色枠に即時反映されます。'
+              ],
+              action: { label: '分析画面を開く', type: 'view', target: 'insights' }
+            }
+          ]
+        },
+        {
+          id: 'settings',
+          title: '7. 設定・セキュリティ・PWA（メニュー）',
+          desc: '3階層タグ・着せ替え・バックアップ・パスコード・PWA',
+          topics: [
+            {
+              id: 'set-tags-theme',
+              title: '3階層タグ管理＆テーマ・フォント着せ替え',
+              summary: '「1.関係」「2.役割・ジャンル」「3.記憶のヒント」のタグ追加・名前変更・削除と、5テーマ・7フォントの切替ができます。',
+              diagram: 'set-tags-theme',
+              where: '左メニュー「3階層タグ管理」 / 「テーマ・フォント切替」',
+              steps: [
+                '「3階層タグ管理」でタブを切り替え、新しいタグを追加したり既存タグの名前変更・削除を行います。',
+                '「テーマ・フォント切替」でApple・カフェ・Editorial・Spatial・Obsidianの5テーマと7フォントを即時切替できます。'
+              ],
+              specs: [
+                'タグの名前変更や削除は、そのタグが付いているすべての名刺・フィルタ・マップへ自動で反映されます。'
+              ],
+              action: { label: 'テーマ・フォントを開く', type: 'modal', target: 'theme' }
+            },
+            {
+              id: 'set-backup',
+              title: 'バックアップ保存＆安全な追加マージ復元',
+              summary: '手元や外部クラウドストレージ用にJSON（画像込/軽量）・Excel(CSV)・電話帳(VCF)を書き出し、重複統合しながら安全に復元できます。',
+              diagram: 'set-backup',
+              where: '左メニュー「バックアップ（保存）」 / 「復元・インポート」',
+              steps: [
+                '「バックアップ（保存）」で書き出し形式（完全JSON・軽量JSON・CSV・VCF）を選んで保存します。',
+                '復元時は「復元・インポート」からJSONファイルを選びます（初期値は既存データを消さない「今のデータを残して追加」）。',
+                '完全に入れ替えたい場合のみ「まるごと上書き」を選択して復元します。'
+              ],
+              specs: [
+                'CSV出力時は数式インジェクション対策として先頭記号を自動無害化します。'
+              ],
+              action: { label: 'バックアップを開く', type: 'modal', target: 'backup' }
+            },
+            {
+              id: 'set-security-pwa',
+              title: '画面ロック（4桁パスコード）＆ホーム画面追加',
+              summary: '任意設定の4桁パスコードロック（PBKDF2保護・試行回数制限付き）と、PWAによるホーム画面追加・オフライン起動に対応しています。',
+              diagram: 'set-security-pwa',
+              where: '左メニュー「画面ロック（任意）」 / ブラウザ「ホーム画面に追加」',
+              steps: [
+                '「画面ロック（任意）」で4桁の数字を2回入力して設定すると、起動時や「今すぐ画面をロック」でロック画面が表示されます。',
+                'ログアウト時はアプリ内ダイアログで「消去してログアウト / 残してログアウト / 中止」を選べます。',
+                'スマホのブラウザメニューから「ホーム画面に追加」すると、アプリ同様に全画面起動できます。'
+              ],
+              specs: [
+                'パスコードはPBKDF2（100,000回＋ランダムソルト）で保護され、5回連続失敗で一時ロックアウトされます。',
+                '静的マニフェストとService Workerによりオフライン時も閲覧可能です。'
+              ],
+              action: { label: '画面ロック設定を開く', type: 'modal', target: 'security' }
+            }
+          ]
+        }
+      ];
+
+      function renderGuideDiagram(key) {
+        const frame = (title, body) => `
+          <svg viewBox="0 0 420 200" class="w-full h-auto rounded-xl border border-[var(--border)] bg-[var(--background)]" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(title)}">
+            <rect x="0" y="0" width="420" height="26" fill="var(--card)" />
+            <line x1="0" y1="26" x2="420" y2="26" stroke="var(--border)" stroke-width="1" />
+            <circle cx="14" cy="13" r="3.5" fill="#f87171" />
+            <circle cx="26" cy="13" r="3.5" fill="#fbbf24" />
+            <circle cx="38" cy="13" r="3.5" fill="#34d399" />
+            <text x="54" y="16.5" fill="var(--muted-foreground)" font-size="9.5" font-weight="600">${esc(title)}</text>
+            ${body}
+          </svg>`;
+
+        const card = (x, y, w, h, stroke = 'var(--border)') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="var(--card)" stroke="${stroke}" stroke-width="1.2" />`;
+        const pill = (x, y, w, h, txt, fill = 'var(--primary)', tc = '#ffffff') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h/2}" fill="${fill}" /><text x="${x + w/2}" y="${y + h/2 + 3.2}" text-anchor="middle" fill="${tc}" font-size="9" font-weight="700">${txt}</text>`;
+
+        switch (key) {
+          case 'first-start':
+            return frame('初回ガイドバナー（一覧画面上部）', `
+              ${card(18, 40, 384, 46, 'var(--primary)')}
+              <text x="30" y="59" fill="var(--primary)" font-size="10.5" font-weight="700">見本データ表示中</text>
+              <text x="30" y="74" fill="var(--muted-foreground)" font-size="9">名刺を1枚撮って試すか、見本を消して始められます</text>
+              ${pill(282, 51, 108, 22, '見本を消して始める', 'var(--primary)')}
+              ${card(18, 98, 120, 84)}
+              <text x="30" y="122" fill="var(--foreground)" font-size="10.5" font-weight="700">佐藤 健一</text>
+              <text x="30" y="138" fill="var(--muted-foreground)" font-size="8.5">ミライ設計（見本）</text>
+              ${pill(30, 152, 54, 18, '紹介', 'var(--background)', 'var(--primary)')}
+              ${card(150, 98, 120, 84)}
+              <text x="162" y="122" fill="var(--foreground)" font-size="10.5" font-weight="700">高橋 美咲</text>
+              <text x="162" y="138" fill="var(--muted-foreground)" font-size="8.5">ネクストブリッジ</text>
+              ${pill(162, 152, 54, 18, '取引先', 'var(--background)', 'var(--primary)')}
+              ${card(282, 98, 120, 84)}
+              <text x="294" y="122" fill="var(--foreground)" font-size="10.5" font-weight="700">鈴木 大輔</text>
+              <text x="294" y="138" fill="var(--muted-foreground)" font-size="8.5">中央銀行 渋谷支店</text>
+            `);
+          case 'cloud-sync':
+            return frame('Googleログイン＆自動クラウド同期', `
+              ${card(20, 46, 130, 126)}
+              <text x="85" y="72" text-anchor="middle" fill="var(--foreground)" font-size="10.5" font-weight="700">スマホ（元端末）</text>
+              <rect x="40" y="84" width="90" height="44" rx="6" fill="var(--background)" stroke="var(--border)" />
+              <text x="85" y="104" text-anchor="middle" fill="var(--primary)" font-size="9.5" font-weight="700">高画質保持</text>
+              <text x="85" y="118" text-anchor="middle" fill="var(--muted-foreground)" font-size="8">名刺・履歴・写真</text>
+              ${pill(40, 138, 90, 20, '同期済 18:45', '#10b981')}
+              <path d="M158 108 L262 108" stroke="var(--primary)" stroke-width="2" stroke-dasharray="4 3" />
+              <polygon points="262,108 254,103 254,113" fill="var(--primary)" />
+              <polygon points="158,108 166,103 166,113" fill="var(--primary)" />
+              ${pill(174, 82, 72, 20, '自動同期', 'var(--primary)')}
+              ${card(270, 46, 130, 126)}
+              <text x="335" y="72" text-anchor="middle" fill="var(--foreground)" font-size="10.5" font-weight="700">PC / 別スマホ</text>
+              <rect x="290" y="84" width="90" height="44" rx="6" fill="var(--background)" stroke="var(--border)" />
+              <text x="335" y="104" text-anchor="middle" fill="var(--foreground)" font-size="9.5" font-weight="700">ログイン即復元</text>
+              <text x="335" y="118" text-anchor="middle" fill="var(--muted-foreground)" font-size="8">圧縮写真＋全履歴</text>
+              ${pill(290, 138, 90, 20, '5並列高速同期', 'var(--primary)')}
+            `);
+          case 'my-qr':
+            return frame('マイ名刺QR（ヘッダーから1タップ起動）', `
+              ${card(24, 42, 168, 142)}
+              <rect x="58" y="54" width="100" height="100" rx="8" fill="#ffffff" stroke="var(--border)" />
+              <rect x="68" y="64" width="24" height="24" fill="#111827" /><rect x="73" y="69" width="14" height="14" fill="#ffffff" /><rect x="76" y="72" width="8" height="8" fill="#111827" />
+              <rect x="124" y="64" width="24" height="24" fill="#111827" /><rect x="129" y="69" width="14" height="14" fill="#ffffff" /><rect x="132" y="72" width="8" height="8" fill="#111827" />
+              <rect x="68" y="120" width="24" height="24" fill="#111827" /><rect x="73" y="125" width="14" height="14" fill="#ffffff" /><rect x="76" y="128" width="8" height="8" fill="#111827" />
+              <rect x="102" y="96" width="14" height="14" fill="#111827" /><rect x="124" y="100" width="12" height="12" fill="#111827" /><rect x="104" y="122" width="18" height="10" fill="#111827" /><rect x="130" y="126" width="16" height="16" fill="#111827" />
+              <text x="108" y="172" text-anchor="middle" fill="var(--muted-foreground)" font-size="8.5">オフライン表示OK</text>
+              ${card(208, 42, 188, 142)}
+              <text x="222" y="66" fill="var(--foreground)" font-size="10.5" font-weight="700">ヘッダー配置</text>
+              <rect x="222" y="76" width="160" height="28" rx="7" fill="var(--background)" stroke="var(--border)" />
+              <text x="232" y="93" fill="var(--foreground)" font-size="9" font-weight="700">山田 太郎</text>
+              <rect x="292" y="80" width="20" height="20" rx="5" fill="var(--primary)" />
+              <text x="302" y="93" text-anchor="middle" fill="#fff" font-size="8" font-weight="700">QR</text>
+              <rect x="318" y="80" width="26" height="20" rx="5" fill="var(--card)" stroke="var(--border)" />
+              <text x="331" y="93" text-anchor="middle" fill="var(--foreground)" font-size="8">案内</text>
+              ${pill(222, 120, 96, 22, '見せるモード切替', 'var(--primary)')}
+              <text x="222" y="160" fill="var(--muted-foreground)" font-size="8.5">プロフィールから自動引継</text>
+            `);
+          case 'camera-shoot':
+            return frame('スマホ撮影＆連続撮影モード（表→裏→次へ）', `
+              ${card(18, 42, 118, 138, 'var(--primary)')}
+              <rect x="30" y="56" width="94" height="58" rx="6" fill="var(--background)" stroke="var(--primary)" stroke-dasharray="4 2" />
+              <text x="77" y="89" text-anchor="middle" fill="var(--primary)" font-size="10" font-weight="700">① 表面を撮影</text>
+              ${pill(32, 126, 90, 20, '枠に合わせて撮影', 'var(--primary)')}
+              <text x="77" y="164" text-anchor="middle" fill="var(--muted-foreground)" font-size="8.5">連続モードON</text>
+              <text x="148" y="110" fill="var(--primary)" font-size="16" font-weight="700">→</text>
+              ${card(166, 42, 118, 138)}
+              <rect x="178" y="56" width="94" height="58" rx="6" fill="var(--background)" stroke="var(--border)" stroke-dasharray="4 2" />
+              <text x="225" y="89" text-anchor="middle" fill="var(--foreground)" font-size="10" font-weight="700">② 裏面を撮影</text>
+              ${pill(180, 126, 90, 20, '裏なし次へ', '#f59e0b')}
+              <text x="225" y="164" text-anchor="middle" fill="var(--muted-foreground)" font-size="8.5">不要ならスキップ</text>
+              <text x="296" y="110" fill="var(--primary)" font-size="16" font-weight="700">→</text>
+              ${card(314, 42, 88, 138)}
+              <text x="358" y="72" text-anchor="middle" fill="var(--foreground)" font-size="10" font-weight="700">キュー追加</text>
+              ${pill(326, 86, 64, 20, '#1 表・裏', '#10b981')}
+              ${pill(326, 114, 64, 20, '#2 表のみ', '#10b981')}
+              ${pill(326, 142, 64, 20, '#3 表・裏', '#10b981')}
+            `);
+          case 'queue-scansnap':
+            return frame('ScanSnap表裏自動ペア＆PDFまとめ登録', `
+              ${card(18, 42, 162, 138, 'var(--primary)')}
+              <text x="99" y="64" text-anchor="middle" fill="var(--foreground)" font-size="10" font-weight="700">ドロップ / 複数選択</text>
+              <rect x="32" y="74" width="134" height="24" rx="5" fill="var(--background)" stroke="var(--border)" />
+              <text x="42" y="90" fill="var(--foreground)" font-size="8.5">card01_front.jpg + _back.jpg</text>
+              <rect x="32" y="104" width="134" height="24" rx="5" fill="var(--background)" stroke="var(--border)" />
+              <text x="42" y="120" fill="var(--foreground)" font-size="8.5">scansnap.pdf（両面/片面）</text>
+              ${pill(44, 142, 110, 20, '表裏ペア自動認識', 'var(--primary)')}
+              <text x="194" y="112" fill="var(--primary)" font-size="16" font-weight="700">→</text>
+              ${card(214, 42, 188, 138)}
+              <text x="228" y="64" fill="var(--primary)" font-size="10" font-weight="700">まとめ登録リスト（3人分）</text>
+              <rect x="228" y="74" width="160" height="22" rx="5" fill="var(--background)" stroke="var(--border)" />
+              <text x="236" y="88" fill="var(--muted-foreground)" font-size="8.5">共通の出会った場・登録日</text>
+              ${pill(228, 108, 74, 22, '1枚ずつ反映', 'var(--background)', 'var(--foreground)')}
+              ${pill(308, 108, 80, 22, 'まとめて一括登録', 'var(--primary)')}
+              <text x="228" y="152" fill="var(--muted-foreground)" font-size="8.5">表裏入替・不要アイテム削除も可</text>
+            `);
+          case 'ai-ocr':
+            return frame('AI名刺自動読取（自動ペース調整＆進捗表示）', `
+              ${card(18, 40, 384, 72, 'var(--primary)')}
+              <text x="32" y="60" fill="var(--foreground)" font-size="10" font-weight="700">AI読み取り中... (8/15人目)</text>
+              <text x="388" y="60" text-anchor="end" fill="var(--primary)" font-size="11" font-weight="700">53%</text>
+              <rect x="32" y="70" width="356" height="10" rx="5" fill="var(--background)" />
+              <rect x="32" y="70" width="188" height="10" rx="5" fill="var(--primary)" />
+              <text x="32" y="98" fill="var(--muted-foreground)" font-size="8.5">登録 7件 ・ 重複スキップ 1件 ・ ペース: 約3.2秒/枚</text>
+              ${card(18, 122, 184, 62)}
+              <text x="30" y="142" fill="#f59e0b" font-size="9.5" font-weight="700">混雑時は自動待機リトライ</text>
+              <text x="30" y="158" fill="var(--muted-foreground)" font-size="8.5">最大3回再試行＆ペース自動調整</text>
+              <text x="30" y="172" fill="var(--muted-foreground)" font-size="8.5">失敗分は消えずキューに残置</text>
+              ${card(214, 122, 188, 62, '#10b981')}
+              <text x="226" y="142" fill="#10b981" font-size="9.5" font-weight="700">右下フローティング進捗バッジ</text>
+              <text x="226" y="158" fill="var(--muted-foreground)" font-size="8.5">別タブ移動中も進捗を常時表示</text>
+              <text x="226" y="172" fill="var(--muted-foreground)" font-size="8.5">タップで追加画面へ復帰</text>
+            `);
+          case 'image-crop':
+            return frame('余白自動カット・傾き補正・画像固定見比べ', `
+              ${card(18, 42, 186, 140)}
+              <rect x="32" y="54" width="158" height="72" rx="6" fill="var(--background)" stroke="var(--border)" />
+              <rect x="52" y="64" width="118" height="52" rx="4" fill="var(--card)" stroke="var(--primary)" stroke-width="1.5" stroke-dasharray="4 2" />
+              <text x="111" y="94" text-anchor="middle" fill="var(--primary)" font-size="9.5" font-weight="700">名刺領域を自動検出</text>
+              ${pill(32, 136, 74, 20, '余白カット', 'var(--primary)')}
+              ${pill(112, 136, 78, 20, '傾き・90°回転', 'var(--background)', 'var(--foreground)')}
+              <text x="111" y="172" text-anchor="middle" fill="var(--muted-foreground)" font-size="8">「戻す」で元画像へ復帰</text>
+              ${card(216, 42, 186, 140)}
+              <text x="230" y="62" fill="var(--primary)" font-size="9.5" font-weight="700">上部固定・見比べバー</text>
+              <rect x="230" y="70" width="158" height="44" rx="6" fill="var(--background)" stroke="var(--primary)" />
+              <text x="309" y="96" text-anchor="middle" fill="var(--foreground)" font-size="9">表/裏切替・拡大しながら入力</text>
+              <rect x="230" y="124" width="158" height="18" rx="4" fill="var(--background)" stroke="var(--border)" />
+              <rect x="230" y="148" width="158" height="18" rx="4" fill="var(--background)" stroke="var(--border)" />
+              <text x="238" y="136" fill="var(--muted-foreground)" font-size="8">氏名：山田 太郎</text>
+              <text x="238" y="160" fill="var(--muted-foreground)" font-size="8">会社：株式会社〇〇</text>
+            `);
+          case 'csv-vcard':
+            return frame('CSV列マッピングプレビュー＆電話帳(.vcf)取込', `
+              ${card(18, 40, 384, 142)}
+              <text x="32" y="60" fill="var(--foreground)" font-size="10" font-weight="700">列マッピング自動判定（Eight / ScanSnap / Excel）</text>
+              ${pill(32, 70, 74, 20, '氏名 → 列A', 'var(--primary)')}
+              ${pill(112, 70, 96, 20, '分割住所 → 結合', '#10b981')}
+              ${pill(214, 70, 74, 20, 'FAX → メモ', 'var(--background)', 'var(--foreground)')}
+              ${pill(294, 70, 94, 20, 'タグ → 特徴', 'var(--background)', 'var(--foreground)')}
+              <rect x="32" y="100" width="356" height="48" rx="6" fill="var(--background)" stroke="var(--border)" />
+              <text x="42" y="117" fill="var(--muted-foreground)" font-size="8.5" font-weight="700">先頭3行プレビュー：氏名 | 会社名 | 都道府県+市区町村+番地 | メール</text>
+              <text x="42" y="135" fill="var(--foreground)" font-size="8.5">佐藤 健一 | ミライ設計 | 東京都渋谷区神宮前1-2-3 | sato@...</text>
+              <text x="32" y="168" fill="var(--muted-foreground)" font-size="8.5">vCard(.vcf)：Quoted-Printable・顔写真(PHOTO)・複数TEL/EMAIL対応</text>
+            `);
+          case 'list-search':
+            return frame('横断AND検索・3階層タグ・共有フィルタ', `
+              ${card(18, 38, 384, 30, 'var(--primary)')}
+              <text x="32" y="57" fill="var(--foreground)" font-size="10">🔍 渋谷  税理士  （スペース区切りAND検索）</text>
+              <text x="388" y="57" text-anchor="end" fill="var(--primary)" font-size="9" font-weight="700">120件中 4件</text>
+              ${card(18, 76, 384, 108)}
+              <text x="30" y="96" fill="var(--muted-foreground)" font-size="8.5" font-weight="700">1.関係</text>
+              ${pill(72, 83, 46, 18, '紹介', 'var(--primary)')}${pill(124, 83, 52, 18, '取引先', 'var(--background)', 'var(--foreground)')}
+              <text x="30" y="120" fill="var(--muted-foreground)" font-size="8.5" font-weight="700">2.役割</text>
+              ${pill(72, 107, 48, 18, '士業', 'var(--primary)')}${pill(126, 107, 64, 18, '金融・銀行', 'var(--background)', 'var(--foreground)')}
+              <text x="30" y="144" fill="var(--muted-foreground)" font-size="8.5" font-weight="700">3.ヒント</text>
+              ${pill(72, 131, 64, 18, '#メガネ', 'var(--background)', 'var(--foreground)')}${pill(142, 131, 86, 18, '@渋谷交流会', 'var(--primary)')}
+              <text x="30" y="168" fill="var(--muted-foreground)" font-size="8.5" font-weight="700">共有</text>
+              ${pill(72, 155, 62, 18, 'シルエット', 'var(--primary)')}${pill(140, 155, 56, 18, '公開OK', '#10b981')}${pill(202, 155, 76, 18, 'チーム共有中', '#f59e0b')}
+            `);
+          case 'list-kana':
+            return frame('並び替え＆五十音インデックスバー', `
+              ${card(18, 40, 384, 34)}
+              <text x="30" y="61" fill="var(--muted-foreground)" font-size="9">並び替え：</text>
+              ${pill(84, 47, 118, 20, '会社名順（五十音）▾', 'var(--primary)')}
+              ${pill(210, 47, 106, 20, '名前順（五十音）', 'var(--background)', 'var(--foreground)')}
+              ${card(18, 82, 384, 34)}
+              ${['全','あ','か','さ','た','な','は','ま','や','ら','わ','他'].map((k, i) => pill(26 + i * 31, 89, 26, 20, k, k === 'さ' ? 'var(--primary)' : 'var(--background)', k === 'さ' ? '#fff' : 'var(--foreground)')).join('')}
+              ${card(18, 126, 186, 56)}
+              <text x="30" y="148" fill="var(--foreground)" font-size="10.5" font-weight="700">佐藤 健一</text>
+              <text x="30" y="165" fill="var(--muted-foreground)" font-size="8.5">さとう けんいち / ミライ設計</text>
+              ${card(216, 126, 186, 56)}
+              <text x="228" y="148" fill="var(--foreground)" font-size="10.5" font-weight="700">斎藤 誠</text>
+              <text x="228" y="165" fill="var(--muted-foreground)" font-size="8.5">さいとう まこと / さくら商事</text>
+            `);
+          case 'list-bulk':
+            return frame('複数選択モード（一括編集）', `
+              ${card(18, 38, 384, 42, 'var(--primary)')}
+              <text x="30" y="63" fill="var(--primary)" font-size="10" font-weight="700">3件選択中</text>
+              ${pill(94, 49, 78, 20, 'シルエット公開', 'var(--background)', 'var(--foreground)')}
+              ${pill(178, 49, 74, 20, '営業チーム追加', 'var(--background)', 'var(--foreground)')}
+              ${pill(258, 49, 64, 20, '出会った場', 'var(--background)', 'var(--foreground)')}
+              ${pill(328, 49, 64, 20, '一括反映', 'var(--primary)')}
+              ${[0,1,2].map((i) => `
+                ${card(18 + i * 130, 92, 122, 86, 'var(--primary)')}
+                <rect x="${28 + i * 130}" y="102" width="14" height="14" rx="3" fill="var(--primary)" />
+                <text x="${35 + i * 130}" y="113" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">✓</text>
+                <text x="${48 + i * 130}" y="113" fill="var(--foreground)" font-size="10" font-weight="700">${['佐藤 健一','高橋 美咲','田中 陽介'][i]}</text>
+                ${pill(28 + i * 130, 148, 60, 18, 'シルエット', 'var(--primary)')}
+              `).join('')}
+            `);
+          case 'detail-actions':
+            return frame('名刺詳細：ワンタップ連絡＆自動接点記録', `
+              ${card(18, 38, 384, 52)}
+              ${['電話','メール','地図','電話帳','予定作成','紹介共有'].map((t, i) => `
+                <rect x="${28 + i * 62}" y="47" width="54" height="34" rx="7" fill="var(--background)" stroke="var(--border)" />
+                <text x="${55 + i * 62}" y="68" text-anchor="middle" fill="var(--foreground)" font-size="8.5" font-weight="600">${t}</text>
+              `).join('')}
+              ${card(18, 100, 384, 84)}
+              <text x="30" y="120" fill="var(--foreground)" font-size="10" font-weight="700">接点タイムライン（7操作で自動更新）</text>
+              ${pill(298, 106, 92, 20, '✓ 今日会った', '#10b981')}
+              <rect x="30" y="132" width="360" height="20" rx="5" fill="var(--background)" stroke="var(--border)" />
+              <text x="38" y="145" fill="var(--foreground)" font-size="8.5">2026/12/28 [対面] @渋谷交流会 融資相談の件で情報交換</text>
+              <rect x="30" y="156" width="360" height="20" rx="5" fill="var(--background)" stroke="var(--border)" />
+              <text x="38" y="169" fill="var(--muted-foreground)" font-size="8.5">2026/12/15 [電話] ワンタップで電話発信（自動記録）</text>
+            `);
+          case 'graph-nav':
+            return frame('相関図マップ：ピン固定・ピンチズーム・配置編集', `
+              ${card(18, 38, 384, 146)}
+              ${pill(28, 48, 122, 20, '🔒 ピン固定（閲覧中）', 'var(--primary)')}
+              ${pill(302, 48, 90, 20, '− 100% ＋ 全体', 'var(--background)', 'var(--foreground)')}
+              <line x1="115" y1="118" x2="210" y2="96" stroke="var(--primary)" stroke-width="2" />
+              <line x1="210" y1="96" x2="315" y2="112" stroke="#10b981" stroke-width="2" />
+              <line x1="210" y1="96" x2="230" y2="154" stroke="#f59e0b" stroke-width="1.8" stroke-dasharray="4 3" />
+              <circle cx="115" cy="118" r="20" fill="var(--primary)" /><text x="115" y="122" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">私</text>
+              <circle cx="210" cy="96" r="18" fill="var(--card)" stroke="#22c55e" stroke-width="3" /><text x="210" y="100" text-anchor="middle" fill="var(--foreground)" font-size="9" font-weight="700">佐藤</text>
+              <circle cx="315" cy="112" r="18" fill="var(--card)" stroke="#eab308" stroke-width="3" /><text x="315" y="116" text-anchor="middle" fill="var(--foreground)" font-size="9" font-weight="700">高橋</text>
+              <circle cx="230" cy="154" r="16" fill="var(--card)" stroke="#ef4444" stroke-width="3" /><text x="230" y="158" text-anchor="middle" fill="var(--foreground)" font-size="9" font-weight="700">鈴木</text>
+              <text x="28" y="174" fill="var(--muted-foreground)" font-size="8.5">スワイプで全体移動・2本指ピンチで拡大縮小・編集ONでドラッグ移動</text>
+            `);
+          case 'graph-layout':
+            return frame('力学整列・起点ハイライト・ご無沙汰色枠', `
+              ${card(18, 40, 178, 142)}
+              <text x="107" y="60" text-anchor="middle" fill="var(--primary)" font-size="10" font-weight="700">力学整列ボタン</text>
+              <line x1="70" y1="100" x2="110" y2="90" stroke="var(--primary)" stroke-width="2" />
+              <line x1="110" y1="90" x2="145" y2="120" stroke="var(--primary)" stroke-width="2" />
+              <line x1="70" y1="100" x2="95" y2="142" stroke="var(--primary)" stroke-width="2" />
+              <circle cx="70" cy="100" r="13" fill="var(--primary)" /><circle cx="110" cy="90" r="13" fill="var(--card)" stroke="var(--primary)" stroke-width="2" />
+              <circle cx="145" cy="120" r="13" fill="var(--card)" stroke="var(--primary)" stroke-width="2" /><circle cx="95" cy="142" r="13" fill="var(--card)" stroke="var(--primary)" stroke-width="2" />
+              <text x="107" y="170" text-anchor="middle" fill="var(--muted-foreground)" font-size="8.5">繋がりベースで自動最適配置</text>
+              ${card(208, 40, 194, 142)}
+              <text x="222" y="62" fill="var(--foreground)" font-size="10" font-weight="700">ご無沙汰色枠（★別周期連動）</text>
+              <circle cx="236" cy="88" r="7" fill="#22c55e" /><text x="250" y="91" fill="var(--foreground)" font-size="9">良好（周期の1/3以内）</text>
+              <circle cx="236" cy="114" r="7" fill="#eab308" /><text x="250" y="117" fill="var(--foreground)" font-size="9">そろそろ連絡（周期以内）</text>
+              <circle cx="236" cy="140" r="7" fill="#ef4444" /><text x="250" y="143" fill="var(--foreground)" font-size="9">ご無沙汰（周期超過）</text>
+              <text x="222" y="168" fill="var(--muted-foreground)" font-size="8.5">起点から1〜3人先ハイライトも可</text>
+            `);
+          case 'graph-path':
+            return frame('最短ルート探索（折りたたみパネル）', `
+              ${card(18, 40, 384, 52)}
+              ${pill(30, 54, 72, 22, '私（起点）▾', 'var(--background)', 'var(--foreground)')}
+              <text x="112" y="69" fill="var(--muted-foreground)" font-size="11">→</text>
+              ${pill(128, 54, 86, 22, '山本 彩花 ▾', 'var(--background)', 'var(--foreground)')}
+              ${pill(224, 54, 54, 22, '探索', 'var(--primary)')}
+              <text x="290" y="68" fill="var(--muted-foreground)" font-size="8.5">☑場を除く ☑予定を除く</text>
+              ${card(18, 102, 384, 80, 'var(--primary)')}
+              <text x="30" y="122" fill="var(--primary)" font-size="9.5" font-weight="700">最短ルート（3ステップ）をハイライト表示</text>
+              <line x1="58" y1="152" x2="358" y2="152" stroke="var(--primary)" stroke-width="3" />
+              ${['私','佐藤','高橋','山本'].map((n, i) => `<circle cx="${58 + i * 100}" cy="152" r="16" fill="${i === 0 || i === 3 ? 'var(--primary)' : 'var(--card)'}" stroke="var(--primary)" stroke-width="2" /><text x="${58 + i * 100}" y="156" text-anchor="middle" fill="${i === 0 || i === 3 ? '#fff' : 'var(--foreground)'}" font-size="9.5" font-weight="700">${n}</text>`).join('')}
+            `);
+          case 'graph-tree':
+            return frame('紹介ツリー（系統図）', `
+              ${card(18, 40, 384, 142)}
+              ${pill(160, 50, 100, 24, '頂点：佐藤 健一', 'var(--primary)')}
+              <line x1="210" y1="74" x2="115" y2="104" stroke="var(--border)" stroke-width="1.6" />
+              <line x1="210" y1="74" x2="305" y2="104" stroke="var(--border)" stroke-width="1.6" />
+              ${card(55, 104, 120, 32)}<text x="115" y="124" text-anchor="middle" fill="var(--foreground)" font-size="9.5" font-weight="700">高橋 美咲（紹介）</text>
+              ${card(245, 104, 120, 32)}<text x="305" y="124" text-anchor="middle" fill="var(--foreground)" font-size="9.5" font-weight="700">鈴木 大輔（銀行）</text>
+              <line x1="115" y1="136" x2="115" y2="152" stroke="var(--border)" stroke-width="1.6" />
+              ${card(55, 152, 120, 24)}<text x="115" y="168" text-anchor="middle" fill="var(--primary)" font-size="9" font-weight="700">山本 彩花（紹介）</text>
+            `);
+          case 'share-visibility':
+            return frame('公開設定（名刺ごと3段階 × メアド紐づけ）', `
+              ${card(18, 42, 122, 138)}
+              <text x="79" y="68" text-anchor="middle" fill="var(--foreground)" font-size="10.5" font-weight="700">🔒 完全非公開</text>
+              <text x="79" y="94" text-anchor="middle" fill="var(--muted-foreground)" font-size="8.5">初期値・自分専用</text>
+              <text x="79" y="112" text-anchor="middle" fill="var(--muted-foreground)" font-size="8.5">他ユーザーには</text>
+              <text x="79" y="126" text-anchor="middle" fill="var(--muted-foreground)" font-size="8.5">一切表示されません</text>
+              ${card(149, 42, 122, 138, 'var(--primary)')}
+              <text x="210" y="68" text-anchor="middle" fill="var(--primary)" font-size="10.5" font-weight="700">👤 シルエット</text>
+              <text x="210" y="94" text-anchor="middle" fill="var(--foreground)" font-size="8.5" font-weight="700">役割のみ表示</text>
+              <text x="210" y="112" text-anchor="middle" fill="var(--muted-foreground)" font-size="8.5">氏名・社名・役職は</text>
+              <text x="210" y="126" text-anchor="middle" fill="var(--muted-foreground)" font-size="8.5">自動で完全非表示</text>
+              ${pill(165, 144, 90, 20, '紹介依頼OK', 'var(--primary)')}
+              ${card(280, 42, 122, 138, '#10b981')}
+              <text x="341" y="68" text-anchor="middle" fill="#10b981" font-size="10.5" font-weight="700">公開OK</text>
+              <text x="341" y="94" text-anchor="middle" fill="var(--foreground)" font-size="8.5" font-weight="700">実名・社名を表示</text>
+              <text x="341" y="112" text-anchor="middle" fill="var(--muted-foreground)" font-size="8.5">許可した相手へ</text>
+              <text x="341" y="126" text-anchor="middle" fill="var(--muted-foreground)" font-size="8.5">オープンに紹介</text>
+              ${pill(296, 144, 90, 20, '実名表示', '#10b981')}
+            `);
+          case 'share-silhouette':
+            return frame('シルエットマップ＆紹介リクエスト→1タップ登録', `
+              ${card(18, 40, 210, 142)}
+              <line x1="123" y1="112" x2="64" y2="78" stroke="var(--primary)" stroke-width="1.8" stroke-dasharray="4 2" />
+              <line x1="123" y1="112" x2="184" y2="82" stroke="#10b981" stroke-width="2" />
+              <circle cx="123" cy="112" r="20" fill="var(--primary)" /><text x="123" y="116" text-anchor="middle" fill="#fff" font-size="9.5" font-weight="700">佐藤さん</text>
+              <circle cx="64" cy="78" r="18" fill="var(--background)" stroke="var(--primary)" stroke-width="2" /><text x="64" y="81" text-anchor="middle" fill="var(--primary)" font-size="8" font-weight="700">税理士</text>
+              <circle cx="184" cy="82" r="18" fill="#ecfdf5" stroke="#10b981" stroke-width="2" /><text x="184" y="85" text-anchor="middle" fill="#065f46" font-size="8" font-weight="700">公開OK</text>
+              <text x="123" y="168" text-anchor="middle" fill="var(--muted-foreground)" font-size="8.5">タップで紹介リクエスト送信</text>
+              ${card(240, 40, 162, 142, '#10b981')}
+              <text x="252" y="62" fill="#10b981" font-size="9.5" font-weight="700">承認済みリクエスト</text>
+              <text x="252" y="80" fill="var(--foreground)" font-size="8.5">対象：【税理士】</text>
+              <text x="252" y="96" fill="var(--muted-foreground)" font-size="8">返信：ぜひお繋ぎします！</text>
+              ${pill(252, 118, 138, 24, '＋名刺登録＆紹介エッジ', 'var(--primary)')}
+              <text x="252" y="164" fill="var(--muted-foreground)" font-size="8">紹介元を自動セットして起動</text>
+            `);
+          case 'share-invite':
+            return frame('招待コード・招待URL（LINE共有用）', `
+              ${card(18, 44, 384, 134)}
+              <text x="32" y="68" fill="var(--foreground)" font-size="10" font-weight="700">自分の招待コード（暗号学的乱数10桁）</text>
+              <rect x="32" y="78" width="196" height="30" rx="8" fill="var(--background)" stroke="var(--border)" />
+              <text x="130" y="97" text-anchor="middle" fill="var(--foreground)" font-size="11" font-family="monospace" font-weight="700">LC-8K4M9P2X7R</text>
+              ${pill(236, 82, 66, 22, 'コピー', 'var(--background)', 'var(--foreground)')}
+              ${pill(308, 82, 80, 22, '招待URL', 'var(--primary)')}
+              <text x="32" y="132" fill="var(--primary)" font-size="9" font-weight="600">https://linkcard-net.cloud.run/?invite=LC-8K4M9P2X7R</text>
+              <text x="32" y="152" fill="var(--muted-foreground)" font-size="8.5">相手がURLを開くと共有タブへ移動し、コードが自動入力されます</text>
+            `);
+          case 'share-team':
+            return frame('チーム合体マップ（同一人物統合＆管理モーダル）', `
+              ${card(18, 40, 232, 142)}
+              <line x1="76" y1="112" x2="178" y2="80" stroke="#10b981" stroke-width="2.5" />
+              <line x1="76" y1="146" x2="178" y2="80" stroke="#10b981" stroke-width="2.5" />
+              <circle cx="76" cy="108" r="17" fill="var(--primary)" /><text x="76" y="112" text-anchor="middle" fill="#fff" font-size="8.5" font-weight="700">メンバーA</text>
+              <circle cx="76" cy="148" r="17" fill="var(--primary)" /><text x="76" y="152" text-anchor="middle" fill="#fff" font-size="8.5" font-weight="700">メンバーB</text>
+              <circle cx="178" cy="80" r="20" fill="#ecfdf5" stroke="#059669" stroke-width="2.5" /><text x="178" y="84" text-anchor="middle" fill="#065f46" font-size="9" font-weight="700">同一人物</text>
+              <circle cx="195" cy="64" r="9" fill="#059669" /><text x="195" y="67" text-anchor="middle" fill="#fff" font-size="9" font-weight="700">2</text>
+              <text x="134" y="172" text-anchor="middle" fill="var(--muted-foreground)" font-size="8">複数メンバー所持を1ノード統合</text>
+              ${card(260, 40, 142, 142)}
+              <text x="272" y="62" fill="var(--foreground)" font-size="10" font-weight="700">チーム管理</text>
+              ${pill(272, 74, 118, 20, 'メンバー一覧・除名', 'var(--background)', 'var(--foreground)')}
+              ${pill(272, 100, 118, 20, '招待コード再発行', 'var(--primary)')}
+              ${pill(272, 126, 118, 20, '退会 / チーム解散', '#ef4444')}
+              <text x="272" y="166" fill="var(--muted-foreground)" font-size="8">共有名刺も自動整理</text>
+            `);
+          case 'ins-hub-groups':
+            return frame('分析タブ：ハブ・会社まとめ・月別から直接遷移', `
+              ${card(18, 40, 384, 142)}
+              <text x="32" y="62" fill="var(--foreground)" font-size="10" font-weight="700">人脈ハブランキング</text>
+              <rect x="32" y="72" width="356" height="30" rx="6" fill="var(--background)" stroke="var(--border)" />
+              <text x="42" y="90" fill="var(--foreground)" font-size="9.5" font-weight="700">1. 佐藤 健一　紹介 4人 / 計 9件</text>
+              ${pill(304, 77, 76, 20, 'マップ起点 →', 'var(--primary)')}
+              <text x="32" y="124" fill="var(--foreground)" font-size="10" font-weight="700">会社・業界まとめ / 月別振り返り</text>
+              <rect x="32" y="134" width="356" height="30" rx="6" fill="var(--background)" stroke="var(--border)" />
+              <text x="42" y="152" fill="var(--foreground)" font-size="9.5">2026年12月（14名登録） / IT・Web（12名）</text>
+              ${pill(318, 139, 62, 20, '一覧で絞込', 'var(--primary)')}
+            `);
+          case 'ins-dupes':
+            return frame('ダブりチェック＆一括自動統合', `
+              ${card(18, 40, 384, 142)}
+              <text x="32" y="60" fill="var(--foreground)" font-size="10" font-weight="700">重複候補（同姓同名・同一メール・同一携帯）</text>
+              ${pill(260, 46, 130, 20, '候補を一括自動統合', 'var(--primary)')}
+              ${card(32, 74, 152, 54)}
+              <text x="44" y="95" fill="var(--foreground)" font-size="9.5" font-weight="700">左：佐藤 健一（新）</text>
+              <text x="44" y="112" fill="var(--muted-foreground)" font-size="8.5">2026-12-20 登録</text>
+              <text x="202" y="106" text-anchor="middle" fill="var(--primary)" font-size="14" font-weight="700">＋</text>
+              ${card(220, 74, 168, 54)}
+              <text x="232" y="95" fill="var(--foreground)" font-size="9.5" font-weight="700">右：佐藤 健一（旧）</text>
+              <text x="232" y="112" fill="var(--muted-foreground)" font-size="8.5">人脈・接点履歴を自動引継</text>
+              ${pill(32, 142, 104, 22, '左を残して統合', 'var(--primary)')}
+              ${pill(144, 142, 104, 22, '右を残して統合', 'var(--background)', 'var(--primary)')}
+              ${pill(284, 142, 104, 22, '別人として無視', 'var(--background)', 'var(--muted-foreground)')}
+            `);
+          case 'ins-planned-cycle':
+            return frame('紹介予定（点線）管理＆★別フォロー周期', `
+              ${card(18, 40, 384, 72)}
+              <text x="32" y="60" fill="var(--foreground)" font-size="10" font-weight="700">紹介予定（点線リンク）一覧</text>
+              <rect x="32" y="70" width="356" height="30" rx="6" fill="var(--background)" stroke="var(--border)" />
+              <text x="42" y="89" fill="var(--foreground)" font-size="9.5">鈴木 大輔 → 高橋 美咲（紹介予定）</text>
+              ${pill(264, 75, 116, 20, '紹介完了（実線化）', '#10b981')}
+              ${card(18, 122, 384, 60, 'var(--primary)')}
+              <text x="32" y="144" fill="var(--foreground)" font-size="10" font-weight="700">ご無沙汰アラート周期（★別設定）</text>
+              ${pill(32, 154, 100, 20, '★重要：30日', 'var(--background)', 'var(--foreground)')}
+              ${pill(140, 154, 100, 20, '通常：90日', 'var(--background)', 'var(--foreground)')}
+              ${pill(250, 154, 56, 20, '保存', 'var(--primary)')}
+            `);
+          case 'set-tags-theme':
+            return frame('3階層タグ管理＆5テーマ・7フォント切替', `
+              ${card(18, 40, 184, 142)}
+              <text x="30" y="62" fill="var(--foreground)" font-size="10" font-weight="700">3階層タグ管理</text>
+              ${pill(30, 74, 156, 20, '1. 関係タグ（追加・編集）', 'var(--primary)')}
+              ${pill(30, 102, 156, 20, '2. 役割・ジャンル', 'var(--background)', 'var(--foreground)')}
+              ${pill(30, 130, 156, 20, '3. 記憶のヒント', 'var(--background)', 'var(--foreground)')}
+              <text x="30" y="168" fill="var(--muted-foreground)" font-size="8">名刺・マップへ自動反映</text>
+              ${card(214, 40, 188, 142)}
+              <text x="226" y="62" fill="var(--foreground)" font-size="10" font-weight="700">5テーマ＆7フォント</text>
+              ${[['#f5f5f7','#0071e3'],['#f6f2ea','#3a6b4c'],['#fafafa','#111111'],['#e0e7ff','#0f172a'],['#09090b','#fafafa']].map(([bg, ac], i) => `
+                <rect x="${226 + i * 33}" y="76" width="26" height="26" rx="6" fill="${bg}" stroke="var(--border)" />
+                <circle cx="${239 + i * 33}" cy="89" r="5" fill="${ac}" />
+              `).join('')}
+              <text x="226" y="128" fill="var(--foreground)" font-size="10">Noto Sans / Shippori明朝</text>
+              <text x="226" y="148" fill="var(--muted-foreground)" font-size="8.5">Inter / Zen Kaku / 丸ゴシック等</text>
+            `);
+          case 'set-backup':
+            return frame('バックアップ保存＆安全な追加マージ復元', `
+              ${card(18, 40, 184, 142)}
+              <text x="30" y="62" fill="var(--foreground)" font-size="10" font-weight="700">書き出し形式（4種）</text>
+              ${pill(30, 76, 156, 20, '完全バックアップ(JSON)', 'var(--primary)')}
+              ${pill(30, 102, 156, 20, '軽量JSON（画像なし）', 'var(--background)', 'var(--foreground)')}
+              ${pill(30, 128, 74, 20, 'Excel(CSV)', 'var(--background)', 'var(--foreground)')}
+              ${pill(112, 128, 74, 20, '電話帳(VCF)', 'var(--background)', 'var(--foreground)')}
+              ${card(214, 40, 188, 142, '#10b981')}
+              <text x="226" y="62" fill="#10b981" font-size="10" font-weight="700">スマート復元（初期値）</text>
+              <text x="226" y="86" fill="var(--foreground)" font-size="9" font-weight="700">● 今のデータを残して追加</text>
+              <text x="226" y="104" fill="var(--muted-foreground)" font-size="8.5">既存名刺を消さず重複自動統合</text>
+              <text x="226" y="132" fill="var(--muted-foreground)" font-size="9">○ まるごと上書き</text>
+              <text x="226" y="150" fill="var(--muted-foreground)" font-size="8.5">確認ダイアログ付きで入替</text>
+            `);
+          case 'set-security-pwa':
+          default:
+            return frame('4桁パスコード保護＆PWAホーム画面追加', `
+              ${card(18, 40, 184, 142)}
+              <text x="110" y="62" text-anchor="middle" fill="var(--foreground)" font-size="10" font-weight="700">画面ロック（PBKDF2保護）</text>
+              ${[0,1,2,3].map((i) => `<circle cx="${74 + i * 24}" cy="84" r="6" fill="${i < 2 ? 'var(--primary)' : 'none'}" stroke="var(--primary)" stroke-width="1.8" />`).join('')}
+              <text x="110" y="114" text-anchor="middle" fill="var(--muted-foreground)" font-size="8.5">100,000回反復＋ランダムソルト</text>
+              <text x="110" y="132" text-anchor="middle" fill="var(--muted-foreground)" font-size="8.5">5回連続失敗で一時ロックアウト</text>
+              ${pill(44, 146, 132, 20, 'ログアウト時データ消去選択', 'var(--primary)')}
+              ${card(214, 40, 188, 142)}
+              <text x="308" y="62" text-anchor="middle" fill="var(--foreground)" font-size="10" font-weight="700">ホーム画面追加（PWA）</text>
+              <rect x="282" y="76" width="52" height="52" rx="14" fill="var(--background)" stroke="var(--primary)" stroke-width="1.5" />
+              <text x="308" y="106" text-anchor="middle" fill="var(--primary)" font-size="10" font-weight="700">L×C</text>
+              <text x="308" y="148" text-anchor="middle" fill="var(--muted-foreground)" font-size="8.5">オフライン閲覧＆戻るジェスチャー</text>
+            `);
+        }
+      }
+
+      const ALL_GUIDE_TOPICS = GUIDE_CATEGORIES.flatMap((cat) => cat.topics.map((t) => ({ ...t, catId: cat.id, catTitle: cat.title })));
+
+      function buildGuideTreeHtml(activeTopicId = '', openAll = false) {
+        return GUIDE_CATEGORIES.map((cat) => {
+          const hasActive = cat.topics.some((t) => t.id === activeTopicId);
+          return `
+            <details class="group" ${(openAll || hasActive) ? 'open' : ''}>
+              <summary class="cursor-pointer select-none px-2 py-1.5 rounded-lg hover:bg-[var(--background)] font-semibold flex items-center justify-between gap-1 text-[var(--foreground)] list-none">
+                <span class="truncate">${esc(cat.title)}</span>
+                <span class="text-[10px] text-[var(--muted-foreground)] shrink-0 transition-transform group-open:rotate-90">▸</span>
+              </summary>
+              <div class="mt-0.5 ml-2.5 pl-2.5 border-l border-[var(--border)] space-y-0.5">
+                ${cat.topics.map((t) => {
+                  const active = t.id === activeTopicId;
+                  return `<button type="button" data-guide-topic="${esc(t.id)}" class="w-full text-left px-2 py-1.5 rounded-lg transition truncate block ${active ? 'bg-[var(--primary)]/12 text-[var(--primary)] font-bold' : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--background)]'}">${esc(t.title)}</button>`;
+                }).join('')}
+              </div>
+            </details>`;
+        }).join('');
+      }
+
+      function renderMenuGuideTree() {
+        const el = document.getElementById('menu-guide-tree');
+        if (!el) return;
+        el.innerHTML = buildGuideTreeHtml(state.guideTopicId, false);
+        el.querySelectorAll('[data-guide-topic]').forEach((b) => {
+          b.onclick = () => {
+            document.getElementById('modal-menu')?.classList.add('hidden');
+            openGuideTopic(b.dataset.guideTopic);
+          };
+        });
+      }
+
+      function openGuideTopic(topicId = '') {
+        state.guideTopicId = topicId || '';
+        state.guideSearch = '';
+        const si = document.getElementById('guide-search-input');
+        if (si) si.value = '';
+        setView('guide');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function runGuideAction(action) {
+        if (!action) return;
+        if (action.type === 'view') { setView(action.target); return; }
+        if (action.type === 'modal') {
+          if (action.target === 'myqr') { renderMyQRModal(); document.getElementById('modal-my-qr')?.classList.remove('hidden'); }
+          else if (action.target === 'theme') { renderThemeModal(); document.getElementById('modal-theme')?.classList.remove('hidden'); }
+          else if (action.target === 'backup') { renderBackupModalState(); document.getElementById('modal-backup')?.classList.remove('hidden'); }
+          else if (action.target === 'restore') { document.getElementById('modal-restore')?.classList.remove('hidden'); }
+          else if (action.target === 'security') { renderBackupModalState(); document.getElementById('modal-security')?.classList.remove('hidden'); }
+        }
+      }
+
+      function renderGuide() {
+        renderMenuGuideTree();
+        const sidebar = document.getElementById('guide-sidebar-tree');
+        if (sidebar) {
+          sidebar.innerHTML = buildGuideTreeHtml(state.guideTopicId, !state.guideTopicId);
+          sidebar.querySelectorAll('[data-guide-topic]').forEach((b) => {
+            b.onclick = () => openGuideTopic(b.dataset.guideTopic);
+          });
+        }
+
+        const main = document.getElementById('guide-main-content');
+        if (!main) return;
+        const q = normalizeFuzzy((state.guideSearch || '').trim());
+
+        if (q) {
+          const hits = ALL_GUIDE_TOPICS.filter((t) => normalizeFuzzy([t.title, t.catTitle, t.summary, t.where, ...t.steps, ...t.specs].join(' ')).includes(q));
+          main.innerHTML = `
+            <div class="card-surface p-4 space-y-3">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-bold">「${esc(state.guideSearch)}」の検索結果</span>
+                <span class="text-[var(--muted-foreground)] tabular-nums">${hits.length}件</span>
+              </div>
+              ${hits.length ? `<div class="space-y-2">${hits.map((t) => `
+                <button type="button" data-guide-topic="${esc(t.id)}" class="w-full p-3 rounded-xl border border-[var(--border)] bg-[var(--background)]/60 hover:border-[var(--primary)] text-left transition space-y-1">
+                  <div class="text-[11px] text-[var(--primary)] font-semibold">${esc(t.catTitle)}</div>
+                  <div class="text-xs font-bold">${esc(t.title)}</div>
+                  <div class="text-[11px] text-[var(--muted-foreground)]">${esc(t.summary)}</div>
+                </button>`).join('')}</div>` : '<div class="text-xs text-[var(--muted-foreground)] py-6 text-center">該当する機能が見つかりませんでした</div>'}
+            </div>`;
+          main.querySelectorAll('[data-guide-topic]').forEach((b) => { b.onclick = () => openGuideTopic(b.dataset.guideTopic); });
+          return;
+        }
+
+        if (!state.guideTopicId) {
+          // Guide Top View: all 7 categories in structured cards (pure feature guide, no tips)
+          main.innerHTML = `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              ${GUIDE_CATEGORIES.map((cat) => `
+                <div class="card-surface p-4 space-y-2.5 flex flex-col">
+                  <div class="flex items-start justify-between gap-2">
+                    <div>
+                      <h3 class="text-sm font-bold text-[var(--foreground)]">${esc(cat.title)}</h3>
+                      <p class="text-[11px] text-[var(--muted-foreground)] mt-0.5">${esc(cat.desc)}</p>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-full bg-[var(--primary)]/10 text-[var(--primary)] text-[10px] font-bold shrink-0 tabular-nums">${cat.topics.length}項目</span>
+                  </div>
+                  <div class="space-y-1 pt-1 border-t border-[var(--card-border)]">
+                    ${cat.topics.map((t) => `
+                      <button type="button" data-guide-topic="${esc(t.id)}" class="w-full px-2.5 py-2 rounded-lg bg-[var(--background)]/60 hover:bg-[var(--primary)]/10 hover:text-[var(--primary)] text-xs font-medium text-left flex items-center justify-between gap-2 transition">
+                        <span class="truncate">${esc(t.title)}</span>
+                        <span class="text-[var(--muted-foreground)] shrink-0">→</span>
+                      </button>`).join('')}
+                  </div>
+                </div>`).join('')}
+            </div>`;
+          main.querySelectorAll('[data-guide-topic]').forEach((b) => { b.onclick = () => openGuideTopic(b.dataset.guideTopic); });
+          return;
+        }
+
+        const idx = ALL_GUIDE_TOPICS.findIndex((t) => t.id === state.guideTopicId);
+        const topic = idx >= 0 ? ALL_GUIDE_TOPICS[idx] : ALL_GUIDE_TOPICS[0];
+        const prev = idx > 0 ? ALL_GUIDE_TOPICS[idx - 1] : null;
+        const next = idx >= 0 && idx < ALL_GUIDE_TOPICS.length - 1 ? ALL_GUIDE_TOPICS[idx + 1] : null;
+
+        main.innerHTML = `
+          <article class="card-surface p-4 sm:p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--muted-foreground)]">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <button type="button" data-guide-topic="" class="text-[var(--primary)] hover:underline font-medium">機能ガイド</button>
+                <span>›</span>
+                <span>${esc(topic.catTitle)}</span>
+              </div>
+              <span class="tabular-nums">${idx + 1} / ${ALL_GUIDE_TOPICS.length}</span>
+            </div>
+
+            <div class="space-y-1.5">
+              <h3 class="text-base sm:text-lg font-bold">${esc(topic.title)}</h3>
+              <p class="text-xs sm:text-sm text-[var(--muted-foreground)] leading-relaxed">${esc(topic.summary)}</p>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="text-[11px] font-bold text-[var(--muted-foreground)]">画面イメージ</div>
+              ${renderGuideDiagram(topic.diagram)}
+            </div>
+
+            <div class="rounded-xl bg-[var(--background)] border border-[var(--border)] px-3 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2">
+              <div><span class="font-bold text-[var(--muted-foreground)]">開く場所：</span><span>${esc(topic.where)}</span></div>
+              ${topic.action ? `<button type="button" data-guide-action="1" class="px-3 py-1 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90 shrink-0 transition">${esc(topic.action.label)} →</button>` : ''}
+            </div>
+
+            <div class="space-y-2">
+              <h4 class="text-xs font-bold text-[var(--foreground)]">操作手順</h4>
+              <ol class="space-y-1.5 text-xs leading-relaxed">
+                ${topic.steps.map((st, i) => `
+                  <li class="flex items-start gap-2">
+                    <span class="w-5 h-5 rounded-full bg-[var(--primary)]/15 text-[var(--primary)] font-bold text-[11px] flex items-center justify-center shrink-0 mt-0.5">${i + 1}</span>
+                    <span>${esc(st)}</span>
+                  </li>`).join('')}
+              </ol>
+            </div>
+
+            <div class="space-y-1.5 pt-2 border-t border-[var(--card-border)]">
+              <h4 class="text-xs font-bold text-[var(--foreground)]">仕様・動作</h4>
+              <ul class="space-y-1 text-xs text-[var(--muted-foreground)] leading-relaxed list-disc pl-5">
+                ${topic.specs.map((sp) => `<li>${esc(sp)}</li>`).join('')}
+              </ul>
+            </div>
+
+            <div class="pt-3 border-t border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2 text-xs">
+              ${prev ? `<button type="button" data-guide-topic="${esc(prev.id)}" class="px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] font-medium truncate max-w-[45%]">← ${esc(prev.title)}</button>` : '<span></span>'}
+              ${next ? `<button type="button" data-guide-topic="${esc(next.id)}" class="px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] font-medium truncate max-w-[45%] ml-auto">${esc(next.title)} →</button>` : ''}
+            </div>
+          </article>`;
+
+        main.querySelectorAll('[data-guide-topic]').forEach((b) => { b.onclick = () => openGuideTopic(b.dataset.guideTopic); });
+        main.querySelector('[data-guide-action]')?.addEventListener('click', () => runGuideAction(topic.action));
+      }
+
+      // ============================================================
+      // 16. BIND ALL EVENTS & BOOT
       // ============================================================
       function bindEvents() {
         document.querySelectorAll('.nav-btn').forEach((b) => b.onclick = () => setView(b.dataset.nav));
@@ -7681,6 +8816,18 @@
           renderMyQRModal();
           document.getElementById('modal-my-qr').classList.remove('hidden');
         });
+        document.getElementById('btn-header-guide')?.addEventListener('click', () => openGuideTopic(''));
+        document.getElementById('menu-item-guide-top')?.addEventListener('click', () => {
+          closeMenuDrawer();
+          openGuideTopic('');
+        });
+        document.getElementById('btn-guide-home')?.addEventListener('click', () => openGuideTopic(''));
+        document.getElementById('btn-guide-back')?.addEventListener('click', () => setView(state.lastNonGuideView || 'list'));
+        document.getElementById('guide-search-input')?.addEventListener('input', (e) => {
+          state.guideSearch = e.target.value || '';
+          renderGuide();
+        });
+        renderMenuGuideTree();
 
         document.getElementById('btn-set-passcode').onclick = async () => {
           const code = document.getElementById('input-passcode').value.trim();
