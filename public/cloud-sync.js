@@ -434,8 +434,14 @@ async function syncCardToCloud(c, opts = {}) {
         ownerName: (cloud.profile?.displayName || cloud.user.displayName || 'ユーザー').slice(0, 80),
         cardId: c.id,
         shareLevel: payload.shareLevel,
-        roleLabel: (payload.industry || payload.roleTags[0] || payload.title || 'ビジネスパートナー').slice(0, 60),
-        relationLabel: (payload.myRels[0] || '繋がり').slice(0, 40),
+        roleLabel: (() => {
+          const base = payload.industry || payload.roleTags[0] || payload.title || 'ビジネスパートナー';
+          const authLbl = payload.authority === 'exec' ? '社長・役員' : (payload.authority === 'manager' ? '責任者' : '');
+          const spec = (payload.specialties || [])[0] || '';
+          const extras = [authLbl, spec].filter(Boolean).join('・');
+          return (extras ? `${base}（${extras}）` : base).slice(0, 60);
+        })(),
+        relationLabel: (payload.warmth === 'hot' ? '紹介できる' : (payload.myRels[0] || '繋がり')).slice(0, 40),
         event: payload.event.slice(0, 80),
         displayName: isSil ? '' : payload.name.slice(0, 80),
         company: isSil ? '' : payload.company.slice(0, 120),
@@ -1855,6 +1861,15 @@ window.LinkCardCloud = {
     method: 'POST',
     body: JSON.stringify({ items: Array.isArray(items) ? items : [] })
   }),
+  callAiBriefing: async (ctx) => apiFetch('/api/ai-briefing', {
+    method: 'POST',
+    body: JSON.stringify(ctx || {})
+  }),
+  callAiFollowup: async (ctx) => apiFetch('/api/ai-followup', {
+    method: 'POST',
+    body: JSON.stringify(ctx || {})
+  }),
+  getMyCatalogStats: async () => apiFetch('/api/my-catalog-stats', { method: 'GET' }),
   getTeams: () => cloud.teams || [],
   getPublicMapInfoForCard,
   openCardPublicMap,

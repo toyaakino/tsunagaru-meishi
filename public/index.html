@@ -1311,6 +1311,7 @@
     <!-- ==================== VIEW: INSIGHTS ==================== -->
     <section id="view-insights" class="hidden space-y-4">
       <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+        <button data-subtab="daily3" class="ins-tab px-3.5 py-1.5 rounded-full text-xs font-medium border transition">今日連絡すべき3人</button>
         <button data-subtab="hub" class="ins-tab px-3.5 py-1.5 rounded-full text-xs font-medium border transition">紹介が多い人</button>
         <button data-subtab="groups" class="ins-tab px-3.5 py-1.5 rounded-full text-xs font-medium border transition">会社・業界まとめ</button>
         <button data-subtab="dupes" class="ins-tab px-3.5 py-1.5 rounded-full text-xs font-medium border transition">ダブりチェック・統合</button>
@@ -1322,6 +1323,47 @@
 
     <!-- ==================== VIEW: CLOUD SHARED MAPS (① Silhouette / ② Public OK / ③ Team Merged) ==================== -->
     <section id="view-share" class="hidden space-y-4">
+      <!-- Public Silhouette Catalog URL & "見られたよ" Stats Card (Phase 1-3) -->
+      <div id="share-public-catalog-card" class="card-surface p-4 border-[var(--primary)]/35 bg-[var(--primary)]/5 space-y-3">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div class="space-y-0.5">
+            <div class="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--primary)]">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+              <span>アプリ不要「公開シルエット名刺URL」</span>
+            </div>
+            <p class="text-[11px] text-[var(--muted-foreground)]">名前や連絡先を隠したまま「私から紹介できる人脈」を1つのURLで相手に送れます（相手はログイン不要）。</p>
+          </div>
+          <button id="btn-catalog-refresh" type="button" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] text-[11px] font-medium transition">最新に更新</button>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input id="catalog-public-url" type="text" readonly value="ログインすると専用URLが発行されます" class="flex-1 h-9 px-3 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs font-mono text-[var(--foreground)] select-all focus:outline-none" />
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="btn-catalog-copy" type="button" class="h-9 px-3 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 transition">URLコピー</button>
+            <button id="btn-catalog-line" type="button" class="h-9 px-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/20 text-xs font-semibold transition">LINEで送る</button>
+            <a id="btn-catalog-open" href="#" target="_blank" rel="noopener noreferrer" class="h-9 px-3 rounded-xl border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] text-xs font-semibold inline-flex items-center transition">プレビュー</a>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-2.5">
+            <div class="text-[10px] text-[var(--muted-foreground)]">公開中シルエット</div>
+            <div id="catalog-stat-shared" class="text-base font-bold tabular-nums mt-0.5">—</div>
+          </div>
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-2.5">
+            <div class="text-[10px] text-[var(--muted-foreground)]">見られた回数</div>
+            <div id="catalog-stat-views" class="text-base font-bold text-[var(--primary)] tabular-nums mt-0.5">—</div>
+          </div>
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-2.5">
+            <div class="text-[10px] text-[var(--muted-foreground)]">「相談したい」数</div>
+            <div id="catalog-stat-interests" class="text-base font-bold text-emerald-600 tabular-nums mt-0.5">—</div>
+          </div>
+        </div>
+        <div id="catalog-top-interests" class="hidden rounded-xl border border-[var(--border)] bg-[var(--card)] p-2.5 text-xs space-y-1.5"></div>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px]">
+          <span class="text-[var(--muted-foreground)]">※シルエット公開では氏名・電話・メールは一切表示されません</span>
+          <button id="btn-catalog-publish-hot" type="button" class="px-3 py-1.5 rounded-lg border border-[var(--primary)]/40 bg-[var(--card)] text-[var(--primary)] hover:bg-[var(--primary)]/10 font-semibold transition">「紹介できる」名刺をまとめてシルエット公開</button>
+        </div>
+      </div>
+
       <!-- Guest prompt when not signed in -->
       <div id="share-guest-card" class="card-surface p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-[var(--primary)]/35 bg-[var(--primary)]/5">
         <div class="space-y-1">
@@ -2325,6 +2367,27 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL: 5-MIN PRE-MEETING AI BRIEFING ==================== -->
+  <div id="modal-ai-briefing" role="dialog" aria-modal="true" class="hidden fixed inset-0 z-[85] sheet-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="animate-in bg-[var(--card)] border border-[var(--border)] rounded-t-2xl sm:rounded-2xl w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="px-4 py-3 border-b border-[var(--card-border)] flex items-center justify-between shrink-0">
+        <div class="min-w-0">
+          <h3 class="text-sm font-bold flex items-center gap-1.5">
+            <svg class="w-4 h-4 text-[var(--primary)] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+            <span id="briefing-title" class="truncate">商談5分前 AIカンペ</span>
+          </h3>
+          <p id="briefing-sub" class="text-[11px] text-[var(--muted-foreground)] truncate"></p>
+        </div>
+        <button id="btn-briefing-close" type="button" class="p-1 text-[var(--muted-foreground)] hover:text-[var(--foreground)]" aria-label="閉じる">✕</button>
+      </div>
+      <div id="briefing-body" class="flex-1 overflow-y-auto p-4 space-y-3 text-xs"></div>
+      <div class="px-4 py-3 border-t border-[var(--card-border)] bg-[var(--background)]/40 flex items-center justify-between gap-2 text-xs shrink-0">
+        <button id="btn-briefing-regen" type="button" class="px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] font-semibold transition">別案を再生成</button>
+        <button id="btn-briefing-copy" type="button" class="px-4 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90 transition">カンペをコピー</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast -->
   <div id="toast" class="hidden fixed bottom-20 sm:bottom-6 left-1/2 -translate-x-1/2 z-[90] px-4 py-2 rounded-full bg-[var(--foreground)] text-[var(--background)] text-xs font-medium shadow-lg pointer-events-none"></div>
 
@@ -2576,7 +2639,8 @@
         lastNonGuideView: 'list',
         guideTopicId: '',
         guideSearch: '',
-        insightsTab: 'hub',
+        insightsTab: 'daily3',
+        daily3Offset: 0,
         tagMgrTab: 'relations',
         search: '',
         statFilter: 'all',
@@ -3374,6 +3438,7 @@
         if (nextView === 'graph') { initNodePositions(); renderGraphControls(); renderGraphOrTree(); setTimeout(() => maybePromptMapSamePerson(), 180); }
         if (nextView === 'scan') { renderScanLinkOptions(); refreshDatalists(); window.LinkCardCloud?.renderTeamCheckboxes(); }
         if (nextView === 'insights') renderInsights();
+        if (nextView === 'share') renderPublicCatalogCard();
         if (nextView === 'guide') renderGuide();
         window.LinkCardCloud?.onViewChange?.(nextView);
       }
@@ -4021,6 +4086,14 @@
             </div>
           </div>
 
+          <button type="button" id="act-ai-briefing" class="w-full py-2.5 px-3.5 rounded-xl bg-[var(--primary)]/10 border border-[var(--primary)]/35 text-[var(--primary)] hover:bg-[var(--primary)]/20 text-xs font-bold flex items-center justify-between gap-2 transition">
+            <span class="inline-flex items-center gap-2">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+              <span>商談5分前「AIカンペ」を開く（雑談ネタ・前回の要点）</span>
+            </span>
+            <svg class="w-4 h-4 shrink-0 opacity-75" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+
           <div class="rounded-xl border border-[var(--card-border)] bg-[var(--background)]/50 p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
             <span class="text-[var(--muted-foreground)] font-medium shrink-0">仲の良さ</span>
             <div class="grid grid-cols-3 gap-1.5 flex-1 max-w-xs">
@@ -4097,6 +4170,8 @@
         if (quickPhotoBtn) quickPhotoBtn.onclick = () => document.getElementById('detail-btn-edit').click();
         const openPubMapBtn = document.getElementById('act-open-public-map');
         if (openPubMapBtn) openPubMapBtn.onclick = () => { closeDetail(); window.LinkCardCloud?.openCardPublicMap?.(c); };
+        const briefingBtn = body.querySelector('#act-ai-briefing');
+        if (briefingBtn) briefingBtn.onclick = () => openAiBriefingModal(c.id);
         body.querySelectorAll('[data-detail-warmth]').forEach((btn) => {
           btn.onclick = async () => {
             const nextVal = c.warmth === btn.dataset.detailWarmth ? '' : btn.dataset.detailWarmth;
@@ -6122,6 +6197,11 @@
           }`;
         });
         const box = document.getElementById('insights-content');
+
+        if (state.insightsTab === 'daily3') {
+          renderDaily3Insights(box);
+          return;
+        }
 
         if (state.insightsTab === 'hub') {
           // #26 Hub Ranking
@@ -8461,6 +8541,332 @@
       }
 
       // ============================================================
+      // 15C. PHASE 1 PERSONAL PRO FEATURES (AI Briefing / Daily 3 / Public Catalog)
+      // ============================================================
+      function buildAnonAiContext(c) {
+        const rels = state.relations.filter((r) => r.fromId === c.id || r.toId === c.id);
+        const introRel = rels.find((r) => r.type === 'intro');
+        return {
+          industry: c.industry || (c.roleTags || [])[0] || '',
+          authority: c.authority || '',
+          warmth: c.warmth || '',
+          specialties: (c.specialties || []).slice(0, 5),
+          event: c.event || '',
+          daysSinceContact: daysSinceContact(c),
+          introRelation: introRel ? '紹介経由' : (getCardMyRels(c).includes('intro') ? '紹介経由' : ''),
+          conversation: {
+            hobby: c.conversation?.hobby || '',
+            hometown: c.conversation?.hometown || '',
+            food: c.conversation?.food || '',
+            gift: c.conversation?.gift || ''
+          },
+          recentContacts: (c.contacts || []).slice(0, 3).map((ct) => ({
+            date: ct.date || '',
+            type: ct.type || '',
+            note: (ct.note || '').slice(0, 80)
+          })),
+          memoSnippet: (c.memo || '').slice(0, 140)
+        };
+      }
+
+      function buildLocalBriefingFallback(c) {
+        const days = daysSinceContact(c);
+        const icebreakers = [];
+        if (c.conversation?.hobby) icebreakers.push(`最近「${c.conversation.hobby}」のほうはいかがですか？`);
+        if (c.event) icebreakers.push(`「${c.event}」でお会いして以来ですね、その後いかがですか？`);
+        if (c.conversation?.hometown) icebreakers.push(`ご出身の「${c.conversation.hometown}」のお話、また聞かせてください！`);
+        if (c.industry) icebreakers.push(`最近「${c.industry}」業界の動きはいかがですか？`);
+        while (icebreakers.length < 3) {
+          icebreakers.push(icebreakers.length === 1 ? '最近とくに力を入れていらっしゃる取り組みはありますか？' : 'お忙しい中お時間ありがとうございます。近況もぜひお聞かせください！');
+        }
+        const tips = [
+          c.authority === 'exec'
+            ? '社長・役員クラスの方なので、細かい手順より「全体像とメリット」を先に結論から伝えると好印象です。'
+            : '現場のリアルな課題感や困りごとを先に聞くと、信頼が一気に深まります。',
+          days >= 60
+            ? `前回から${days}日空いているため、売り込みは抑えて近況キャッチアップから入るのが効果的です。`
+            : '前回の会話やメモ内容をさりげなく1つ触れるだけで「覚えていてくれた」と好感度が上がります。'
+        ];
+        const checkPoint = (c.specialties || []).length
+          ? `「${c.specialties[0]}」まわりで、いまお力になれそうな案件や紹介先があるか軽く聞いてみる`
+          : '「いま一番パートナーを探している分野はどこですか？」と聞いて紹介の種を拾う';
+        return { source: 'fallback', icebreakers: icebreakers.slice(0, 3), tips, checkPoint };
+      }
+
+      let currentBriefingCardId = '';
+      let currentBriefingCopyText = '';
+
+      async function openAiBriefingModal(cardId, forceRegen = false) {
+        const c = getCardById(cardId);
+        if (!c) return;
+        currentBriefingCardId = cardId;
+        const modal = document.getElementById('modal-ai-briefing');
+        const titleEl = document.getElementById('briefing-title');
+        const subEl = document.getElementById('briefing-sub');
+        const bodyEl = document.getElementById('briefing-body');
+        if (!modal || !bodyEl) return;
+
+        const days = daysSinceContact(c);
+        const warmthLbl = c.warmth === 'hot' ? '紹介できる' : (c.warmth === 'warm' ? '顔見知り' : (c.warmth === 'cold' ? '名刺交換のみ' : '未設定'));
+        const authLbl = c.authority === 'exec' ? '社長・役員' : (c.authority === 'manager' ? '部長・責任者' : (c.authority === 'staff' ? '現場担当' : ''));
+        const rels = state.relations.filter((r) => r.fromId === c.id || r.toId === c.id);
+        const introducerNames = rels.filter((r) => r.type === 'intro').map((r) => {
+          const otherId = r.fromId === c.id ? r.toId : r.fromId;
+          return getCardById(otherId)?.name || '';
+        }).filter(Boolean);
+
+        if (titleEl) titleEl.textContent = `${c.name}さん — 商談5分前 AIカンペ`;
+        if (subEl) subEl.textContent = [c.company, c.title, authLbl].filter(Boolean).join(' / ');
+
+        const convItems = [
+          c.conversation?.hobby ? `趣味: ${c.conversation.hobby}` : '',
+          c.conversation?.hometown ? `出身: ${c.conversation.hometown}` : '',
+          c.conversation?.food ? `好物: ${c.conversation.food}` : '',
+          c.conversation?.gift ? `手土産: ${c.conversation.gift}` : ''
+        ].filter(Boolean);
+
+        const summaryHtml = `
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)]/60 p-3 space-y-2">
+            <div class="flex flex-wrap gap-1.5">
+              <span class="px-2 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] font-semibold">仲の良さ: ${esc(warmthLbl)}</span>
+              <span class="px-2 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] font-semibold">最終接点: ${days === 0 ? '今日' : `${days}日前`}</span>
+              ${c.industry ? `<span class="px-2 py-0.5 rounded-full bg-[var(--primary)]/10 text-[var(--primary)] font-semibold">${esc(c.industry)}</span>` : ''}
+              ${(c.specialties || []).map((s) => `<span class="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 font-semibold">${esc(s)}</span>`).join('')}
+            </div>
+            ${c.event ? `<div><span class="text-[var(--muted-foreground)]">出会った場：</span><strong>${esc(c.event)}</strong></div>` : ''}
+            ${introducerNames.length ? `<div><span class="text-[var(--muted-foreground)]">紹介の繋がり：</span><strong>${esc(introducerNames.join('・'))}さん</strong></div>` : ''}
+            ${convItems.length ? `<div class="flex flex-wrap gap-1.5">${convItems.map((x) => `<span class="px-2 py-0.5 rounded bg-[var(--card)] border border-[var(--border)]">${esc(x)}</span>`).join('')}</div>` : ''}
+            ${c.memo ? `<div class="p-2 rounded-lg bg-[var(--card)] border border-[var(--card-border)] whitespace-pre-wrap text-[11px]">${esc(c.memo.slice(0, 240))}</div>` : ''}
+            ${(c.contacts || []).length ? `<div class="space-y-1 pt-1 border-t border-[var(--card-border)]"><div class="text-[11px] font-bold text-[var(--muted-foreground)]">直近の接点履歴</div>${(c.contacts || []).slice(0, 3).map((ct) => `<div class="text-[11px]">・${esc(ct.date || '')} [${esc(ct.type || '')}] ${esc(ct.note || '')}</div>`).join('')}</div>` : ''}
+          </div>
+          <div id="briefing-ai-slot" class="rounded-xl border border-[var(--primary)]/30 bg-[var(--primary)]/5 p-3 space-y-2">
+            <div class="text-xs font-semibold text-[var(--primary)] animate-pulse">AIが今日の雑談ネタと打ち合わせのコツを作成中...</div>
+          </div>`;
+
+        bodyEl.innerHTML = summaryHtml;
+        modal.classList.remove('hidden');
+
+        let aiRes = null;
+        if (window.LinkCardCloud?.isSignedIn?.() && window.LinkCardCloud?.callAiBriefing) {
+          try {
+            aiRes = await window.LinkCardCloud.callAiBriefing(buildAnonAiContext(c));
+          } catch (_) {}
+        }
+        if (!aiRes || !Array.isArray(aiRes.icebreakers)) {
+          aiRes = buildLocalBriefingFallback(c);
+        }
+        const slot = bodyEl.querySelector('#briefing-ai-slot');
+        if (slot && currentBriefingCardId === cardId) {
+          slot.innerHTML = `
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-[var(--primary)]">今日の雑談・アイスブレイク 3選</span>
+              <span class="text-[10px] text-[var(--muted-foreground)]">${aiRes.source === 'ai' ? 'AI生成' : 'スマート提案'}</span>
+            </div>
+            <ul class="space-y-1.5">
+              ${aiRes.icebreakers.map((line, i) => `<li class="p-2 rounded-lg bg-[var(--card)] border border-[var(--border)] font-medium">${i + 1}. ${esc(line)}</li>`).join('')}
+            </ul>
+            ${(aiRes.tips || []).length ? `<div class="pt-1 space-y-1"><div class="font-bold text-[var(--foreground)]">打ち合わせのコツ</div>${aiRes.tips.map((t) => `<div class="text-[11px] text-[var(--foreground)]/90">・${esc(t)}</div>`).join('')}</div>` : ''}
+            ${aiRes.checkPoint ? `<div class="pt-1.5 border-t border-[var(--primary)]/20"><div class="font-bold text-emerald-700 text-[11px]">次へ繋げる確認ポイント</div><div class="text-[11px] mt-0.5">${esc(aiRes.checkPoint)}</div></div>` : ''}`;
+        }
+        currentBriefingCopyText = [
+          `【商談5分前カンペ】${c.name}様（${[c.company, c.title].filter(Boolean).join(' ')}）`,
+          `仲の良さ: ${warmthLbl} / 最終接点: ${days}日前`,
+          c.event ? `出会った場: ${c.event}` : '',
+          '',
+          '▼ 雑談ネタ3選',
+          ...aiRes.icebreakers.map((l, i) => `${i + 1}. ${l}`),
+          '',
+          '▼ 打ち合わせのコツ',
+          ...(aiRes.tips || []).map((t) => `・${t}`),
+          aiRes.checkPoint ? `\n▼ 確認ポイント\n${aiRes.checkPoint}` : ''
+        ].filter(Boolean).join('\n');
+      }
+
+      function scoreDailyFollowupCard(c) {
+        const days = daysSinceContact(c);
+        if (days === 0) return -100; // Already contacted today
+        let score = 0;
+        const reasons = [];
+        if (c.warmth === 'hot') { score += 55; reasons.push('紹介できる'); }
+        else if (c.warmth === 'warm') { score += 22; reasons.push('顔見知り'); }
+        if (c.authority === 'exec') { score += 32; reasons.push('社長・役員'); }
+        else if (c.authority === 'manager') { score += 16; reasons.push('部長・責任者'); }
+        if (c.favorite) { score += 28; reasons.push('★重要'); }
+        if (days >= 90) { score += 35; reasons.push(`${days}日ご無沙汰`); }
+        else if (days >= 30) { score += 22; reasons.push(`${days}日ぶり`); }
+        else if (days >= 14) { score += 10; reasons.push(`${days}日ぶり`); }
+        if (c.event || c.conversation?.hobby || c.memo) score += 8;
+        return { score, reasons, days };
+      }
+
+      function buildLocalFollowupFallback(c) {
+        const topicHint = c.conversation?.hobby
+          ? `${c.conversation.hobby}の話題をふと思い出し、`
+          : (c.event ? `${c.event}でお会いしたのを思い出し、` : (c.industry ? `${c.industry}のお話を思い出し、` : ''));
+        return {
+          source: 'fallback',
+          drafts: [
+            { tone: '軽め・LINE向け', subject: '', body: `[お名前]さん、ご無沙汰しております！${topicHint}お元気にされているかなと思いご連絡しました。最近お仕事の方はいかがですか？またお近くにお越しの際はぜひお茶でもご一緒させてください！` },
+            { tone: '丁寧・メール向け', subject: 'ご無沙汰しております（近況のご挨拶）', body: `[お名前]様\n\n大変ご無沙汰しております。${topicHint}その後いかがお過ごしでしょうか。\nお忙しい日々とは存じますが、また近況などお聞かせいただけますと幸いです。引き続きどうぞよろしくお願いいたします。` },
+            { tone: '会食・情報交換のお誘い', subject: '近況の情報交換のお誘い', body: `[お名前]様\n\nご無沙汰しております！${topicHint}もしお時間合う日があれば、ぜひランチかオンラインで30分ほど近況の情報交換などさせていただけませんか？\nご都合の良い候補日をいくつかお教えいただけると嬉しいです。` }
+          ]
+        };
+      }
+
+      function renderDaily3Insights(box) {
+        const ranked = state.cards
+          .map((c) => {
+            const res = scoreDailyFollowupCard(c);
+            return typeof res === 'number' ? { c, score: res, reasons: [], days: 0 } : { c, ...res };
+          })
+          .filter((x) => x.score > 0)
+          .sort((a, b) => b.score - a.score);
+
+        if (!ranked.length) {
+          box.innerHTML = `<div class="card-surface p-6 text-center space-y-2 text-xs">
+            <div class="font-bold">今日連絡すべきご無沙汰VIPはいません！</div>
+            <p class="text-[var(--muted-foreground)]">名刺に「仲の良さ（紹介できる）」や「AI自動タグ」を設定すると、連絡すべき大事な3人を自動で選んでくれます。</p>
+            <button type="button" data-daily3-open-tagger class="px-4 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold">AIタグ・仲の良さ整理を開く</button>
+          </div>`;
+          box.querySelector('[data-daily3-open-tagger]')?.addEventListener('click', () => openAiTaggerModal('warmth'));
+          return;
+        }
+
+        const startIdx = (state.daily3Offset || 0) % ranked.length;
+        const picks = [];
+        for (let i = 0; i < Math.min(3, ranked.length); i++) {
+          picks.push(ranked[(startIdx + i) % ranked.length]);
+        }
+
+        box.innerHTML = `
+          <div class="card-surface p-4 border-[var(--primary)]/35 bg-[var(--primary)]/5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="space-y-0.5">
+              <div class="font-bold text-sm text-[var(--foreground)]">今日連絡すべき3人（埋蔵金VIPピックアップ）</div>
+              <p class="text-[11px] text-[var(--muted-foreground)]">「紹介できる」「社長・役員」「★重要」「ご無沙汰日数」から今連絡すると効果的な3人を自動厳選しました（候補 ${ranked.length}名）。</p>
+            </div>
+            <button type="button" data-daily3-next class="px-3 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] font-semibold transition">別の3人を見る</button>
+          </div>
+          <div class="space-y-3">
+            ${picks.map(({ c, reasons, days }, idx) => `
+              <div class="card-surface p-4 space-y-3 text-xs">
+                <div class="flex flex-wrap items-start justify-between gap-2">
+                  <div class="min-w-0 flex-1">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="px-2 py-0.5 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] font-bold text-[10px]">おすすめ #${idx + 1}</span>
+                      <h3 class="text-sm font-bold">${esc(c.name)}</h3>
+                      ${reasons.map((r) => `<span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 font-semibold text-[10px]">${esc(r)}</span>`).join('')}
+                    </div>
+                    <div class="text-[var(--muted-foreground)] mt-0.5">${esc([c.company, c.title].filter(Boolean).join(' / ') || '所属未登録')}${c.industry ? ` ・ ${esc(c.industry)}` : ''}</div>
+                    ${c.event ? `<div class="text-[11px] text-[var(--muted-foreground)] mt-0.5">出会った場：${esc(c.event)}</div>` : ''}
+                  </div>
+                  <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                    <button type="button" data-d3-followup="${c.id}" class="px-3 py-1.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90 transition">AI再連絡文を作る</button>
+                    <button type="button" data-d3-briefing="${c.id}" class="px-2.5 py-1.5 rounded-xl border border-[var(--primary)]/35 bg-[var(--primary)]/10 text-[var(--primary)] font-semibold hover:bg-[var(--primary)]/20 transition">AIカンペ</button>
+                    <button type="button" data-d3-open="${c.id}" class="px-2.5 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] font-medium transition">詳細</button>
+                  </div>
+                </div>
+                <div data-d3-drafts="${c.id}" class="hidden space-y-2 pt-2 border-t border-[var(--card-border)]"></div>
+              </div>
+            `).join('')}
+          </div>`;
+
+        box.querySelector('[data-daily3-next]')?.addEventListener('click', () => {
+          state.daily3Offset = ((state.daily3Offset || 0) + 3) % Math.max(1, ranked.length);
+          renderInsights();
+        });
+        box.querySelectorAll('[data-d3-open]').forEach((b) => { b.onclick = () => openDetail(b.dataset.d3Open); });
+        box.querySelectorAll('[data-d3-briefing]').forEach((b) => { b.onclick = () => openAiBriefingModal(b.dataset.d3Briefing); });
+        box.querySelectorAll('[data-d3-followup]').forEach((b) => {
+          b.onclick = async () => {
+            const cid = b.dataset.d3Followup;
+            const c = getCardById(cid);
+            if (!c) return;
+            const slot = box.querySelector(`[data-d3-drafts="${cid}"]`);
+            if (!slot) return;
+            slot.classList.remove('hidden');
+            slot.innerHTML = '<div class="text-[var(--primary)] font-semibold animate-pulse">AIが押し売り感ゼロの再連絡文を3パターン作成中...</div>';
+            let res = null;
+            if (window.LinkCardCloud?.isSignedIn?.() && window.LinkCardCloud?.callAiFollowup) {
+              try { res = await window.LinkCardCloud.callAiFollowup(buildAnonAiContext(c)); } catch (_) {}
+            }
+            if (!res || !Array.isArray(res.drafts)) res = buildLocalFollowupFallback(c);
+            const surname = String(c.name || '').trim().split(/[s　]+/)[0] || c.name || '〇〇';
+            const drafts = res.drafts.map((d) => ({
+              tone: d.tone,
+              subject: d.subject || '',
+              body: String(d.body || '').replace(/[お名前]/g, surname)
+            }));
+            slot.innerHTML = drafts.map((d, di) => `
+              <div class="rounded-xl border border-[var(--border)] bg-[var(--background)]/60 p-3 space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-bold text-[var(--primary)]">${esc(d.tone)}</span>
+                  <button type="button" data-copy-draft="${di}" class="px-2.5 py-1 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-[11px] font-semibold hover:opacity-90">コピー＆連絡済みにする</button>
+                </div>
+                ${d.subject ? `<div class="text-[11px] text-[var(--muted-foreground)]">件名：${esc(d.subject)}</div>` : ''}
+                <div class="whitespace-pre-wrap text-xs leading-relaxed text-[var(--foreground)]">${esc(d.body)}</div>
+              </div>
+            `).join('');
+            slot.querySelectorAll('[data-copy-draft]').forEach((cb) => {
+              cb.onclick = async () => {
+                const d = drafts[Number(cb.dataset.copyDraft)];
+                if (!d) return;
+                const full = d.subject ? `件名：${d.subject}\n\n${d.body}` : d.body;
+                try { await navigator.clipboard.writeText(full); } catch (_) {}
+                touchCardContact(c, 'メール・SNS', `AI再連絡文（${d.tone}）を作成・コピーしました`);
+                showToast(`${c.name}さんへのメッセージ（${d.tone}）をコピー＆接点記録しました！`);
+              };
+            });
+          };
+        });
+      }
+
+      async function renderPublicCatalogCard() {
+        const urlEl = document.getElementById('catalog-public-url');
+        const openEl = document.getElementById('btn-catalog-open');
+        const sharedEl = document.getElementById('catalog-stat-shared');
+        const viewsEl = document.getElementById('catalog-stat-views');
+        const intEl = document.getElementById('catalog-stat-interests');
+        const topEl = document.getElementById('catalog-top-interests');
+        const localShared = state.cards.filter((c) => c.shareLevel === 'silhouette' || c.shareLevel === 'public_ok').length;
+        if (sharedEl) sharedEl.textContent = `${localShared}件`;
+
+        if (!window.LinkCardCloud?.isSignedIn?.()) {
+          if (urlEl) urlEl.value = 'Googleでログインするとあなた専用の公開URLが発行されます';
+          if (viewsEl) viewsEl.textContent = '—';
+          if (intEl) intEl.textContent = '—';
+          if (topEl) topEl.classList.add('hidden');
+          return;
+        }
+        const prof = window.LinkCardCloud.getProfile?.();
+        let inviteCode = prof?.inviteCode || '';
+        let stats = null;
+        try {
+          stats = await window.LinkCardCloud.getMyCatalogStats();
+          if (stats?.inviteCode) inviteCode = stats.inviteCode;
+        } catch (_) {}
+
+        const publicUrl = inviteCode ? `${location.origin}/u/${encodeURIComponent(inviteCode)}` : '';
+        if (urlEl) urlEl.value = publicUrl || '招待コード取得中...';
+        if (openEl && publicUrl) openEl.href = publicUrl;
+        if (sharedEl && stats && typeof stats.sharedCount === 'number') {
+          sharedEl.textContent = `${Math.max(localShared, stats.sharedCount)}件`;
+        }
+        if (viewsEl) viewsEl.textContent = `${Number(stats?.totalViews || 0)}回`;
+        if (intEl) intEl.textContent = `${Number(stats?.totalInterests || 0)}件`;
+
+        if (topEl) {
+          const clicks = Object.values(stats?.nodeClicks || {}).sort((a, b) => (b.count || 0) - (a.count || 0)).slice(0, 5);
+          if (clicks.length) {
+            topEl.classList.remove('hidden');
+            topEl.innerHTML = `<div class="font-bold text-[var(--foreground)]">相手から「相談したい」が押された人気シルエット</div>`
+              + clicks.map((x) => `<div class="flex items-center justify-between gap-2 text-[11px]"><span class="truncate">・${esc(x.roleLabel || 'ビジネスパートナー')}</span><span class="font-bold text-emerald-600 tabular-nums shrink-0">${Number(x.count || 0)}回</span></div>`).join('');
+          } else {
+            topEl.classList.add('hidden');
+          }
+        }
+      }
+
+      // ============================================================
       // 16. BIND ALL EVENTS & BOOT
       // ============================================================
       function bindEvents() {
@@ -8576,6 +8982,46 @@
         document.getElementById('btn-warmth-filter-unset')?.addEventListener('click', () => { warmthTriageMode = 'unset'; renderWarmthTriageList(); });
         document.getElementById('btn-warmth-filter-all')?.addEventListener('click', () => { warmthTriageMode = 'all'; renderWarmthTriageList(); });
         document.getElementById('warmth-triage-search')?.addEventListener('input', renderWarmthTriageList);
+
+        // Phase 1: AI Briefing modal & Public Silhouette Catalog bindings
+        document.getElementById('btn-briefing-close')?.addEventListener('click', () => document.getElementById('modal-ai-briefing')?.classList.add('hidden'));
+        document.getElementById('modal-ai-briefing')?.addEventListener('click', (e) => { if (e.target.id === 'modal-ai-briefing') e.currentTarget.classList.add('hidden'); });
+        document.getElementById('btn-briefing-regen')?.addEventListener('click', () => { if (currentBriefingCardId) openAiBriefingModal(currentBriefingCardId, true); });
+        document.getElementById('btn-briefing-copy')?.addEventListener('click', async () => {
+          if (!currentBriefingCopyText) return;
+          try { await navigator.clipboard.writeText(currentBriefingCopyText); showToast('AIカンペをコピーしました！'); } catch (_) { showToast('コピーに失敗しました'); }
+        });
+
+        document.getElementById('btn-catalog-refresh')?.addEventListener('click', () => { renderPublicCatalogCard(); showToast('公開カタログの閲覧数を更新しました'); });
+        document.getElementById('btn-catalog-copy')?.addEventListener('click', async () => {
+          const v = document.getElementById('catalog-public-url')?.value || '';
+          if (!v.startsWith('http')) { showToast('先にGoogleでログインしてください'); return; }
+          try { await navigator.clipboard.writeText(v); showToast('公開シルエット名刺URLをコピーしました！'); } catch (_) {}
+        });
+        document.getElementById('btn-catalog-line')?.addEventListener('click', () => {
+          const v = document.getElementById('catalog-public-url')?.value || '';
+          if (!v.startsWith('http')) { showToast('先にGoogleでログインしてください'); return; }
+          const text = `私からご紹介できる人脈カタログです（個人情報は非公開・気になる分野があればお声かけください！）\n${v}`;
+          window.open(`https://line.me/R/msg/text/?${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+        });
+        document.getElementById('btn-catalog-publish-hot')?.addEventListener('click', async () => {
+          const targets = state.cards.filter((c) => c.warmth === 'hot' && (c.shareLevel || 'private') === 'private');
+          if (!targets.length) {
+            showToast('非公開の「紹介できる」名刺はありません（すでに公開済みか、仲の良さ未設定です）');
+            return;
+          }
+          const ok = await appConfirm(
+            `仲の良さが「紹介できる」になっている非公開の名刺 ${targets.length}件を「シルエット公開」にしますか？\n\n※氏名・会社名・電話番号・メールアドレスは一切公開されず、業種・決裁レベル・得意分野のみが公開されます。`,
+            { title: 'シルエット公開の一括設定', okLabel: `${targets.length}件をシルエット公開にする` }
+          );
+          if (!ok) return;
+          targets.forEach((c) => { c.shareLevel = 'silhouette'; });
+          await save();
+          await window.LinkCardCloud?.syncCardsBatch?.(targets);
+          renderList();
+          renderPublicCatalogCard();
+          showToast(`${targets.length}件をシルエット公開に設定しました！`);
+        });
         document.getElementById('menu-item-security').onclick = () => { closeMenuDrawer(); renderBackupModalState(); document.getElementById('modal-security').classList.remove('hidden'); };
 
         // Gemini AI-OCR modal & trigger bindings

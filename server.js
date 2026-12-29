@@ -956,6 +956,417 @@ app.post('/api/ocr', requireAuth, async (req, res) => {
   }
 });
 
+// Helper: HTML escape for SSR public pages
+function escHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+// Helper: call Gemini for JSON text response with fallback chain
+async function callGeminiTextJson(prompt, timeoutMs = 15000) {
+  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+  if (!apiKey) return null;
+  const preferredModels = ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-flash-lite-latest', 'gemini-2.0-flash-lite'];
+  const models = cachedServerGeminiModel
+    ? [cachedServerGeminiModel, ...preferredModels.filter((m) => m !== cachedServerGeminiModel)]
+    : preferredModels;
+  for (const model of models.slice(0, 3)) {
+    const genCfg = { temperature: 0.4, responseMimeType: 'application/json' };
+    if (/gemini-2\.5-flash/i.test(model) && !/lite/i.test(model)) {
+      genCfg.thinkingConfig = { thinkingBudget: 0 };
+    }
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      const resp = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: genCfg }),
+          signal: ctrl.signal
+        }
+      );
+      clearTimeout(timer);
+      if (resp.ok) {
+        const data = await resp.json();
+        const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+        cachedServerGeminiModel = model;
+        return JSON.parse(cleaned);
+      }
+      if (resp.status !== 404 && resp.status !== 400 && resp.status !== 429) break;
+    } catch (_) {
+      clearTimeout(timer);
+    }
+  }
+  return null;
+}
+
+// Phase 1-1: 商談5分前の「AIカンペ」（PIIは受け取らず匿名コンテキストのみ使用）
+app.post('/api/ai-briefing', requireAuth, ocrApiLimiter, async (req, res) => {
+  try {
+    const b = req.body || {};
+    const ctx = {
+      industry: String(b.industry || '').slice(0, 40),
+      authority: String(b.authority || '').slice(0, 20),
+      warmth: String(b.warmth || '').slice(0, 20),
+      specialties: (Array.isArray(b.specialties) ? b.specialties : []).slice(0, 5).map((s) => String(s).slice(0, 30)),
+      event: String(b.event || '').slice(0, 60),
+      daysSinceContact: Number(b.daysSinceContact || 0),
+      introRelation: String(b.introRelation || '').slice(0, 40),
+      conversation: {
+        hobby: String(b.conversation?.hobby || '').slice(0, 60),
+        hometown: String(b.conversation?.hometown || '').slice(0, 60),
+        food: String(b.conversation?.food || '').slice(0, 60),
+        gift: String(b.conversation?.gift || '').slice(0, 60)
+      },
+      recentContacts: (Array.isArray(b.recentContacts) ? b.recentContacts : []).slice(0, 3).map((ct) => ({
+        date: String(ct?.date || '').slice(0, 16),
+        type: String(ct?.type || '').slice(0, 20),
+        note: String(ct?.note || '').slice(0, 80)
+      })),
+      memoSnippet: String(b.memoSnippet || '').slice(0, 140)
+    };
+
+    const prompt = `あなたは日本のトップ営業・経営者を支える商談5分前の「AIカンペ」アシスタントです。
+以下の相手プロフィール（個人情報除去済み）をもとに、今から会う直前にスマホで5秒で読める実用的なカンペを必ずJSON形式のみで返してください。
+{
+  "icebreakers": ["自然で盛り上がる最初の雑談・アイスブレイク一言を3つ（各45文字以内）"],
+  "tips": ["相手の立場・業種・温度感に合わせた今日の打ち合わせのコツを2つ（各60文字以内）"],
+  "checkPoint": "今回さりげなく確認しておくと次の仕事や紹介に繋がる質問を1つ（60文字以内）"
+}
+相手情報: ${JSON.stringify(ctx)}`;
+
+    const ai = await callGeminiTextJson(prompt, 14000);
+    if (ai && Array.isArray(ai.icebreakers) && ai.icebreakers.length) {
+      return res.json({
+        source: 'ai',
+        icebreakers: ai.icebreakers.slice(0, 3).map((s) => String(s).slice(0, 100)),
+        tips: (Array.isArray(ai.tips) ? ai.tips : []).slice(0, 2).map((s) => String(s).slice(0, 120)),
+        checkPoint: String(ai.checkPoint || '').slice(0, 120)
+      });
+    }
+
+    // Instant local fallback when AI quota is busy
+    const icebreakers = [];
+    if (ctx.conversation.hobby) icebreakers.push(`最近「${ctx.conversation.hobby}」のほうはいかがですか？`);
+    if (ctx.event) icebreakers.push(`「${ctx.event}」でお会いして以来ですね、その後いかがですか？`);
+    if (ctx.conversation.hometown) icebreakers.push(`ご出身の「${ctx.conversation.hometown}」の話、またぜひ聞かせてください！`);
+    if (ctx.industry) icebreakers.push(`最近「${ctx.industry}」業界の動きはいかがですか？`);
+    while (icebreakers.length < 3) {
+      icebreakers.push(icebreakers.length === 1 ? '最近とくに力を入れていらっしゃる取り組みはありますか？' : 'お忙しい中お時間ありがとうございます。近況もぜひお聞かせください！');
+    }
+    const tips = [
+      ctx.authority === 'exec'
+        ? '決裁者クラスの方なので、細かい手順より「全体像とメリット」を先に結論から伝えると好印象です。'
+        : '現場のリアルな課題感や困りごとを先にヒアリングすると、信頼が一気に深まります。',
+      ctx.daysSinceContact >= 60
+        ? `前回の接点から${ctx.daysSinceContact}日空いているため、売り込みは抑えて近況キャッチアップから入るのが効果的です。`
+        : '前回の会話内容をさりげなく1つ触れるだけで「覚えていてくれた」と好感度が上がります。'
+    ];
+    const checkPoint = ctx.specialties.length
+      ? `「${ctx.specialties[0]}」まわりで、いまお力になれそうな案件や紹介先があるか軽く聞いてみる`
+      : '「いま一番人手やパートナーを探している分野はどこですか？」と聞いて紹介の種を拾う';
+    return res.json({ source: 'fallback', icebreakers: icebreakers.slice(0, 3), tips, checkPoint });
+  } catch (err) {
+    console.error('ai-briefing error:', err?.message || 'unknown');
+    return res.status(500).json({ error: 'AIカンペの生成に失敗しました' });
+  }
+});
+
+// Phase 1-2: 「今日連絡すべき3人」AI再連絡文3パターン生成（PIIは送信せず[お名前]プレースホルダを使用）
+app.post('/api/ai-followup', requireAuth, ocrApiLimiter, async (req, res) => {
+  try {
+    const b = req.body || {};
+    const ctx = {
+      industry: String(b.industry || '').slice(0, 40),
+      authority: String(b.authority || '').slice(0, 20),
+      warmth: String(b.warmth || '').slice(0, 20),
+      specialties: (Array.isArray(b.specialties) ? b.specialties : []).slice(0, 5).map((s) => String(s).slice(0, 30)),
+      event: String(b.event || '').slice(0, 60),
+      daysSinceContact: Number(b.daysSinceContact || 0),
+      conversation: {
+        hobby: String(b.conversation?.hobby || '').slice(0, 60),
+        hometown: String(b.conversation?.hometown || '').slice(0, 60),
+        food: String(b.conversation?.food || '').slice(0, 60)
+      },
+      memoSnippet: String(b.memoSnippet || '').slice(0, 120)
+    };
+
+    const prompt = `あなたは日本のビジネスパーソン向けに、押し売り感ゼロで自然な「ご無沙汰の再連絡メッセージ」を作成するプロです。
+以下の相手情報（個人情報除去済み）をもとに、宛名には必ず「[お名前]様」または「[お名前]さん」を使って、3パターンの日本語メッセージを必ずJSON形式のみで返してください。
+{
+  "drafts": [
+    { "tone": "軽め・LINE向け", "subject": "", "body": "100〜160文字程度の自然で親しみやすい一言メッセージ" },
+    { "tone": "丁寧・メール向け", "subject": "簡潔な件名", "body": "180〜260文字程度の丁寧なご無沙汰挨拶＋近況伺い" },
+    { "tone": "会食・情報交換のお誘い", "subject": "情報交換のご相談", "body": "160〜240文字程度のランチやお茶・オンライン情報交換の軽いお誘い" }
+  ]
+}
+相手情報: ${JSON.stringify(ctx)}`;
+
+    const ai = await callGeminiTextJson(prompt, 14000);
+    if (ai && Array.isArray(ai.drafts) && ai.drafts.length) {
+      return res.json({
+        source: 'ai',
+        drafts: ai.drafts.slice(0, 3).map((d) => ({
+          tone: String(d?.tone || 'メッセージ').slice(0, 30),
+          subject: String(d?.subject || '').slice(0, 80),
+          body: String(d?.body || '').slice(0, 500)
+        }))
+      });
+    }
+
+    // Instant local fallback templates
+    const topicHint = ctx.conversation.hobby
+      ? `${ctx.conversation.hobby}の話題をふと思い出し、`
+      : (ctx.event ? `${ctx.event}でお会いしたのを思い出し、` : (ctx.industry ? `${ctx.industry}のお話を思い出し、` : ''));
+    const drafts = [
+      {
+        tone: '軽め・LINE向け',
+        subject: '',
+        body: `[お名前]さん、ご無沙汰しております！${topicHint}お元気にされているかなと思いご連絡しました。最近お仕事の方はいかがですか？またお近くにお越しの際はぜひお茶でもご一緒させてください！`
+      },
+      {
+        tone: '丁寧・メール向け',
+        subject: 'ご無沙汰しております（近況のご挨拶）',
+        body: `[お名前]様\n\n大変ご無沙汰しております。${topicHint}その後いかがお過ごしでしょうか。\nお忙しい日々とは存じますが、また近況などお聞かせいただけますと幸いです。引き続きどうぞよろしくお願いいたします。`
+      },
+      {
+        tone: '会食・情報交換のお誘い',
+        subject: '近況の情報交換のお誘い',
+        body: `[お名前]様\n\nご無沙汰しております！${topicHint}もしお時間合う日があれば、ぜひランチかオンラインで30分ほど近況の情報交換などさせていただけませんか？\nご都合の良い候補日をいくつかお教えいただけると嬉しいです。`
+      }
+    ];
+    return res.json({ source: 'fallback', drafts });
+  } catch (err) {
+    console.error('ai-followup error:', err?.message || 'unknown');
+    return res.status(500).json({ error: 'AI再連絡文の生成に失敗しました' });
+  }
+});
+
+// Phase 1-3: 公開シルエット名刺URL（アプリ不要・ログイン不要・PII完全非公開）
+app.get('/u/:code', normalApiLimiter, async (req, res) => {
+  try {
+    const code = String(req.params.code || '').trim().toUpperCase();
+    if (!/^[A-Z0-9-]{4,16}$/.test(code)) {
+      return res.status(404).type('text/html; charset=utf-8').send('<!doctype html><meta charset="utf-8"><title>ページが見つかりません</title><body style="font-family:sans-serif;padding:40px;text-align:center;"><h2>公開ページが見つかりませんでした</h2><p>URLをご確認のうえ再度お試しください。</p></body>');
+    }
+    const uSnap = await adminDb.collection('users').where('inviteCode', '==', code).limit(1).get();
+    if (uSnap.empty) {
+      return res.status(404).type('text/html; charset=utf-8').send('<!doctype html><meta charset="utf-8"><title>ページが見つかりません</title><body style="font-family:sans-serif;padding:40px;text-align:center;"><h2>公開ページが見つかりませんでした</h2><p>招待コードが変更されたか、存在しません。</p></body>');
+    }
+    const ownerDoc = uSnap.docs[0];
+    const ownerUid = ownerDoc.id;
+    const owner = ownerDoc.data() || {};
+
+    const nodesSnap = await adminDb.collection('sharedNodes').where('ownerId', '==', ownerUid).get();
+    const nodes = nodesSnap.docs.map((d) => {
+      const data = d.data() || {};
+      const isPub = data.shareLevel === 'public_ok';
+      return {
+        id: d.id,
+        shareLevel: isPub ? 'public_ok' : 'silhouette',
+        roleLabel: String(data.roleLabel || 'ビジネスパートナー'),
+        relationLabel: String(data.relationLabel || '繋がり'),
+        event: String(data.event || ''),
+        displayName: isPub ? String(data.displayName || '') : '',
+        company: isPub ? String(data.company || '') : '',
+        title: isPub ? String(data.title || '') : '',
+        memoPublic: String(data.memoPublic || '')
+      };
+    });
+
+    // Best-effort view count increment (stored in separate server-only collection catalogStats)
+    adminDb.collection('catalogStats').doc(ownerUid).set({
+      totalViews: admin.firestore.FieldValue.increment(1),
+      lastViewedAt: new Date().toISOString()
+    }, { merge: true }).catch(() => {});
+
+    // Category breakdown
+    const catCounts = new Map();
+    nodes.forEach((n) => {
+      const k = n.roleLabel || 'その他';
+      catCounts.set(k, (catCounts.get(k) || 0) + 1);
+    });
+    const topCats = [...catCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
+
+    const ownerName = escHtml(owner.displayName || 'Link×Card ユーザー');
+    const ownerSub = escHtml([owner.company, owner.department, owner.title].filter(Boolean).join(' / '));
+    const ownerBio = escHtml(owner.bio || '');
+    const appOrigin = `${req.protocol}://${req.get('host')}`;
+
+    const cardsHtml = nodes.length
+      ? nodes.map((n) => `
+        <article class="card">
+          <div class="card-top">
+            <span class="badge ${n.shareLevel === 'public_ok' ? 'pub' : 'sil'}">${n.shareLevel === 'public_ok' ? '実名公開' : 'シルエット'}</span>
+            <span class="rel">${escHtml(n.relationLabel)}</span>
+          </div>
+          <h3 class="role">${escHtml(n.roleLabel)}</h3>
+          ${n.shareLevel === 'public_ok' && (n.displayName || n.company)
+            ? `<div class="pub-info">${escHtml(n.displayName)}${n.company ? `（${escHtml(n.company)}${n.title ? ' / ' + escHtml(n.title) : ''}）` : ''}</div>`
+            : '<div class="sil-note">※個人情報は非公開です。ご紹介時に本人確認のうえお繋ぎします。</div>'}
+          ${n.event ? `<div class="meta">出会った場：${escHtml(n.event)}</div>` : ''}
+          ${n.memoPublic ? `<p class="memo">${escHtml(n.memoPublic)}</p>` : ''}
+          <button type="button" class="interest-btn" data-node-id="${escHtml(n.id)}" data-role="${escHtml(n.roleLabel)}">この分野の人脈について相談したい</button>
+        </article>`).join('')
+      : '<div class="empty">現在公開中のシルエット人脈はまだありません。<br>（オーナーが名刺を「シルエット公開」に設定するとここに表示されます）</div>';
+
+    const pageHtml = `<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>${ownerName}さんの人脈カタログ | Link×Card</title>
+  <style>
+    :root { --bg:#f8fafc; --card:#ffffff; --fg:#0f172a; --muted:#64748b; --border:#e2e8f0; --primary:#2563eb; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif; background:var(--bg); color:var(--fg); line-height:1.6; }
+    .wrap { max-width:780px; margin:0 auto; padding:20px 16px 48px; }
+    .hero { background:var(--card); border:1px solid var(--border); border-radius:20px; padding:22px; box-shadow:0 4px 20px rgba(15,23,42,.05); }
+    .brand { font-size:11px; font-weight:700; color:var(--primary); letter-spacing:.04em; margin-bottom:8px; }
+    h1 { margin:0; font-size:22px; line-height:1.3; }
+    .sub { font-size:13px; color:var(--muted); margin-top:4px; }
+    .bio { font-size:13px; margin:12px 0 0; white-space:pre-wrap; }
+    .stats { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+    .chip { font-size:12px; padding:4px 10px; border-radius:999px; background:#eff6ff; color:var(--primary); font-weight:600; }
+    .section-title { font-size:14px; font-weight:700; margin:22px 0 10px; display:flex; align-items:center; justify-content:space-between; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:12px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:16px; display:flex; flex-direction:column; gap:8px; }
+    .card-top { display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:11px; }
+    .badge { padding:2px 8px; border-radius:999px; font-weight:700; }
+    .badge.sil { background:#eff6ff; color:#1d4ed8; }
+    .badge.pub { background:#ecfdf5; color:#047857; }
+    .rel { color:var(--muted); }
+    .role { margin:0; font-size:15px; font-weight:700; }
+    .pub-info { font-size:13px; font-weight:600; color:#0f172a; }
+    .sil-note { font-size:11px; color:var(--muted); }
+    .meta { font-size:11px; color:var(--muted); }
+    .memo { margin:0; font-size:12px; color:#334155; background:#f8fafc; border-radius:10px; padding:8px 10px; }
+    .interest-btn { margin-top:auto; width:100%; padding:9px 12px; border-radius:10px; border:1px solid #bfdbfe; background:#eff6ff; color:var(--primary); font-size:12px; font-weight:700; cursor:pointer; }
+    .interest-btn:hover { background:#dbeafe; }
+    .interest-btn.sent { background:#ecfdf5; border-color:#a7f3d0; color:#047857; cursor:default; }
+    .empty { background:var(--card); border:1px dashed var(--border); border-radius:16px; padding:28px; text-align:center; font-size:13px; color:var(--muted); }
+    .footer-cta { margin-top:28px; text-align:center; background:var(--card); border:1px solid var(--border); border-radius:16px; padding:18px; font-size:13px; }
+    .footer-cta a { display:inline-block; margin-top:10px; padding:10px 18px; border-radius:12px; background:var(--primary); color:#fff; text-decoration:none; font-weight:700; font-size:13px; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="hero">
+      <div class="brand">Link×Card 公開シルエット人脈カタログ</div>
+      <h1>${ownerName}さんのご紹介できる人脈</h1>
+      ${ownerSub ? `<div class="sub">${ownerSub}</div>` : ''}
+      ${ownerBio ? `<p class="bio">${ownerBio}</p>` : ''}
+      <div class="stats">
+        <span class="chip">公開中 ${nodes.length}件</span>
+        ${topCats.map(([k, v]) => `<span class="chip">${escHtml(k)} (${v})</span>`).join('')}
+      </div>
+    </section>
+
+    <div class="section-title">
+      <span>ご紹介できるパートナー・専門家一覧</span>
+      <span style="font-size:11px;color:var(--muted);font-weight:500;">個人情報は保護されています</span>
+    </div>
+    <section class="grid">${cardsHtml}</section>
+
+    <section class="footer-cta">
+      <div><strong>Link×Card</strong> で、あなたも自分の人脈をシルエット公開してみませんか？</div>
+      <a href="${escHtml(appOrigin)}/?invite=${encodeURIComponent(code)}">Link×Card で ${ownerName}さんと繋がる</a>
+    </section>
+  </main>
+  <script>
+    document.querySelectorAll('.interest-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (btn.classList.contains('sent')) return;
+        btn.disabled = true;
+        try {
+          await fetch('/api/public-catalog/${encodeURIComponent(code)}/interest', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ nodeId: btn.dataset.nodeId, roleLabel: btn.dataset.role })
+          });
+          btn.classList.add('sent');
+          btn.textContent = '✓ ${ownerName}さんに「興味あり」を伝えました！';
+        } catch (_) {
+          btn.disabled = false;
+        }
+      });
+    });
+  </script>
+</body>
+</html>`;
+    res.setHeader('Cache-Control', 'no-cache');
+    return res.type('text/html; charset=utf-8').send(pageHtml);
+  } catch (err) {
+    console.error('public catalog error:', err?.message || 'unknown');
+    return res.status(500).type('text/html; charset=utf-8').send('<!doctype html><meta charset="utf-8"><body><h2>読み込みに失敗しました</h2></body>');
+  }
+});
+
+app.post('/api/public-catalog/:code/interest', strictApiLimiter, async (req, res) => {
+  try {
+    const code = String(req.params.code || '').trim().toUpperCase();
+    const nodeId = String(req.body?.nodeId || '').trim().slice(0, 128);
+    const roleLabel = String(req.body?.roleLabel || 'ビジネスパートナー').trim().slice(0, 60);
+    if (!/^[A-Z0-9-]{4,16}$/.test(code) || !nodeId) {
+      return res.status(400).json({ error: 'Invalid request' });
+    }
+    const uSnap = await adminDb.collection('users').where('inviteCode', '==', code).limit(1).get();
+    if (uSnap.empty) return res.status(404).json({ error: 'Not found' });
+    const ownerUid = uSnap.docs[0].id;
+    const statRef = adminDb.collection('catalogStats').doc(ownerUid);
+    await adminDb.runTransaction(async (tx) => {
+      const snap = await tx.get(statRef);
+      const cur = snap.exists ? (snap.data() || {}) : {};
+      const clicks = { ...(cur.nodeClicks || {}) };
+      const prev = clicks[nodeId] || { roleLabel, count: 0 };
+      clicks[nodeId] = { roleLabel, count: Number(prev.count || 0) + 1, lastAt: new Date().toISOString() };
+      const recent = Array.isArray(cur.recentInterests) ? cur.recentInterests : [];
+      recent.unshift({ nodeId, roleLabel, at: new Date().toISOString() });
+      tx.set(statRef, {
+        totalViews: Number(cur.totalViews || 0),
+        totalInterests: Number(cur.totalInterests || 0) + 1,
+        nodeClicks: clicks,
+        recentInterests: recent.slice(0, 20),
+        lastInterestAt: new Date().toISOString()
+      }, { merge: true });
+    });
+    return res.json({ ok: true });
+  } catch (err) {
+    console.error('catalog interest error:', err?.message || 'unknown');
+    return res.status(200).json({ ok: true }); // graceful even on quota
+  }
+});
+
+app.get('/api/my-catalog-stats', requireAuth, async (req, res) => {
+  try {
+    const uid = req.user.uid;
+    const [uSnap, statSnap, nodesAgg] = await Promise.all([
+      adminDb.collection('users').doc(uid).get(),
+      adminDb.collection('catalogStats').doc(uid).get(),
+      adminDb.collection('sharedNodes').where('ownerId', '==', uid).count().get()
+    ]);
+    const inviteCode = uSnap.exists ? String(uSnap.data()?.inviteCode || '') : '';
+    const st = statSnap.exists ? (statSnap.data() || {}) : {};
+    return res.json({
+      inviteCode,
+      sharedCount: nodesAgg.data().count || 0,
+      totalViews: Number(st.totalViews || 0),
+      totalInterests: Number(st.totalInterests || 0),
+      lastViewedAt: String(st.lastViewedAt || ''),
+      nodeClicks: st.nodeClicks || {},
+      recentInterests: Array.isArray(st.recentInterests) ? st.recentInterests : []
+    });
+  } catch (err) {
+    if (err?.code === 8 || String(err?.message || '').toLowerCase().includes('quota')) {
+      return res.json({ inviteCode: '', sharedCount: 0, totalViews: 0, totalInterests: 0, nodeClicks: {}, recentInterests: [], quotaExceeded: true });
+    }
+    console.error('my-catalog-stats error:', err?.message || 'unknown');
+    return res.status(500).json({ error: '閲覧状況の取得に失敗しました' });
+  }
+});
+
 // Serve static assets with built-in gzip compression & Cache-Control
 const compressedCache = new Map();
 function serveCompressedFile(filePath, contentType, cacheControl) {
