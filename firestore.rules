@@ -110,7 +110,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'ownerId', 'cardId', 'name', 'kana', 'aliases', 'company', 'companyKana', 'branch',
           'department', 'department2', 'title', 'qualifications', 'industry',
-          'phone', 'mobile', 'email', 'zip', 'address', 'url', 'event',
+          'phone', 'mobile', 'fax', 'email', 'zip', 'address', 'url', 'event',
           'memo', 'memoPublic', 'roleTags', 'traits', 'myRels', 'myRelNote',
           'favorite', 'shareLevel', 'teamIds', 'photo', 'photoBack', 'avatarPhoto',
           'contacts', 'careers', 'sns', 'conversation',
@@ -131,6 +131,7 @@ service cloud.firestore {
         && isOptionalString(data.get('industry', ''), 60)
         && isOptionalString(data.get('phone', ''), 40)
         && isOptionalString(data.get('mobile', ''), 40)
+        && isOptionalString(data.get('fax', ''), 40)
         && isOptionalString(data.get('email', ''), 120)
         && isOptionalString(data.get('zip', ''), 20)
         && isOptionalString(data.get('address', ''), 200)

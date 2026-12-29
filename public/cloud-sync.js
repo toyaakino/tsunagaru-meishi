@@ -350,6 +350,7 @@ async function buildFirestoreCardPayload(uid, c) {
     industry: String(c.industry || '').slice(0, 60),
     phone: String(c.phone || '').slice(0, 40),
     mobile: String(c.mobile || '').slice(0, 40),
+    fax: String(c.fax || '').slice(0, 40),
     email: String(c.email || '').slice(0, 120),
     zip: String(c.zip || '').slice(0, 20),
     address: String(c.address || '').slice(0, 200),

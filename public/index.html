@@ -1018,6 +1018,10 @@
               <input id="f-phone" type="tel" placeholder="例: 03-1234-5678" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm focus:outline-none" />
             </div>
             <div>
+              <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">FAX番号</label>
+              <input id="f-fax" type="tel" placeholder="例: 03-1234-5679" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm focus:outline-none" />
+            </div>
+            <div>
               <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">メールアドレス</label>
               <input id="f-email" type="email" placeholder="例: s.kobayashi@example.jp" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm focus:outline-none" />
             </div>
@@ -2700,6 +2704,7 @@
           qualifications: toHalfWidthAscii(c.qualifications || '').replace(/\s+/g, ' ').trim(),
           phone: normalizePhone(c.phone || ''),
           mobile: normalizePhone(c.mobile || ''),
+          fax: normalizePhone(c.fax || ''),
           email: normalizeEmail(c.email || ''),
           zip: loc.zip,
           address: loc.address,
@@ -3402,7 +3407,7 @@
             c.name, c.kana, ...(c.aliases || []), ...(c.roleTags || []), ...(c.traits || []), c.event,
             c.company, c.companyKana, c.branch, c.industry,
             c.department, c.department2, c.title, c.qualifications,
-            c.phone, c.mobile, c.email, c.zip, c.address, c.memo, c.createdAt,
+            c.phone, c.mobile, c.fax, c.email, c.zip, c.address, c.memo, c.createdAt,
             myRels.length ? `私 ${myRels.map((k) => getRelMeta(k).label).join(' ')} ${c.myRelNote}` : '',
             conv.hobby, conv.hometown, conv.food, conv.gift,
             relTexts, careerTexts, contactTexts
@@ -3614,6 +3619,7 @@
           c.title ? `TITLE:${c.title}` : '',
           c.phone ? `TEL;TYPE=WORK,VOICE:${c.phone}` : '',
           c.mobile ? `TEL;TYPE=CELL,VOICE:${c.mobile}` : '',
+          c.fax ? `TEL;TYPE=WORK,FAX:${c.fax}` : '',
           c.email ? `EMAIL;TYPE=INTERNET:${c.email}` : '',
           (c.address || c.zip) ? `ADR;TYPE=WORK:;;${c.address || ''};;;${c.zip || ''};` : '',
           c.url ? `URL:${c.url}` : '',
@@ -3629,6 +3635,7 @@
           c.company ? `会社：${[c.company, c.branch].filter(Boolean).join(' ')}${[c.department, c.department2, c.title].filter(Boolean).length ? `（${[c.department, c.department2, c.title].filter(Boolean).join(' ')}）` : ''}` : '',
           c.phone ? `TEL：${c.phone}` : '',
           c.mobile ? `携帯：${c.mobile}` : '',
+          c.fax ? `FAX：${c.fax}` : '',
           c.email ? `Mail：${c.email}` : '',
           c.url ? `Web：${c.url}` : '',
           c.memo ? `特徴・メモ：${c.memo}` : ''
@@ -3828,6 +3835,7 @@
           <div class="grid grid-cols-1 gap-1.5 text-xs bg-[var(--background)]/50 rounded-xl p-3 border border-[var(--card-border)]">
             <div class="flex gap-2"><span class="text-[var(--muted-foreground)] w-14 shrink-0">会社電話</span>${c.phone ? `<a href="tel:${esc(c.phone)}" data-auto-touch="電話" data-auto-note="会社電話へ発信しました" class="select-all text-[var(--link)] hover:underline">${esc(c.phone)}</a>` : '<span>—</span>'}</div>
             ${c.mobile ? `<div class="flex gap-2"><span class="text-[var(--muted-foreground)] w-14 shrink-0">携帯・直通</span><a href="tel:${esc(c.mobile)}" data-auto-touch="電話" data-auto-note="携帯・直通へ発信しました" class="select-all text-[var(--link)] hover:underline font-medium">${esc(c.mobile)}</a></div>` : ''}
+            ${c.fax ? `<div class="flex gap-2"><span class="text-[var(--muted-foreground)] w-14 shrink-0">FAX</span><span class="select-all tabular-nums">${esc(c.fax)}</span></div>` : ''}
             <div class="flex gap-2"><span class="text-[var(--muted-foreground)] w-14 shrink-0">メール</span>${c.email ? `<a href="mailto:${esc(c.email)}" data-auto-touch="メール・SNS" data-auto-note="メールを作成しました" class="select-all break-all text-[var(--link)] hover:underline">${esc(c.email)}</a>` : '<span>—</span>'}</div>
             <div class="flex gap-2"><span class="text-[var(--muted-foreground)] w-14 shrink-0">住所</span><span>${esc([c.zip ? `〒${c.zip}` : '', c.address].filter(Boolean).join(' ') || '—')}</span></div>
             <div class="flex gap-2"><span class="text-[var(--muted-foreground)] w-14 shrink-0">登録日</span><span class="tabular-nums">${esc((c.createdAt || '').replace(/-/g, '/'))}</span></div>
@@ -4892,7 +4900,7 @@
             const splitAddr = [get(idx.addrPref), get(idx.addrCity), get(idx.addrStreet), get(idx.addrBldg)].filter(Boolean).join(' ');
             const address = get(idx.address) || splitAddr;
             const fax = get(idx.fax);
-            const memo = [get(idx.memo), fax ? `FAX: ${fax}` : ''].filter(Boolean).join('\n');
+            const memo = get(idx.memo);
             const tags = get(idx.tags) ? get(idx.tags).split(/[,、;\/|]/).map((s) => s.trim()).filter(Boolean) : [];
 
             const cand = migrateCard({
@@ -4910,6 +4918,7 @@
               industry: get(idx.industry),
               phone: get(idx.phone),
               mobile: get(idx.mobile),
+              fax,
               email: get(idx.email),
               zip: get(idx.zip),
               address,
@@ -5003,7 +5012,7 @@
           const dupCandidates = [];
           for (const blk of blocks) {
             const lines = blk.split(/\r?\n/);
-            let name = '', kana = '', company = '', department = '', title = '', phone = '', mobile = '', email = '', zip = '', address = '', url = '', memo = '', avatarPhoto = '';
+            let name = '', kana = '', company = '', department = '', title = '', phone = '', mobile = '', fax = '', email = '', zip = '', address = '', url = '', memo = '', avatarPhoto = '';
             const extraNotes = [];
             for (const line of lines) {
               const colon = line.indexOf(':');
@@ -5035,7 +5044,7 @@
               }
               else if (key.startsWith('TITLE')) title = val;
               else if (key.startsWith('TEL')) {
-                if (key.includes('FAX')) extraNotes.push(`FAX: ${val}`);
+                if (key.includes('FAX')) { if (!fax) fax = val; else extraNotes.push(`別FAX: ${val}`); }
                 else if ((key.includes('CELL') || key.includes('MOBILE')) && !mobile) mobile = val;
                 else if (!phone) phone = val;
                 else if (!mobile) mobile = val;
@@ -5056,7 +5065,7 @@
             if (!name && !company) continue;
             const fullMemo = [memo, ...extraNotes].filter(Boolean).join('\n');
             const cand = migrateCard({
-              id: uid('c'), name: name || company, kana, company, department, title, phone, mobile, email, zip, address, url, memo: fullMemo, avatarPhoto, createdAt: todayStr()
+              id: uid('c'), name: name || company, kana, company, department, title, phone, mobile, fax, email, zip, address, url, memo: fullMemo, avatarPhoto, createdAt: todayStr()
             });
             const dup = findDuplicateMatch(cand);
             if (dup) { dupCandidates.push({ cand, existing: dup.existing, reason: dup.reason }); continue; }
@@ -5338,6 +5347,7 @@
           qualifications: toHalfWidthAscii(parsed.qualifications || '').replace(/\s+/g, ' ').trim(),
           phone: normalizePhone(parsed.phone || ''),
           mobile: normalizePhone(parsed.mobile || ''),
+          fax: normalizePhone(parsed.fax || ''),
           email: normalizeEmail(parsed.email || ''),
           url: normalizeUrl(parsed.url || ''),
           zip: loc.zip,
@@ -5363,7 +5373,7 @@
           {
             text: `あなたは日本語・英語の名刺を正確に読み取るAI-OCRです。添付された名刺画像（表面・裏面）から情報を抽出し、必ず次のJSON形式のみで返してください。読み取れない項目は空文字 "" にしてください。
 ※「kana（氏名ふりがな）」と「companyKana（会社名ふりがな）」は、名刺にふりがなやローマ字が印字されていなくても、漢字・英語から最も自然な読みをひらがなで必ず予測して入力してください。
-※固定電話（会社・代表・直通）は "phone"、携帯電話（090/080/070等）は "mobile" に分けて入れてください。
+※固定電話（会社・代表・直通）は "phone"、携帯電話（090/080/070等）は "mobile"、FAX番号は "fax" に分けて入れてください。
 {
   "name": "氏名（姓と名の間に半角スペース1つ）",
   "kana": "氏名のふりがな（ひらがな・名刺に無くても漢字や英語から必ず予測、姓と名の間に半角スペース1つ）",
@@ -5376,6 +5386,7 @@
   "qualifications": "名刺に記載されている主な資格（例: 税理士 / 一級建築士 / 宅地建物取引士。複数あればスラッシュ区切り、無ければ空文字）",
   "phone": "会社の固定電話・代表番号（半角ハイフン付き）",
   "mobile": "携帯電話番号（090/080/070等、無ければ空文字、半角ハイフン付き）",
+  "fax": "FAX番号（無ければ空文字、半角ハイフン付き）",
   "email": "メールアドレス",
   "url": "WebサイトURL（https://から）",
   "zip": "郵便番号のみ（XXX-XXXX 形式、〒記号は不要）",
@@ -5497,7 +5508,7 @@
           const fieldMap = {
             name: p.name, kana: p.kana, company: p.company, 'company-kana': p.companyKana,
             branch: p.branch, department: p.department, department2: p.department2,
-            title: p.title, qualifications: p.qualifications, phone: p.phone, mobile: p.mobile,
+            title: p.title, qualifications: p.qualifications, phone: p.phone, mobile: p.mobile, fax: p.fax,
             email: p.email, url: p.url, zip: p.zip, address: p.address, industry: p.industry
           };
           let filled = 0;
@@ -5781,6 +5792,7 @@
             qualifications: extracted.qualifications || '',
             phone: extracted.phone || '',
             mobile: extracted.mobile || '',
+            fax: extracted.fax || '',
             email: extracted.email || '',
             url: extracted.url || '',
             zip: extracted.zip || '',
@@ -6145,6 +6157,7 @@
         a.qualifications = uniq([a.qualifications, b.qualifications]).join(' / ');
         a.phone = a.phone || b.phone;
         a.mobile = a.mobile || b.mobile;
+        a.fax = a.fax || b.fax;
         a.email = a.email || b.email;
         a.zip = a.zip || b.zip;
         a.address = a.address || b.address;
@@ -6438,6 +6451,7 @@
           qualifications: toHalfWidthAscii(document.getElementById('f-qualifications').value).replace(/\s+/g, ' ').trim(),
           phone: normalizePhone(document.getElementById('f-phone').value),
           mobile: normalizePhone(document.getElementById('f-mobile').value),
+          fax: normalizePhone(document.getElementById('f-fax').value),
           email: normalizeEmail(document.getElementById('f-email').value),
           url: normalizeUrl(document.getElementById('f-url').value),
           zip: loc.zip,
@@ -6550,7 +6564,7 @@
             if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
             return `"${s.replace(/"/g, '""')}"`;
           };
-          const header = ['登録日', '最終接点日', 'お気に入り', '氏名', 'ふりがな', '別名', '特徴タグ', '出会った場', '私との関係', '会社名', '会社名ふりがな', '支店・拠点', '業界', '部署1', '部署2', '役職', '資格', '電話番号', '携帯・直通', 'メール', '郵便番号', '住所', 'URL', '繋がり', 'メモ'];
+          const header = ['登録日', '最終接点日', 'お気に入り', '氏名', 'ふりがな', '別名', '特徴タグ', '出会った場', '私との関係', '会社名', '会社名ふりがな', '支店・拠点', '業界', '部署1', '部署2', '役職', '資格', '電話番号', '携帯・直通', 'FAX', 'メール', '郵便番号', '住所', 'URL', '繋がり', 'メモ'];
           const rows = state.cards.map((c) => {
             const rels = state.relations.filter((r) => r.fromId === c.id || r.toId === c.id).map((r) => {
               const info = describeRelationForCard(r, c.id);
@@ -6561,7 +6575,7 @@
               (c.aliases || []).join(' / '), (c.traits || []).join(' / '), c.event,
               getCardMyRels(c).length ? `${getCardMyRels(c).map((k) => getRelMeta(k).label).join('/')}${c.myRelNote ? `(${c.myRelNote})` : ''}` : '',
               c.company, c.companyKana, c.branch, c.industry, c.department, c.department2, c.title, c.qualifications,
-              c.phone, c.mobile, c.email, c.zip, c.address, c.url, rels, c.memo
+              c.phone, c.mobile, c.fax, c.email, c.zip, c.address, c.url, rels, c.memo
             ].map(csvEsc).join(',');
           });
           const csv = '\uFEFF' + [header.map(csvEsc).join(','), ...rows].join('\r\n');
@@ -7441,7 +7455,7 @@
               <text x="32" y="60" fill="var(--foreground)" font-size="10" font-weight="700">列マッピング自動判定（Eight / ScanSnap / Excel）</text>
               ${pill(32, 70, 74, 20, '氏名 → 列A', 'var(--primary)')}
               ${pill(112, 70, 96, 20, '分割住所 → 結合', '#10b981')}
-              ${pill(214, 70, 74, 20, 'FAX → メモ', 'var(--background)', 'var(--foreground)')}
+              ${pill(214, 70, 74, 20, 'FAX専用欄', 'var(--background)', 'var(--foreground)')}
               ${pill(294, 70, 94, 20, 'タグ → 特徴', 'var(--background)', 'var(--foreground)')}
               <rect x="32" y="100" width="356" height="48" rx="6" fill="var(--background)" stroke="var(--border)" />
               <text x="42" y="117" fill="var(--muted-foreground)" font-size="8.5" font-weight="700">先頭3行プレビュー：氏名 | 会社名 | 都道府県+市区町村+番地 | メール</text>
@@ -8776,6 +8790,7 @@
           document.getElementById('f-qualifications').value = c.qualifications || '';
           document.getElementById('f-phone').value = c.phone || '';
           document.getElementById('f-mobile').value = c.mobile || '';
+          document.getElementById('f-fax').value = c.fax || '';
           document.getElementById('f-email').value = c.email || '';
           document.getElementById('f-url').value = c.url || '';
           document.getElementById('f-zip').value = c.zip || '';
@@ -8985,7 +9000,7 @@
                 if (existing) {
                   idMap.set(inc.id, existing.id);
                   // Fill blank fields & merge timeline items without overwriting existing values
-                  const fillKeys = ['kana', 'company', 'companyKana', 'branch', 'industry', 'department', 'department2', 'title', 'qualifications', 'phone', 'mobile', 'email', 'zip', 'address', 'url', 'event', 'photo', 'photoBack', 'avatarPhoto'];
+                  const fillKeys = ['kana', 'company', 'companyKana', 'branch', 'industry', 'department', 'department2', 'title', 'qualifications', 'phone', 'mobile', 'fax', 'email', 'zip', 'address', 'url', 'event', 'photo', 'photoBack', 'avatarPhoto'];
                   fillKeys.forEach((k) => { if (!existing[k] && inc[k]) existing[k] = inc[k]; });
                   if (Array.isArray(inc.contacts) && inc.contacts.length) {
                     const exCtKeys = new Set((existing.contacts || []).map((ct) => `${ct.date}|${ct.type}|${ct.note}`));
