@@ -337,6 +337,36 @@ async function buildFirestoreCardPayload(uid, c) {
     company: String(cr?.company || '').slice(0, 120),
     title: String(cr?.title || '').slice(0, 80)
   }));
+  const rawSubs = (Array.isArray(c.subCards) ? c.subCards : []).slice(0, 6);
+  const safeSubCards = await Promise.all(rawSubs.map(async (sc) => {
+    const [sp, spb] = await Promise.all([
+      compressDataUrlForCloud(sc?.photo, 600, 60000),
+      compressDataUrlForCloud(sc?.photoBack, 600, 60000)
+    ]);
+    return {
+      id: String(sc?.id || '').slice(0, 64),
+      company: String(sc?.company || '').slice(0, 120),
+      companyKana: String(sc?.companyKana || '').slice(0, 120),
+      branch: String(sc?.branch || '').slice(0, 80),
+      department: String(sc?.department || '').slice(0, 80),
+      department2: String(sc?.department2 || '').slice(0, 80),
+      title: String(sc?.title || '').slice(0, 80),
+      industry: String(sc?.industry || '').slice(0, 60),
+      qualifications: String(sc?.qualifications || '').slice(0, 120),
+      phone: String(sc?.phone || '').slice(0, 40),
+      mobile: String(sc?.mobile || '').slice(0, 40),
+      fax: String(sc?.fax || '').slice(0, 40),
+      email: String(sc?.email || '').slice(0, 120),
+      zip: String(sc?.zip || '').slice(0, 20),
+      address: String(sc?.address || '').slice(0, 200),
+      url: String(sc?.url || '').slice(0, 240),
+      event: String(sc?.event || '').slice(0, 80),
+      memo: String(sc?.memo || '').slice(0, 500),
+      photo: sp,
+      photoBack: spb,
+      createdAt: String(sc?.createdAt || todayStr()).slice(0, 40)
+    };
+  }));
   const safeSns = {
     x: String(c.sns?.x || '').slice(0, 240),
     instagram: String(c.sns?.instagram || '').slice(0, 240),
@@ -388,6 +418,7 @@ async function buildFirestoreCardPayload(uid, c) {
     avatarPhoto,
     contacts: safeContacts,
     careers: safeCareers,
+    subCards: safeSubCards,
     sns: safeSns,
     conversation: safeConv,
     createdAt: String(c.createdAt || todayStr()).slice(0, 40),
@@ -691,6 +722,12 @@ function attachListeners(user) {
           avatarPhoto: local?.avatarPhoto || remote.avatarPhoto || '',
           contacts: Array.isArray(remote.contacts) && remote.contacts.length ? remote.contacts : (local?.contacts || []),
           careers: Array.isArray(remote.careers) && remote.careers.length ? remote.careers : (local?.careers || []),
+          subCards: Array.isArray(remote.subCards) && remote.subCards.length
+            ? remote.subCards.map((rs) => {
+                const ls = (local?.subCards || []).find((x) => x.id === rs.id);
+                return { ...rs, photo: ls?.photo || rs.photo || '', photoBack: ls?.photoBack || rs.photoBack || '' };
+              })
+            : (local?.subCards || []),
           sns: { ...(local?.sns || {}), ...(remote.sns || {}) },
           conversation: { ...(local?.conversation || {}), ...(remote.conversation || {}) }
         }));

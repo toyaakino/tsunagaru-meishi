@@ -113,7 +113,7 @@ service cloud.firestore {
           'phone', 'mobile', 'fax', 'email', 'zip', 'address', 'url', 'event',
           'memo', 'memoPublic', 'roleTags', 'traits', 'specialties', 'warmth', 'authority', 'myRels', 'myRelNote',
           'favorite', 'shareLevel', 'teamIds', 'photo', 'photoBack', 'avatarPhoto',
-          'contacts', 'careers', 'sns', 'conversation',
+          'contacts', 'careers', 'subCards', 'sns', 'conversation',
           'createdAt', 'lastContactAt'
         ])
         && isNonEmptyString(data.ownerId, 128)
@@ -154,6 +154,7 @@ service cloud.firestore {
         && isOptionalImageDataUrl(data.get('avatarPhoto', ''), 45000)
         && data.get('contacts', []) is list && data.get('contacts', []).size() <= 50
         && data.get('careers', []) is list && data.get('careers', []).size() <= 20
+        && data.get('subCards', []) is list && data.get('subCards', []).size() <= 10
         && data.get('sns', {}) is map
         && data.get('sns', {}).keys().hasOnly(['x', 'instagram', 'facebook', 'linkedin'])
         && data.get('conversation', {}) is map

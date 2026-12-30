@@ -2935,6 +2935,29 @@
           lastContactAt: c.lastContactAt || (c.contacts?.[0]?.date) || c.createdAt || todayStr(),
           contacts: Array.isArray(c.contacts) ? c.contacts : [],
           careers: Array.isArray(c.careers) ? c.careers : [],
+          subCards: Array.isArray(c.subCards) ? c.subCards.slice(0, 10).map((sc) => ({
+            id: sc?.id || uid('sc'),
+            company: normalizeCompany(sc?.company || ''),
+            companyKana: (sc?.companyKana || '').trim(),
+            branch: (sc?.branch || '').trim(),
+            department: (sc?.department || '').trim(),
+            department2: (sc?.department2 || '').trim(),
+            title: (sc?.title || '').trim(),
+            industry: (sc?.industry || '').trim(),
+            qualifications: (sc?.qualifications || '').trim(),
+            phone: normalizePhone(sc?.phone || ''),
+            mobile: normalizePhone(sc?.mobile || ''),
+            fax: normalizePhone(sc?.fax || ''),
+            email: normalizeEmail(sc?.email || ''),
+            zip: normalizeZip(sc?.zip || ''),
+            address: (sc?.address || '').trim(),
+            url: normalizeUrl(sc?.url || ''),
+            event: (sc?.event || '').trim(),
+            memo: (sc?.memo || '').trim(),
+            photo: sc?.photo || '',
+            photoBack: sc?.photoBack || '',
+            createdAt: sc?.createdAt || todayStr()
+          })) : [],
           shareLevel: (c.shareLevel === 'silhouette' || c.shareLevel === 'public_ok') ? c.shareLevel : 'private',
           memoPublic: (c.memoPublic || '').slice(0, 240),
           teamIds: Array.isArray(c.teamIds) ? c.teamIds : []
@@ -3662,6 +3685,7 @@
           if (!qTerms.length) return true;
           const relTexts = rels.map((r) => { const d = describeRelationForCard(r, c.id); return d ? `${d.phrase} ${d.label} ${r.note || ''}` : ''; }).join(' ');
           const careerTexts = (c.careers || []).map((cr) => `${cr.company} ${cr.title}`).join(' ');
+          const subCardTexts = (c.subCards || []).map((sc) => [sc.company, sc.companyKana, sc.branch, sc.department, sc.department2, sc.title, sc.industry, sc.qualifications, sc.phone, sc.mobile, sc.fax, sc.email, sc.address, sc.event, sc.memo].filter(Boolean).join(' ')).join(' ');
           const contactTexts = (c.contacts || []).map((ct) => `${ct.type} ${ct.place || ''} ${ct.note}`).join(' ');
           const conv = c.conversation || {};
           const hay = normalizeFuzzy([
@@ -3673,7 +3697,7 @@
             c.phone, c.mobile, c.fax, c.email, c.zip, c.address, c.memo, c.createdAt,
             myRels.length ? `私 ${myRels.map((k) => getRelMeta(k).label).join(' ')} ${c.myRelNote}` : '',
             conv.hobby, conv.hometown, conv.food, conv.gift,
-            relTexts, careerTexts, contactTexts
+            relTexts, careerTexts, subCardTexts, contactTexts
           ].join(' '));
           return qTerms.every((term) => hay.includes(term));
         });
@@ -3765,6 +3789,7 @@
             ? '<span class="px-1.5 py-0.5 rounded text-[10px] bg-emerald-500/15 text-emerald-700 font-semibold">公開OK</span>'
             : (c.shareLevel === 'silhouette' ? '<span class="px-1.5 py-0.5 rounded text-[10px] bg-[var(--primary)]/15 text-[var(--primary)] font-semibold">シルエット</span>' : '');
           const teamBadge = (c.teamIds || []).length ? `<span class="px-1.5 py-0.5 rounded text-[10px] bg-amber-500/15 text-amber-700 font-semibold">チーム${c.teamIds.length}</span>` : '';
+          const subCardBadge = (c.subCards || []).length ? `<span class="px-1.5 py-0.5 rounded text-[10px] bg-[var(--primary)]/12 border border-[var(--primary)]/25 text-[var(--primary)] font-semibold">別名刺+${c.subCards.length}</span>` : '';
           const roleChips = (c.roleTags || []).slice(0, 2).map((r) =>
             `<span class="px-1.5 py-0.5 rounded text-xs bg-[var(--primary)]/10 text-[var(--primary)] font-medium">${esc(r)}</span>`
           ).join('');
@@ -3803,7 +3828,7 @@
                 </div>
               </div>
             </div>
-            ${(warmthBadge || authBadge || shareBadge || teamBadge || roleChips || specChips || hintChips) ? `<div class="flex flex-wrap gap-1">${warmthBadge}${authBadge}${shareBadge}${teamBadge}${roleChips}${specChips}${hintChips}</div>` : ''}
+            ${(warmthBadge || authBadge || subCardBadge || shareBadge || teamBadge || roleChips || specChips || hintChips) ? `<div class="flex flex-wrap gap-1">${warmthBadge}${authBadge}${subCardBadge}${shareBadge}${teamBadge}${roleChips}${specChips}${hintChips}</div>` : ''}
             <div class="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-[var(--card-border)] min-h-[26px]">
               ${allBadges.slice(0, 2).join('') || `<span class="text-xs text-[var(--muted-foreground)]">繋がり未登録</span>`}
               ${allBadges.length > 2 ? `<span class="text-xs text-[var(--muted-foreground)]">+${allBadges.length - 2}件</span>` : ''}
@@ -4136,6 +4161,47 @@
             ${c.memo ? `<div class="pt-1.5 border-t border-[var(--card-border)] whitespace-pre-wrap">${esc(c.memo)}</div>` : ''}
           </div>
 
+          ${(c.subCards || []).length ? `
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-xs font-bold">別の名刺（兼務・過去名刺 ${c.subCards.length}枚）</h3>
+              <span class="text-[10px] text-[var(--muted-foreground)]">1タップでメイン名刺と入替できます</span>
+            </div>
+            <div class="space-y-2.5">
+              ${(c.subCards || []).map((sc, sIdx) => `
+                <div class="rounded-xl border border-[var(--border)] bg-[var(--background)]/50 p-3 space-y-2 text-xs">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0 flex-1">
+                      <div class="font-bold text-sm truncate">${esc([sc.company || '所属未登録', sc.branch].filter(Boolean).join(' '))}</div>
+                      ${[sc.department, sc.department2, sc.title].filter(Boolean).length ? `<div class="text-[var(--muted-foreground)] truncate">${esc([sc.department, sc.department2, sc.title].filter(Boolean).join(' / '))}</div>` : ''}
+                      ${(sc.industry || sc.qualifications) ? `<div class="flex flex-wrap gap-1 mt-1">${sc.industry ? `<span class="px-1.5 py-0.5 rounded bg-[var(--primary)]/10 text-[var(--primary)] text-[10px] font-medium">${esc(sc.industry)}</span>` : ''}${sc.qualifications ? `<span class="px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-[10px]">${esc(sc.qualifications)}</span>` : ''}</div>` : ''}
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <button type="button" data-sub-swap="${sIdx}" class="px-2 py-1 rounded-lg border border-[var(--primary)]/40 bg-[var(--primary)]/10 text-[var(--primary)] hover:bg-[var(--primary)]/20 text-[11px] font-semibold transition">メインと入替</button>
+                      <button type="button" data-sub-del="${sIdx}" class="px-2 py-1 rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--error)] hover:border-[var(--error)] text-[11px] transition">削除</button>
+                    </div>
+                  </div>
+                  ${(sc.photo || sc.photoBack) ? `
+                  <div class="grid ${sc.photo && sc.photoBack ? 'grid-cols-2' : 'grid-cols-1'} gap-2">
+                    ${sc.photo ? `<button type="button" data-sub-lb="${sIdx}" data-sub-side="front" class="rounded-lg overflow-hidden border border-[var(--border)] bg-[var(--card)] hover:opacity-95 transition"><img src="${safeImgSrc(sc.photo)}" class="w-full h-24 object-contain" alt="別名刺（表）" /></button>` : ''}
+                    ${sc.photoBack ? `<button type="button" data-sub-lb="${sIdx}" data-sub-side="back" class="rounded-lg overflow-hidden border border-[var(--border)] bg-[var(--card)] hover:opacity-95 transition"><img src="${safeImgSrc(sc.photoBack)}" class="w-full h-24 object-contain" alt="別名刺（裏）" /></button>` : ''}
+                  </div>` : ''}
+                  <div class="grid grid-cols-1 gap-1 text-[11px] pt-1 border-t border-[var(--card-border)]">
+                    ${sc.phone ? `<div class="flex gap-2"><span class="text-[var(--muted-foreground)] w-12 shrink-0">会社電話</span><a href="tel:${esc(sc.phone)}" class="select-all text-[var(--link)] hover:underline">${esc(sc.phone)}</a></div>` : ''}
+                    ${sc.mobile ? `<div class="flex gap-2"><span class="text-[var(--muted-foreground)] w-12 shrink-0">携帯</span><a href="tel:${esc(sc.mobile)}" class="select-all text-[var(--link)] hover:underline">${esc(sc.mobile)}</a></div>` : ''}
+                    ${sc.fax ? `<div class="flex gap-2"><span class="text-[var(--muted-foreground)] w-12 shrink-0">FAX</span><span class="select-all tabular-nums">${esc(sc.fax)}</span></div>` : ''}
+                    ${sc.email ? `<div class="flex gap-2"><span class="text-[var(--muted-foreground)] w-12 shrink-0">メール</span><a href="mailto:${esc(sc.email)}" class="select-all break-all text-[var(--link)] hover:underline">${esc(sc.email)}</a></div>` : ''}
+                    ${(sc.zip || sc.address) ? `<div class="flex gap-2"><span class="text-[var(--muted-foreground)] w-12 shrink-0">住所</span><span>${esc([sc.zip ? `〒${sc.zip}` : '', sc.address].filter(Boolean).join(' '))}</span></div>` : ''}
+                    ${sc.url ? `<div class="flex gap-2"><span class="text-[var(--muted-foreground)] w-12 shrink-0">URL</span><a href="${esc(safeHttpUrl(sc.url))}" target="_blank" rel="noopener noreferrer" class="text-[var(--link)] hover:underline truncate">${esc(sc.url)}</a></div>` : ''}
+                    ${sc.event ? `<div class="flex gap-2"><span class="text-[var(--muted-foreground)] w-12 shrink-0">出会った場</span><span>${esc(sc.event)}</span></div>` : ''}
+                    ${sc.createdAt ? `<div class="flex gap-2"><span class="text-[var(--muted-foreground)] w-12 shrink-0">登録日</span><span class="tabular-nums">${esc(sc.createdAt.replace(/-/g, '/'))}</span></div>` : ''}
+                    ${sc.memo ? `<div class="pt-1 whitespace-pre-wrap text-[var(--foreground)]/90">${esc(sc.memo)}</div>` : ''}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>` : ''}
+
           <!-- Contact Timeline (#13) -->
           <div class="space-y-2">
             <h3 class="text-xs font-bold">接点タイムライン（会った日・会話メモ）</h3>
@@ -4199,6 +4265,19 @@
         body.querySelectorAll('[data-jump]').forEach((b) => b.onclick = () => openDetail(b.dataset.jump));
         body.querySelectorAll('[data-edit-rel]').forEach((b) => b.onclick = () => openRelationModal({ relId: b.dataset.editRel }));
         body.querySelectorAll('[data-open-lb]').forEach((el) => el.onclick = () => openLightbox(c, el.dataset.openLb));
+        body.querySelectorAll('[data-sub-lb]').forEach((el) => {
+          el.onclick = () => {
+            const sc = (c.subCards || [])[Number(el.dataset.subLb)];
+            if (!sc) return;
+            openLightbox({ name: `${c.name}（${sc.company || '別名刺'}）`, photo: sc.photo, photoBack: sc.photoBack }, el.dataset.subSide || 'front');
+          };
+        });
+        body.querySelectorAll('[data-sub-swap]').forEach((btn) => {
+          btn.onclick = () => swapSubCardToMain(c.id, Number(btn.dataset.subSwap));
+        });
+        body.querySelectorAll('[data-sub-del]').forEach((btn) => {
+          btn.onclick = () => deleteSubCard(c.id, Number(btn.dataset.subDel));
+        });
         body.querySelectorAll('[data-del-contact]').forEach((btn) => {
           btn.onclick = () => {
             c.contacts = (c.contacts || []).filter((x) => x.id !== btn.dataset.delContact);
@@ -6337,7 +6416,7 @@
           const bulkMergeBtn = box.querySelector('[data-bulk-merge-dupes]');
           if (bulkMergeBtn) {
             bulkMergeBtn.onclick = async () => {
-              if (!(await appConfirm(`検出された重複候補（最大 ${pairs.length}組）を新しい方を残して一括統合しますか？\n※人脈・履歴・空欄項目は自動で引き継がれます。`, { title: '重複の一括統合', okLabel: '一括統合する' }))) return;
+              if (!(await appConfirm(`検出された重複候補（最大 ${pairs.length}組）を新しい方を残して一括統合しますか？\n※人脈・履歴に加え、もう片方の名刺写真・会社連絡先も「別の名刺（兼務・過去名刺）」としてまるごと残ります。`, { title: '重複の一括統合', okLabel: '一括統合する' }))) return;
               let mergedCnt = 0;
               const removed = new Set();
               for (const p of pairs) {
@@ -6472,7 +6551,7 @@
       async function mergeCards(keepId, dropId, skipConfirm = false) {
         const a = getCardById(keepId), b = getCardById(dropId);
         if (!a || !b) return;
-        if (!skipConfirm && !(await appConfirm(`「${a.name}（${a.company || '所属未登録'}）」を主として残し、「${b.name}（${b.company || '所属未登録'}）」の情報を統合しますか？\n※人脈・履歴・空欄項目は自動で引き継がれます。`, { title: '名刺の統合', okLabel: '統合する' }))) return;
+        if (!skipConfirm && !(await appConfirm(`「${a.name}（${a.company || '所属未登録'}）」を主として残し、「${b.name}（${b.company || '所属未登録'}）」の情報を統合しますか？\n※人脈・履歴に加え、もう片方の名刺写真・会社連絡先も「別の名刺（兼務・過去名刺）」としてまるごと残ります。`, { title: '名刺の統合', okLabel: '統合する' }))) return;
         const uniq = (arr) => [...new Set(arr.filter(Boolean))];
         a.aliases = uniq([...(a.aliases || []), ...(b.aliases || []), b.name !== a.name ? b.name : '']);
         a.roleTags = uniq([...(a.roleTags || []), ...(b.roleTags || [])]);
@@ -6519,6 +6598,44 @@
         a.memo = [a.memo, b.memo].filter(Boolean).join('\n');
         a.contacts = [...(a.contacts || []), ...(b.contacts || [])].sort((x, y) => (y.date || '').localeCompare(x.date || ''));
         a.careers = [...(a.careers || []), ...(b.careers || [])];
+        // Preserve merged card's full company/contact/photo snapshot as a subCard (for multi-role / dual-company owners)
+        const subSnap = {
+          id: uid('sc'),
+          company: b.company || '',
+          companyKana: b.companyKana || '',
+          branch: b.branch || '',
+          department: b.department || '',
+          department2: b.department2 || '',
+          title: b.title || '',
+          industry: b.industry || '',
+          qualifications: b.qualifications || '',
+          phone: b.phone || '',
+          mobile: b.mobile || '',
+          fax: b.fax || '',
+          email: b.email || '',
+          zip: b.zip || '',
+          address: b.address || '',
+          url: b.url || '',
+          event: b.event || '',
+          memo: b.memo || '',
+          photo: b.photo || '',
+          photoBack: b.photoBack || '',
+          createdAt: b.createdAt || todayStr()
+        };
+        const hasSubInfo = Boolean(subSnap.company || subSnap.title || subSnap.phone || subSnap.email || subSnap.photo || subSnap.photoBack);
+        const mergedSubs = [...(a.subCards || [])];
+        const pushSubDedup = (sc) => {
+          const sig = [sc.company, sc.branch, sc.title, sc.phone, sc.email, sc.photo ? 'P' : ''].join('|');
+          const mainSig = [a.company, a.branch, a.title, a.phone, a.email, a.photo ? 'P' : ''].join('|');
+          if (sig === mainSig && !sc.photo && !sc.photoBack) return;
+          if (!mergedSubs.some((x) => [x.company, x.branch, x.title, x.phone, x.email, x.photo ? 'P' : ''].join('|') === sig)) {
+            mergedSubs.push(sc);
+          }
+        };
+        if (hasSubInfo) pushSubDedup(subSnap);
+        (b.subCards || []).forEach(pushSubDedup);
+        a.subCards = mergedSubs.slice(0, 10);
+
         touchCardContact(a, '名刺更新', '名刺情報を統合・更新しました', { skipSave: true, silentToast: true });
         const bOrg = [b.company, b.branch].filter(Boolean).join(' ');
         const aOrg = [a.company, a.branch].filter(Boolean).join(' ');
@@ -6547,7 +6664,73 @@
         updatedRels.forEach((r) => window.LinkCardCloud?.syncRelation?.(r));
         droppedRelIds.forEach((rid) => window.LinkCardCloud?.deleteRelation?.(rid));
         renderInsights();
-        showToast(`${a.name}さんの名刺を1枚に統合しました`);
+        showToast(`${a.name}さんの名刺を統合しました（もう片方の名刺も「別の名刺」に保存済み）`);
+      }
+
+      async function swapSubCardToMain(cardId, subIdx) {
+        const c = getCardById(cardId);
+        if (!c || !Array.isArray(c.subCards) || !c.subCards[subIdx]) return;
+        const sc = c.subCards[subIdx];
+        const prevMain = {
+          id: uid('sc'),
+          company: c.company || '',
+          companyKana: c.companyKana || '',
+          branch: c.branch || '',
+          department: c.department || '',
+          department2: c.department2 || '',
+          title: c.title || '',
+          industry: c.industry || '',
+          qualifications: c.qualifications || '',
+          phone: c.phone || '',
+          mobile: c.mobile || '',
+          fax: c.fax || '',
+          email: c.email || '',
+          zip: c.zip || '',
+          address: c.address || '',
+          url: c.url || '',
+          event: c.event || '',
+          memo: '',
+          photo: c.photo || '',
+          photoBack: c.photoBack || '',
+          createdAt: c.createdAt || todayStr()
+        };
+        c.company = sc.company || '';
+        c.companyKana = sc.companyKana || '';
+        c.branch = sc.branch || '';
+        c.department = sc.department || '';
+        c.department2 = sc.department2 || '';
+        c.title = sc.title || '';
+        if (sc.industry) c.industry = sc.industry;
+        if (sc.qualifications) c.qualifications = sc.qualifications;
+        c.phone = sc.phone || '';
+        if (sc.mobile) c.mobile = sc.mobile;
+        c.fax = sc.fax || '';
+        c.email = sc.email || '';
+        c.zip = sc.zip || '';
+        c.address = sc.address || '';
+        c.url = sc.url || '';
+        if (sc.event) c.event = sc.event;
+        c.photo = sc.photo || '';
+        c.photoBack = sc.photoBack || '';
+        c.subCards[subIdx] = prevMain;
+        await save();
+        window.LinkCardCloud?.syncCard?.(c);
+        renderList();
+        openDetail(c.id);
+        showToast(`「${c.company || '別の名刺'}」をメイン名刺に入れ替えました`);
+      }
+
+      async function deleteSubCard(cardId, subIdx) {
+        const c = getCardById(cardId);
+        if (!c || !Array.isArray(c.subCards) || !c.subCards[subIdx]) return;
+        const sc = c.subCards[subIdx];
+        if (!(await appConfirm(`別の名刺「${sc.company || '所属未登録'}」を削除しますか？`, { title: '別名刺の削除', okLabel: '削除する', danger: true }))) return;
+        c.subCards.splice(subIdx, 1);
+        await save();
+        window.LinkCardCloud?.syncCard?.(c);
+        renderList();
+        openDetail(c.id);
+        showToast('別の名刺を削除しました');
       }
 
       // ============================================================
