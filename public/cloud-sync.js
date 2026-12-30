@@ -1907,6 +1907,12 @@ window.LinkCardCloud = {
     body: JSON.stringify(ctx || {})
   }),
   getMyCatalogStats: async () => apiFetch('/api/my-catalog-stats', { method: 'GET' }),
+  deleteAccountAndAllData: async () => {
+    await apiFetch('/api/account/delete', { method: 'POST', body: JSON.stringify({}) });
+    try { await signOut(auth); } catch (_) {}
+    await window.LinkCardApp?.clearLocalData?.();
+    return true;
+  },
   getTeams: () => cloud.teams || [],
   getPublicMapInfoForCard,
   openCardPublicMap,

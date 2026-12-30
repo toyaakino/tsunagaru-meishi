@@ -1995,6 +1995,25 @@
           <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
           <span>サンプルデータに戻す</span>
         </button>
+
+        <div class="px-2 pt-3 pb-0.5 text-xs font-medium text-[var(--muted-foreground)] border-t border-[var(--card-border)]">規約・プライバシー</div>
+        <div class="px-1 space-y-0.5 text-xs">
+          <a href="/privacy" target="_blank" rel="noopener noreferrer" class="w-full px-2.5 py-2 rounded-xl hover:bg-[var(--background)] flex items-center justify-between text-[var(--foreground)] transition">
+            <span>プライバシーポリシー</span>
+            <span class="text-[var(--muted-foreground)]">↗</span>
+          </a>
+          <a href="/terms" target="_blank" rel="noopener noreferrer" class="w-full px-2.5 py-2 rounded-xl hover:bg-[var(--background)] flex items-center justify-between text-[var(--foreground)] transition">
+            <span>利用規約</span>
+            <span class="text-[var(--muted-foreground)]">↗</span>
+          </a>
+          <a href="/delete-account" target="_blank" rel="noopener noreferrer" class="w-full px-2.5 py-2 rounded-xl hover:bg-[var(--background)] flex items-center justify-between text-[var(--foreground)] transition">
+            <span>アカウント・データ削除のご案内</span>
+            <span class="text-[var(--muted-foreground)]">↗</span>
+          </a>
+          <button id="menu-item-delete-account" type="button" class="w-full px-2.5 py-2 rounded-xl hover:bg-[var(--error)]/10 text-[var(--error)] flex items-center justify-between text-left font-medium transition">
+            <span>アカウントと全データを削除</span>
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -9206,6 +9225,33 @@
           showToast(`${targets.length}件をシルエット公開に設定しました！`);
         });
         document.getElementById('menu-item-security').onclick = () => { closeMenuDrawer(); renderBackupModalState(); document.getElementById('modal-security').classList.remove('hidden'); };
+        document.getElementById('menu-item-delete-account')?.addEventListener('click', async () => {
+          closeMenuDrawer();
+          if (!window.LinkCardCloud?.isSignedIn?.()) {
+            const okLocal = await appConfirm('現在は未ログイン状態です。この端末内に保存されている名刺データをすべて削除しますか？', { title: '端末データの全削除', okLabel: 'すべて削除', danger: true });
+            if (!okLocal) return;
+            await window.LinkCardApp?.clearLocalData?.();
+            showToast('端末内の全データを削除しました');
+            return;
+          }
+          const step1 = await appConfirm(
+            'アカウントとすべてのクラウドデータ（全名刺・写真・人脈・共有設定・オーナーのチーム）および端末内データを完全に削除します。\nこの操作は取り消せません。続けますか？',
+            { title: 'アカウントと全データの削除（確認 1/2）', okLabel: '次へ進む', danger: true }
+          );
+          if (!step1) return;
+          const typed = await appPrompt('最終確認：本当に削除する場合は「削除」と入力してください。', '', { title: 'アカウント削除の最終確認（2/2）', okLabel: '完全に削除する' });
+          if (String(typed || '').trim() !== '削除') {
+            showToast('削除をキャンセルしました');
+            return;
+          }
+          try {
+            showToast('アカウントと全データを削除中...');
+            await window.LinkCardCloud.deleteAccountAndAllData();
+            showToast('アカウントと全データを完全に削除しました');
+          } catch (err) {
+            showToast(err?.message || '削除に失敗しました。時間をおいて再度お試しください');
+          }
+        });
 
         // Gemini AI-OCR modal & trigger bindings
         document.getElementById('btn-open-ai-ocr-settings').onclick = openAiOcrModal;

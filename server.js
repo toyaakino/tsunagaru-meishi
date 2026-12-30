@@ -1367,6 +1367,267 @@ app.get('/api/my-catalog-stats', requireAuth, async (req, res) => {
   }
 });
 
+// Self-service full account & cloud data deletion (Google Play Account Deletion policy compliance)
+app.post('/api/account/delete', requireAuth, strictApiLimiter, async (req, res) => {
+  try {
+    const uid = req.user.uid;
+    const deleteByQuery = async (colName, field) => {
+      const snap = await adminDb.collection(colName).where(field, '==', uid).get();
+      const docs = snap.docs;
+      for (let i = 0; i < docs.length; i += 400) {
+        const batch = adminDb.batch();
+        docs.slice(i, i + 400).forEach((d) => batch.delete(d.ref));
+        await batch.commit();
+      }
+    };
+    await Promise.all([
+      deleteByQuery('cards', 'ownerId'),
+      deleteByQuery('relations', 'ownerId'),
+      deleteByQuery('sharedNodes', 'ownerId'),
+      deleteByQuery('teamCards', 'ownerId'),
+      deleteByQuery('introRequests', 'fromUid'),
+      deleteByQuery('introRequests', 'toUid')
+    ]);
+    // Remove user from connections
+    const connSnap = await adminDb.collection('connections').where('members', 'array-contains', uid).get();
+    for (let i = 0; i < connSnap.docs.length; i += 400) {
+      const batch = adminDb.batch();
+      connSnap.docs.slice(i, i + 400).forEach((d) => batch.delete(d.ref));
+      await batch.commit();
+    }
+    // Remove user from teams (disband owned teams, leave joined teams)
+    const teamsSnap = await adminDb.collection('teams').where('memberIds', 'array-contains', uid).get();
+    for (const tDoc of teamsSnap.docs) {
+      const tData = tDoc.data() || {};
+      if (tData.ownerId === uid) {
+        const tcSnap = await adminDb.collection('teamCards').where('teamId', '==', tDoc.id).get();
+        for (let i = 0; i < tcSnap.docs.length; i += 400) {
+          const batch = adminDb.batch();
+          tcSnap.docs.slice(i, i + 400).forEach((d) => batch.delete(d.ref));
+          await batch.commit();
+        }
+        await tDoc.ref.delete();
+      } else {
+        const nextIds = (tData.memberIds || []).filter((id) => id !== uid);
+        const nextNames = { ...(tData.memberNames || {}) };
+        delete nextNames[uid];
+        await tDoc.ref.update({ memberIds: nextIds, memberNames: nextNames });
+      }
+    }
+    await adminDb.collection('catalogStats').doc(uid).delete().catch(() => {});
+    await adminDb.collection('users').doc(uid).delete().catch(() => {});
+    await adminAuth.deleteUser(uid).catch(() => {});
+    return res.json({ ok: true });
+  } catch (err) {
+    console.error('account delete error:', err?.message || 'unknown');
+    return res.status(500).json({ error: 'アカウント削除の処理中にエラーが発生しました。時間をおいて再度お試しください' });
+  }
+});
+
+// Shared layout for Google Play review-required legal & compliance pages
+function renderLegalPage({ title, subtitle, updatedAt, bodyHtml, activePath }) {
+  return `<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>${escHtml(title)} | Link×Card（リンクカード）</title>
+  <style>
+    :root { --bg:#f8fafc; --card:#ffffff; --fg:#0f172a; --muted:#64748b; --border:#e2e8f0; --primary:#2563eb; --danger:#dc2626; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif; background:var(--bg); color:var(--fg); line-height:1.75; }
+    header { background:var(--card); border-bottom:1px solid var(--border); position:sticky; top:0; z-index:10; }
+    .hdr-inner { max-width:820px; margin:0 auto; padding:12px 16px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; }
+    .brand { font-weight:800; font-size:15px; color:var(--fg); text-decoration:none; display:flex; align-items:center; gap:8px; }
+    .brand span { color:var(--primary); }
+    nav { display:flex; flex-wrap:wrap; gap:6px; font-size:12px; }
+    nav a { padding:5px 10px; border-radius:8px; text-decoration:none; color:var(--muted); font-weight:600; border:1px solid transparent; }
+    nav a:hover { color:var(--fg); background:#f1f5f9; }
+    nav a.active { color:var(--primary); background:#eff6ff; border-color:#bfdbfe; }
+    main { max-width:820px; margin:24px auto 56px; padding:0 16px; }
+    .doc { background:var(--card); border:1px solid var(--border); border-radius:20px; padding:28px 24px; box-shadow:0 4px 20px rgba(15,23,42,.04); }
+    h1 { margin:0 0 6px; font-size:22px; line-height:1.35; }
+    .meta { font-size:12px; color:var(--muted); margin-bottom:22px; padding-bottom:16px; border-bottom:1px solid var(--border); }
+    h2 { font-size:16px; margin:26px 0 8px; padding-left:10px; border-left:3px solid var(--primary); }
+    p { margin:0 0 12px; font-size:14px; color:#1e293b; }
+    ul, ol { margin:0 0 14px; padding-left:20px; font-size:14px; color:#1e293b; }
+    li { margin-bottom:6px; }
+    .box { background:#f8fafc; border:1px solid var(--border); border-radius:12px; padding:14px 16px; margin:14px 0; font-size:13px; }
+    .box-danger { background:#fef2f2; border:1px solid #fecaca; border-radius:12px; padding:14px 16px; margin:14px 0; font-size:13px; color:#7f1d1d; }
+    .btn { display:inline-block; padding:10px 18px; border-radius:10px; background:var(--primary); color:#fff; text-decoration:none; font-weight:700; font-size:13px; }
+    footer { text-align:center; font-size:12px; color:var(--muted); margin-top:24px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="hdr-inner">
+      <a class="brand" href="/">Link<span>×</span>Card</a>
+      <nav>
+        <a href="/privacy" class="${activePath === '/privacy' ? 'active' : ''}">プライバシーポリシー</a>
+        <a href="/terms" class="${activePath === '/terms' ? 'active' : ''}">利用規約</a>
+        <a href="/delete-account" class="${activePath === '/delete-account' ? 'active' : ''}">アカウント削除</a>
+        <a href="/">アプリを開く</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <article class="doc">
+      <h1>${escHtml(title)}</h1>
+      <div class="meta">${escHtml(subtitle)} ・ 最終改定日：${escHtml(updatedAt)}</div>
+      ${bodyHtml}
+    </article>
+    <footer>© 2026 Link×Card（リンクカード）</footer>
+  </main>
+</body>
+</html>`;
+}
+
+app.get('/privacy', normalApiLimiter, (_req, res) => {
+  const html = renderLegalPage({
+    title: 'プライバシーポリシー',
+    subtitle: 'Link×Card（リンクカード）における個人情報およびユーザーデータの取り扱い',
+    updatedAt: '2026年12月30日',
+    activePath: '/privacy',
+    bodyHtml: `
+      <p>Link×Card（以下「本アプリ」といいます）は、名刺管理および人脈可視化サービスを提供するにあたり、利用者のプライバシーおよび個人情報を適切に保護することを最優先事項としています。本プライバシーポリシーでは、本アプリが取得する情報、利用目的、管理方法および削除手順について定めます。</p>
+
+      <h2>1. 取得する情報</h2>
+      <ul>
+        <li><strong>アカウント情報</strong>：Googleログイン時に取得する氏名、メールアドレス、プロフィール画像、ユーザー識別子（UID）。</li>
+        <li><strong>名刺・人脈データ</strong>：利用者が登録・撮影した名刺画像、氏名、会社名、部署、役職、電話番号、FAX番号、メールアドレス、住所、メモ、接点履歴、タグ、人物間の関係性データ。</li>
+        <li><strong>カメラ・ファイルアクセス</strong>：名刺の撮影・画像読込・CSV/電話帳インポートおよびバックアップ保存のために利用者が明示的に選択した画像・ファイルのみにアクセスします。バックグラウンドでの撮影や無断収集は行いません。</li>
+        <li><strong>公開カタログの統計情報</strong>：利用者が「シルエット公開」等を設定した場合の公開ページ閲覧数および「相談したい」ボタンの押下回数。</li>
+      </ul>
+
+      <h2>2. 情報の利用目的</h2>
+      <ul>
+        <li>名刺データの保存、検索、複数端末間でのクラウド同期およびバックアップ提供のため</li>
+        <li>AIによる名刺文字の自動読み取り（OCR）、業種・決裁レベル・得意分野の自動タグ分類、商談カンペおよび再連絡文の下書き作成のため</li>
+        <li>利用者が明示的に許可した範囲内でのシルエット人脈マップ・チーム合体マップ・紹介リクエスト機能の提供のため</li>
+        <li>不正アクセスの防止、障害対応、およびサービス品質改善のため</li>
+      </ul>
+
+      <h2>3. AI処理におけるプライバシー保護</h2>
+      <ul>
+        <li>名刺画像のAI読み取り（OCR）は、利用者が操作したタイミングで暗号化通信（HTTPS）経由で外部AI API（Google Gemini API）へ送信され、文字抽出のみに使用されます。</li>
+        <li>一括AIタグ分類・商談カンペ・再連絡文生成では、<strong>氏名・電話番号・メールアドレス・住所などの個人識別情報を取り除いた匿名情報</strong>（業種・役職・資格・メモ要約等）のみを送信します。</li>
+      </ul>
+
+      <h2>4. 共有機能・シルエット公開における保護</h2>
+      <ul>
+        <li>登録した名刺は初期状態で「<strong>完全非公開</strong>」です。利用者が明示的に「シルエット公開」または「公開OK」へ変更しない限り、第三者に共有されることはありません。</li>
+        <li>「シルエット公開」では、氏名・会社名・電話番号・メールアドレス等の個人情報は一切開示されず、業種・役割・公開用一言メモのみが表示されます。</li>
+      </ul>
+
+      <h2>5. 第三者提供・外部サービス</h2>
+      <p>法令に基づく場合を除き、利用者の同意なく個人情報を第三者へ販売・提供することはありません。本アプリはインフラおよび機能提供のため、以下の信頼できるクラウド事業者を利用しています。</p>
+      <ul>
+        <li>Google Cloud / Firebase（認証・クラウドデータベース・ホスティング）</li>
+        <li>Google Gemini API（AI名刺読み取り・自動分類・文章下書き生成）</li>
+      </ul>
+
+      <h2>6. 安全管理措置</h2>
+      <p>すべての通信はHTTPSで暗号化され、クラウドデータベースは厳格な所有者単位のアクセス制御ルールにより保護されています。また、端末内アプリロック（パスコード保護）機能を提供しています。</p>
+
+      <h2>7. データの閲覧・訂正・削除</h2>
+      <p>利用者はいつでもアプリ内から登録データの確認・編集・エクスポート・削除を行えます。アカウントおよびすべてのクラウドデータの完全削除については、<a href="/delete-account">アカウントおよびデータ削除のご案内</a>をご確認ください。</p>
+
+      <h2>8. お問い合わせ窓口</h2>
+      <div class="box">
+        本プライバシーポリシーに関するお問い合わせは、アプリ内メニューまたは開発者連絡先（<code>toyaakino@gmail.com</code>）までご連絡ください。
+      </div>
+    `
+  });
+  res.setHeader('Cache-Control', 'public, max-age=300');
+  return res.type('text/html; charset=utf-8').send(html);
+});
+
+app.get('/terms', normalApiLimiter, (_req, res) => {
+  const html = renderLegalPage({
+    title: '利用規約',
+    subtitle: 'Link×Card（リンクカード）のご利用条件',
+    updatedAt: '2026年12月30日',
+    activePath: '/terms',
+    bodyHtml: `
+      <p>本利用規約（以下「本規約」といいます）は、Link×Card（以下「本アプリ」といいます）の利用条件を定めるものです。利用者は本規約に同意のうえ、本アプリをご利用ください。</p>
+
+      <h2>1. サービス内容</h2>
+      <p>本アプリは、名刺の登録・AI自動読み取り・検索・人脈マップ可視化・クラウド同期および任意の共有機能を提供するビジネス支援アプリです。無料プランおよび将来提供する有料プランの内容・料金は、アプリ内または公式サイトにて別途案内します。</p>
+
+      <h2>2. アカウント管理</h2>
+      <p>利用者は自己の責任においてGoogleアカウントおよび端末ロックを管理するものとし、第三者による不正使用によって生じた損害について運営者は故意または重過失がある場合を除き責任を負いません。</p>
+
+      <h2>3. 名刺情報・個人情報の取り扱い責任</h2>
+      <ul>
+        <li>利用者が本アプリに登録する名刺データおよびメモは、利用者自身の責任において適法に取得・管理するものとします。</li>
+        <li>「公開OK」や「チーム共有」等の機能を利用して第三者へ名刺情報を共有する場合、必要に応じて名刺ご本人の同意を得るなど、個人情報保護法その他の関係法令を遵守してください。</li>
+      </ul>
+
+      <h2>4. 禁止事項</h2>
+      <ul>
+        <li>法令または公序良俗に違反する行為</li>
+        <li>本人の同意なく第三者の個人情報を不当に公開・拡散・転売する行為</li>
+        <li>本アプリのサーバー・API・AI機能への過度な負荷、不正アクセス、リバースエンジニアリング行為</li>
+        <li>その他、本アプリの運営を妨害する行為</li>
+      </ul>
+
+      <h2>5. 利用制限・サービスの変更・中断</h2>
+      <p>無料プランでは、AI読み取り回数やクラウド利用量に上限を設ける場合があります。運営者はメンテナンス、障害、外部APIの仕様変更等により、事前通知なく本アプリの一部または全部を変更・一時中断できるものとします。</p>
+
+      <h2>6. 免責事項</h2>
+      <p>AIによる文字読み取り・自動分類・文章生成の正確性は保証されません。登録・送信前に必ず利用者自身で内容をご確認ください。また、重要な名刺データは定期的にアプリ内のバックアップ機能で控えを保存することを推奨します。</p>
+
+      <h2>7. 規約の変更・準拠法</h2>
+      <p>本規約は必要に応じて改定することがあります。本規約の解釈および適用は日本法に準拠し、本アプリに関して紛争が生じた場合は、運営者所在地を管轄する裁判所を専属的合意管轄とします。</p>
+    `
+  });
+  res.setHeader('Cache-Control', 'public, max-age=300');
+  return res.type('text/html; charset=utf-8').send(html);
+});
+
+app.get('/delete-account', normalApiLimiter, (_req, res) => {
+  const html = renderLegalPage({
+    title: 'アカウントおよびデータ削除のご案内',
+    subtitle: 'Link×Card（リンクカード）のアカウント・名刺データ完全削除手順',
+    updatedAt: '2026年12月30日',
+    activePath: '/delete-account',
+    bodyHtml: `
+      <p>Link×Card では、Google Play のデータ削除ポリシーに基づき、利用者ご自身の操作でいつでもアカウントおよび関連するすべてのデータを完全に削除できます。</p>
+
+      <h2>1. アプリ内から即時削除する手順（推奨）</h2>
+      <ol>
+        <li>Link×Card を開き、削除したい Google アカウントでログインします。</li>
+        <li>画面左上の <strong>メニュー（≡）</strong> を開きます。</li>
+        <li>メニュー下部の <strong>「アカウントと全データを削除」</strong> をタップし、確認画面で削除を実行します。</li>
+        <li>実行後、サーバー上のアカウントおよびクラウドデータ、端末内データが即時削除されます。</li>
+      </ol>
+      <p><a class="btn" href="/">Link×Card を開いて削除手続きを行う</a></p>
+
+      <h2>2. Web / メールから削除を依頼する手順</h2>
+      <p>アプリへアクセスできない場合や端末を紛失した場合は、ご登録のメールアドレスから下記窓口へ件名「<strong>Link×Card アカウント削除依頼</strong>」としてご連絡ください。ご本人確認のうえ、原則 <strong>7営業日以内</strong> にすべてのクラウドデータを完全削除します。</p>
+      <div class="box">
+        <strong>削除申請窓口</strong>：<code>toyaakino@gmail.com</code><br />
+        ※削除対象のGoogleアカウントメールアドレスを明記してください。
+      </div>
+
+      <h2>3. 削除されるデータと保持期間</h2>
+      <div class="box-danger">
+        <strong>削除を実行すると、以下のデータがすべて完全に消去され、復元できなくなります。</strong>
+      </div>
+      <ul>
+        <li><strong>アカウント・プロフィール情報</strong>（UID、表示名、会社・役職、招待コード、メールアドレス一覧）</li>
+        <li><strong>登録した全名刺データ・名刺画像</strong>（サブ名刺、接点履歴、メモ、タグ含む）</li>
+        <li><strong>人脈の繋がりデータ</strong>（関係性エッジ、紹介予定）</li>
+        <li><strong>共有・チーム関連データ</strong>（公開シルエット、公開カタログ閲覧統計、フレンド接続、紹介リクエスト、チーム共有カード、自身がオーナーのチーム）</li>
+        <li><strong>端末内データ</strong>（ブラウザ／アプリ内に保存されたIndexedDB・ローカル設定）</li>
+      </ul>
+      <p><strong>保持期間</strong>：アプリ内からの削除実行時は<strong>即時削除</strong>されます。サーバーの自動アクセスログ（IPアドレス・リクエスト時刻等の技術ログ）のみ、セキュリティ監査および障害調査の目的で最大30日間保持されたのち自動消去されます。</p>
+    `
+  });
+  res.setHeader('Cache-Control', 'public, max-age=300');
+  return res.type('text/html; charset=utf-8').send(html);
+});
+
 // Serve static assets with built-in gzip compression & Cache-Control
 const compressedCache = new Map();
 function serveCompressedFile(filePath, contentType, cacheControl) {
