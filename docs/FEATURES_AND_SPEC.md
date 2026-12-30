@@ -119,13 +119,13 @@
 - **アイコン方針**：
   - OS絵文字（🌐など）を撤廃し、アプリ全体で統一された **Lucide 風の単色 SVG アイコン** を採用。
 - **ナビゲーション構造（スマホ最適化）**：
-  - **上部ヘッダー**：左にハンバーガーメニュー＋Googleアカウント/ログイン表示名＋**マイ名刺QRボタン＋機能ガイドボタン（BookOpen線画SVG）**＋同期ステータス、右に Link×Card ロゴ。
+  - **上部ヘッダー**：左にハンバーガーメニュー＋Googleアカウント/ログイン表示名＋**マイ名刺QRボタン＋機能ガイドボタン（BookOpen線画SVG）**＋同期ステータス（360px幅スマホではドロワー見出し内へミラー表示して詰まりを防止）、右に Link×Card ロゴ。
   - **下部5タブ**：`一覧` / `マップ` / `共有`（通知バッジ付き） / `追加` / `分析`（iOS Safe Area `env(safe-area-inset-bottom)` 対応）。
-- **機能ガイドビュー（`#guide`）**：全7カテゴリ・29機能の操作手順・仕様リファレンス。全トピックに5テーマ対応UI再現SVGサンプル図解・ガイド内検索・該当画面ジャンプボタンを搭載（Tipsは別構成のため純粋な機能ガイドのみ）。
+- **機能ガイドビュー（`#guide`）**：全7カテゴリ・31機能（項目数自動連動）の操作手順・仕様リファレンス。全トピックに5テーマ対応UI再現SVGサンプル図解・ガイド内検索・該当画面ジャンプボタンを搭載（Tipsは別構成のため純粋な機能ガイドのみ）。
 - **一覧右下のクイック撮影FAB**：スマホの一覧画面右下に1タップ「名刺を撮る」ボタンを配置（モバイルでは直接カメラ起動、一括処理フローティング表示中は自動非表示、`pb-36` 下部余白確保）。
 - **登録フォーム折りたたみ＆見比べ固定バー**：基本8項目を先に表示し、詳細項目は `<details>` に整理。画像固定見比べバー・スマホの重複カメラボタン集約済み。
-- **全モーダルアクセシビリティ**：`role="dialog" aria-modal="true"`、`Escape` 閉じ、`Tab` フォーカストラップ、`popstate` 連動、Android対応 `max-h-[92dvh] overscroll-contain`。ネイティブ `confirm()`/`prompt()` を全廃しアプリ内 Promise ダイアログ `#modal-app-dialog` へ統一（パスワード入力属性対応）。
-- **左スライドドロワー**：**機能ガイド（トップ＋7カテゴリ29項目の開閉ツリー）**、3階層タグ管理、テーマ・フォント切替、マイ名刺QR、バックアップ（保存）、復元・インポート、画面ロック（任意）、規約3ページ＆「今すぐ退会・全データ削除」、サンプル消去、サンプル初期化（AI-OCR設定UIは標準搭載に伴い非表示化）。
+- **全モーダルアクセシビリティ**：`role="dialog" aria-modal="true"`、`Escape` 閉じ、`Tab` フォーカストラップ、`popstate` 連動、全モーダル統一のAndroid対応 `max-h-[92dvh] overscroll-contain` スクロール設計。ネイティブ `confirm()`/`prompt()` を全廃しアプリ内 Promise ダイアログ `#modal-app-dialog` へ統一（パスワード入力属性対応）。`#toast` に `role="status" aria-live="polite"` 設定。
+- **左スライドドロワー**：クラウド同期ステータス、**機能ガイド（トップ＋7カテゴリ31項目の開閉ツリー）**、3階層タグ管理、テーマ・フォント切替（選択フォントのみオンデマンド読込で起動軽量化＆全7書体完全対応）、マイ名刺QR、バックアップ（保存）、復元・インポート、画面ロック（任意）、規約3ページ＆「今すぐ退会・全データ削除」、サンプル消去、サンプル初期化（AI-OCR設定UIは標準搭載に伴い非表示化）。
 - **スマホ人物マップの操作仕様**：
   - デフォルトは **「🔒 ピン固定（閲覧中）」モード**（ピンの上からスワイプしてもピンは動かずマップ全体がパン、軽いタップで詳細表示）。
   - 動的無制限リング配置（1,000名超でも重積ゼロ）・自動全体フィットズーム・CSS変数キャッシュ＆120ノード超LOD軽量化・非同期分割「力学整列」（`fromId`/`toId`）。
@@ -138,15 +138,15 @@
 
 | 領域 | 現在の対策内容 |
 | :--- | :--- |
-| **認証・認可** | Firebase Auth（Google Sign-In＋モバイルポップアップブロック時リダイレクトフォールバック）＋サーバー側 `verifyIdToken()`（`requireAuth`）で全API検証。 |
-| **Firestore Rules & 同期** | 独立監査 **5/5 満点**。全8コレクションで `hasOnly()` ホワイトリスト・型/文字数/配列上限（`subCards` 上限10枚をローカル・クラウド・Rulesで統一）・所有者限定アクセス。永続ローカルキャッシュ（`persistentLocalCache`）・ダイジェスト差分同期・事前 `getDoc` 撤廃・不要 `deleteDoc` 削減・他端末削除反映で無料枠を節約。 |
-| **シルエットPII保護** | `shareLevel === 'silhouette'` の氏名・会社・役職を Rules と `server.js` の双方で強制空文字化。公開カタログ `GET /u/:code` は全体設定 `private` 時に404を返し、相対CTA＆`data-*` 参照でXSS/Host依存を排除。「興味あり」APIは `sharedNodes` 所有者検証＋DB側 `roleLabel` 使用＋マップ上限200件。 |
-| **XSS / インジェクション** | 外部URLは `safeHttpUrl()` で `http:`/`https:` のみ許可、全外部リンクに `rel="noopener noreferrer"`、画像は `safeImgSrc()` で検証＆エスケープ出力、CSV出力は `=+-@\t\r` 先頭を `'` で無害化、vCard単一行項目はCR/LF除去。カレンダー予定作成の個人メモ転記は初期値オフ。 |
-| **API・配信ハードニング** | `server.js` で `X-Powered-By` 無効化、`trust proxy`、CSP/HSTS/`nosniff`/`X-Frame-Options: DENY`/`Referrer-Policy`/`Permissions-Policy`、gzip配信、JSONボディ上限 `256kb`（`/api/ocr` のみ `6mb`）、`/api` 粗いIP防波堤（120req/分）＋`requireAuth` **後**のUID別レート制限（15〜30req/分）。 |
-| **公開設定＆照合保護** | 新規ユーザーの初期 `mapVisibility` は `friends_only`。`private` は全除外。`/api/cards/match-users` は呼び出し元自身のクラウド同期名刺のみ照合（共有タブ表示時のみ発火）。Google認証済みメインメール以外は**相互名刺登録確認**必須。 |
+| **認証・認可** | Firebase Auth（Google Sign-In＋モバイルポップアップブロック時リダイレクトフォールバック＆`getRedirectResult`復帰処理）＋サーバー側 `verifyIdToken()`（`requireAuth`）で全API検証。 |
+| **Firestore Rules & 同期** | 独立監査 **5/5 満点**。全8コレクションで `hasOnly()` ホワイトリスト・型/文字数/配列上限（`subCards` 上限10枚をローカル・クラウド・Rulesで統一・合計760KB写真予算圧縮で1MiB上限を厳守）・所有者限定アクセス。永続ローカルキャッシュ（`persistentLocalCache`）・全21項目ダイジェスト差分同期・事前 `getDoc` 撤廃・不要 `deleteDoc` 削減・他端末削除反映・無変更スナップショットスキップ・IDB接続キャッシュで無料枠を節約。 |
+| **シルエットPII保護** | `shareLevel === 'silhouette'` の氏名・会社・役職を Rules と `server.js` の双方で強制空文字化。公開カタログ `GET /u/:code` および `interest` APIは **`mapVisibility === 'cards_auto'` のみ公開**（`private` / `friends_only` は404遮断・共有タブ上に安全ロック案内表示）、相対CTA＆`data-*` 参照でXSS/Host依存を排除。「興味あり」APIは `sharedNodes` 所有者検証＋DB側 `roleLabel` 使用＋`Object.hasOwn`保護＋マップ上限200件。 |
+| **XSS / インジェクション** | 外部URLは `safeHttpUrl()` で `http:`/`https:` のみ許可、全外部リンクに `rel="noopener noreferrer"`、画像は `safeImgSrc()` で検証＆エスケープ出力、JSON復元を含む全カード/関係性/サブ名刺IDを `sanitizeId()` で英数字限定検証＋全HTML属性 `esc()` 徹底（Stored DOM-XSS防止）。CSV出力は `=+-@\t\r` 先頭を `'` で無害化、vCard単一行項目はCR/LF除去・Quoted-Printable折り返し正規化。カレンダー予定作成の個人メモ転記は初期値オフ。 |
+| **API・配信ハードニング** | `server.js` で `X-Powered-By` 無効化、`trust proxy`、CSP/HSTS/`nosniff`/`X-Frame-Options: DENY`/`Referrer-Policy`/`Permissions-Policy`、gzip配信、JSONボディ上限 `256kb`（`/api/ocr` のみ `6mb`）、`/api` 粗いIP防波堤（120req/分）＋`requireAuth` **後**のルートテンプレート単位UID別レート制限（全GET/POST API網羅）・未定義 `/api/*` JSON 404返却。 |
+| **公開設定＆照合保護** | 新規ユーザーの初期 `mapVisibility` は `friends_only`。`private` は全除外。`/api/cards/match-users` は呼び出し元自身のクラウド同期名刺のみ照合（共有タブ表示時のみ発火・チェックポイント時はスキップ）。Google認証済みメインメール以外は**相互名刺登録確認**必須。 |
 | **招待コード・チーム管理** | 招待コードは `crypto.randomBytes` / `crypto.getRandomValues`（紛らわしい文字除外・10桁）。チーム参加・退会・除名・再発行・解散をトランザクション化＆ `teamCards` を Admin SDK で自動クリーンアップ。 |
-| **端末プライバシー＆退会** | パスコードは **PBKDF2（100,000回＋ランダムソルト＋定数時間比較）＋5回連続失敗ロックアウト**（変更・解除時も現行パスコード確認必須）。JSON上書き復元は `settings` ホワイトリスト化で `passcodeHash`/`geminiApiKey` 上書きを防止。セルフサービス退会 `POST /api/account/delete` は `matchUsersCache` 削除・リフレッシュトークン失効・削除エラー厳格返却＋端末完全消去。 |
-| **AI プライバシー** | 標準サーバープロキシ `POST /api/ocr` 経由（Cloud Run 環境変数 `GEMINI_API_KEY`）。`ai-tag-cards` / `ai-briefing` / `ai-followup` は構造化PII除外に加え自由記述のメール/URL/郵便番号/電話を自動マスキングし、`systemInstruction` でプロンプトインジェクションを分離。 |
+| **端末プライバシー＆退会** | パスコードは **PBKDF2（100,000回＋ランダムソルト＋定数時間比較）＋5回連続失敗ロックアウト**（変更・解除時も現行パスコード確認必須）。JSON上書き復元は `settings` ホワイトリスト化（`followDaysFav`/`followDaysNormal`対応）で `passcodeHash`/`geminiApiKey` 上書きを防止。消去ログアウトおよびセルフサービス退会 `POST /api/account/delete` は `signOut` 前にUIDを退避し、`matchUsersCache` 全エントリ削除・リフレッシュトークン失効・全 `linkcard_sync_meta_*` 消去・`terminate`＋`clearIndexedDbPersistence` によるFirestoreキャッシュ完全消去を実行。 |
+| **AI プライバシー** | 標準サーバープロキシ `POST /api/ocr` 経由（Cloud Run 環境変数 `GEMINI_API_KEY`）。`ocr` / `ai-tag-cards` / `ai-briefing` / `ai-followup` 全4APIで `systemInstruction` 分離を実施し、構造化PII除外に加え自由記述のメール/URL/全角・国際電話/全角郵便番号を自動マスキング。 |
 
 ---
 
@@ -157,8 +157,8 @@
 - **Phase 3（完了）**：2本柱取込UI・ScanSnap表裏自動ペア・PDF対応・スマホネイティブカメラ・Gemini AI-OCR高速化＆自動分解・表記ゆれ正規化。
 - **Phase 4（完了）**：仮想ユーザー3名実地レビュー＆58件のバグ修正・UX改善。
 - **Phase 5（完了）**：Link×Card Cloud 化〜5人×20件（計100件）レビュー主要項目実装、Phase 1 個人プラン機能（AIカンペ・今日の3人・公開シルエットURL）、`subCards` 別名刺保持、Google Play 必須3ページ＆退会機能。
-- **Phase 6（完了）**：450件実機ブラウザ検証（PC & Android 390×844）＆5人100項目再監査に基づくP0/P1総仕上げ修正（同期軽量化・セキュリティ強化・マップ重積/力学整列修正・AI再連絡文文字化け修正・スマホUI崩れ解消・ガイド29機能化）。
+- **Phase 6（完了）**：450件実機ブラウザ検証（PC & Android 390×844）＆5人100項目再監査に基づくP0/P1＋再監査`[高]`総仕上げ修正（同期軽量化・760KB写真予算圧縮・`friends_only`公開遮断・Stored XSS防止・Firestoreキャッシュ完全消去・vCard折り返し修正・重複確認の別名刺直接統合・全絞込一括選択＆一括★/削除・JSON無損失マージ復元・全モーダル92dvh統一・オンデマンドフォント・ガイド31機能自動連動）。
 - **有料枠または大型リファクタが必要な残課題**：
   1. **有料枠が必要**：名刺画像の Cloud Storage 分離（GCP Blaze プラン化が必要）、追加メアドへの確認メール自動送信（外部メール送信サービスが必要。無料代替として相互名刺登録確認を実装済み）。
   2. **ルール変更＋独立5/5監査が必要**：3階層タグ定義・マップ配置座標・マイ名刺QRのクラウド同期、`allow get` の `resource == null` 見直し。
-  3. **超大型リファクタ（無料だが別タスク推奨）**：単一HTML＆Tailwind CDN の Vite 分割・事前ビルド＋完全SRI／厳格CSP（`'unsafe-inline'`撤廃）、SVG完全Canvas化、IndexedDBカード単位分割。
+  3. **超大型リファクタ（無料だが別タスク推奨）**：単一HTML＆Tailwind CDN の Vite 分割・事前ビルド＋完全SRI／厳格CSP（`'unsafe-inline'`撤廃）、SVG完全Canvas化、IndexedDBカード単位ストア分割。

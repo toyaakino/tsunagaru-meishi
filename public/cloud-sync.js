@@ -1,7 +1,8 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js';
-import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js';
 import {
   getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
+  terminate, clearIndexedDbPersistence,
   collection, doc, setDoc, addDoc, updateDoc, deleteDoc,
   query, where, onSnapshot, getDoc
 } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js';
@@ -338,10 +339,23 @@ function persistSyncMeta(uid = syncMeta.uid) {
 
 function resetSyncCache(uid = syncMeta.uid) {
   const prevUid = uid || syncMeta.uid;
-  if (prevUid) {
-    try { localStorage.removeItem(syncMetaStorageKey(prevUid)); } catch (_) {}
-  }
+  try {
+    if (prevUid) localStorage.removeItem(syncMetaStorageKey(prevUid));
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('linkcard_sync_meta_')) localStorage.removeItem(k);
+    }
+  } catch (_) {}
   loadSyncMeta('');
+}
+
+async function wipeFirestoreLocalCache() {
+  clearSubscriptions();
+  if (!db) return;
+  try {
+    await terminate(db);
+    await clearIndexedDbPersistence(db);
+  } catch (_) {}
 }
 
 function strHashFast(str) {
@@ -363,9 +377,12 @@ function imgSig(val) {
 function computeCardDigest(c) {
   if (!c) return '';
   const subs = (Array.isArray(c.subCards) ? c.subCards : []).slice(0, 10).map((sc) => [
-    sc?.id || '', sc?.company || '', sc?.title || '', sc?.branch || '', sc?.department || '',
-    sc?.phone || '', sc?.mobile || '', sc?.fax || '', sc?.email || '', sc?.memo || '',
-    sc?.createdAt || '', imgSig(sc?.photo), imgSig(sc?.photoBack)
+    sc?.id || '', sc?.company || '', sc?.companyKana || '', sc?.branch || '',
+    sc?.department || '', sc?.department2 || '', sc?.title || '', sc?.industry || '',
+    sc?.qualifications || '', sc?.phone || '', sc?.mobile || '', sc?.fax || '',
+    sc?.email || '', sc?.zip || '', sc?.address || '', sc?.url || '',
+    sc?.event || '', sc?.memo || '', sc?.createdAt || '',
+    imgSig(sc?.photo), imgSig(sc?.photoBack)
   ].join('^')).join('~');
   const cts = (Array.isArray(c.contacts) ? c.contacts : []).slice(0, 50)
     .map((ct) => `${ct?.id || ''}|${ct?.date || ''}|${ct?.type || ''}|${ct?.note || ''}|${ct?.place || ''}`).join('~');
@@ -448,6 +465,7 @@ function compressDataUrlForCloud(dataUrl, maxDim = 800, maxChars = CLOUD_PHOTO_M
 }
 
 async function buildFirestoreCardPayload(uid, c) {
+  const TOTAL_PHOTO_BUDGET = 760000; // Keep total Firestore doc comfortably below 1 MiB limit
   const [photo, photoBack, avatarPhoto] = await Promise.all([
     compressDataUrlForCloud(c.photo, 800, CLOUD_PHOTO_MAX_CHARS),
     compressDataUrlForCloud(c.photoBack, 800, CLOUD_PHOTO_MAX_CHARS),
@@ -468,14 +486,28 @@ async function buildFirestoreCardPayload(uid, c) {
     title: String(cr?.title || '').slice(0, 80)
   }));
   const rawSubs = (Array.isArray(c.subCards) ? c.subCards : []).slice(0, 10);
-  const subPhotoMaxChars = rawSubs.length > 5 ? 32000 : 55000;
-  const subPhotoMaxDim = rawSubs.length > 5 ? 500 : 600;
-  const safeSubCards = await Promise.all(rawSubs.map(async (sc) => {
-    const [sp, spb] = await Promise.all([
-      compressDataUrlForCloud(sc?.photo, subPhotoMaxDim, subPhotoMaxChars),
-      compressDataUrlForCloud(sc?.photoBack, subPhotoMaxDim, subPhotoMaxChars)
-    ]);
-    return {
+  let usedPhotoChars = photo.length + photoBack.length + avatarPhoto.length;
+  const subPhotoSlots = rawSubs.reduce((acc, sc) => acc + (sc?.photo ? 1 : 0) + (sc?.photoBack ? 1 : 0), 0);
+  const remainingForSubs = Math.max(0, TOTAL_PHOTO_BUDGET - usedPhotoChars);
+  const perSubBudget = subPhotoSlots > 0
+    ? Math.max(16000, Math.min(55000, Math.floor(remainingForSubs / subPhotoSlots)))
+    : 55000;
+  const subPhotoMaxDim = perSubBudget < 26000 ? 440 : (perSubBudget < 40000 ? 520 : 600);
+  const safeSubCards = [];
+  for (const sc of rawSubs) {
+    let sp = '';
+    let spb = '';
+    if (sc?.photo && usedPhotoChars + 8000 < TOTAL_PHOTO_BUDGET) {
+      const lim = Math.min(perSubBudget, TOTAL_PHOTO_BUDGET - usedPhotoChars);
+      sp = await compressDataUrlForCloud(sc.photo, subPhotoMaxDim, lim);
+      usedPhotoChars += sp.length;
+    }
+    if (sc?.photoBack && usedPhotoChars + 8000 < TOTAL_PHOTO_BUDGET) {
+      const lim = Math.min(perSubBudget, TOTAL_PHOTO_BUDGET - usedPhotoChars);
+      spb = await compressDataUrlForCloud(sc.photoBack, subPhotoMaxDim, lim);
+      usedPhotoChars += spb.length;
+    }
+    safeSubCards.push({
       id: String(sc?.id || '').slice(0, 64),
       company: String(sc?.company || '').slice(0, 120),
       companyKana: String(sc?.companyKana || '').slice(0, 120),
@@ -497,8 +529,8 @@ async function buildFirestoreCardPayload(uid, c) {
       photo: sp,
       photoBack: spb,
       createdAt: String(sc?.createdAt || todayStr()).slice(0, 40)
-    };
-  }));
+    });
+  }
   const safeSns = {
     x: String(c.sns?.x || '').slice(0, 240),
     instagram: String(c.sns?.instagram || '').slice(0, 240),
@@ -767,19 +799,26 @@ async function deleteRelationFromCloud(relId) {
 
 function updateSyncStatus(stateStr) {
   const el = document.getElementById('cloud-sync-status');
-  if (!el) return;
-  if (!cloud.user) { el.classList.add('hidden'); return; }
-  el.classList.remove('hidden');
+  const menuEl = document.getElementById('menu-cloud-sync-status');
+  if (!cloud.user) {
+    el?.classList.add('hidden');
+    if (menuEl) menuEl.textContent = '未ログイン（端末保存）';
+    return;
+  }
+  el?.classList.remove('hidden');
+  let txt = '';
   if (stateStr === 'syncing') {
-    el.textContent = '同期中…';
+    txt = '同期中…';
   } else if (stateStr === 'error') {
-    el.textContent = '一部未同期';
+    txt = '一部未同期';
   } else {
     const now = new Date();
     const hh = String(now.getHours()).padStart(2, '0');
     const mm = String(now.getMinutes()).padStart(2, '0');
-    el.textContent = `同期済 ${hh}:${mm}`;
+    txt = `同期済 ${hh}:${mm}`;
   }
+  if (el) el.textContent = txt;
+  if (menuEl) menuEl.textContent = `クラウド${txt}`;
 }
 
 async function runInChunks(items, chunkSize, fn) {
@@ -887,6 +926,8 @@ function scheduleAppRefresh(app) {
 function attachListeners(user) {
   clearSubscriptions();
   const uid = user.uid;
+  let cardsServerSyncedOnce = false;
+  let relsServerSyncedOnce = false;
 
   // Merge cloud cards into Link×Card state (keep local high-res photos when present, otherwise use cloud compressed photos)
   cloud.unsubs.push(onSnapshot(
@@ -894,8 +935,10 @@ function attachListeners(user) {
     (snap) => {
       const app = window.LinkCardApp;
       if (!app) return;
-      const st = app.getState();
       const fromCache = !!snap.metadata?.fromCache;
+      if (cardsServerSyncedOnce && !fromCache && snap.docChanges().length === 0) return;
+      if (!fromCache) cardsServerSyncedOnce = true;
+      const st = app.getState();
       const prevKnownCards = new Set(syncMeta.knownCloudCardIds);
       if (snap.empty) {
         if (!fromCache && prevKnownCards.size > 0) {
@@ -993,8 +1036,10 @@ function attachListeners(user) {
     (snap) => {
       const app = window.LinkCardApp;
       if (!app) return;
-      const st = app.getState();
       const fromCache = !!snap.metadata?.fromCache;
+      if (relsServerSyncedOnce && !fromCache && snap.docChanges().length === 0) return;
+      if (!fromCache) relsServerSyncedOnce = true;
+      const st = app.getState();
       const prevKnownRels = new Set(syncMeta.knownCloudRelIds);
       if (snap.empty) {
         if (!fromCache && prevKnownRels.size > 0) {
@@ -1818,15 +1863,18 @@ function bindCloudEvents() {
       'ログアウトします。\nこの端末内に保存されている名刺データも消去しますか？（共有PC・他人の端末の場合は「消去してログアウト」をおすすめします）',
       { title: 'ログアウト', okLabel: '消去してログアウト', altLabel: '残してログアウト', cancelLabel: '中止', danger: true }
     ) : true);
-    if (choice === null || choice === false) {
-      if (choice === null) return;
-    }
-    await signOut(auth);
+    if (choice === null) return;
+    const prevUid = cloud.user?.uid || syncMeta.uid;
     document.getElementById('modal-cloud-profile')?.classList.add('hidden');
     if (choice === true) {
-      await window.LinkCardApp?.clearLocalData?.();
-      toast('ログアウトし、この端末内の名刺データを消去しました');
+      resetSyncCache(prevUid);
+      await signOut(auth);
+      await window.LinkCardApp?.clearLocalData?.(prevUid);
+      await wipeFirestoreLocalCache();
+      toast('ログアウトし、この端末内の名刺データとキャッシュを消去しました');
+      setTimeout(() => { try { window.location.reload(); } catch (_) {} }, 900);
     } else {
+      await signOut(auth);
       toast('ログアウトしました');
     }
   });
@@ -2122,7 +2170,7 @@ function bindCloudEvents() {
   });
 }
 
-async function syncCardsBatch(cards = [], relations = []) {
+async function syncCardsBatch(cards = [], relations = [], opts = {}) {
   if (!cloud.user || !db) return;
   if (cloud.quotaExceeded) {
     updateSyncStatus('error');
@@ -2132,7 +2180,9 @@ async function syncCardsBatch(cards = [], relations = []) {
   const cardRes = await runInChunks(cards, 5, (c) => syncCardToCloud(c, { silent: true }));
   const relRes = await runInChunks(relations, 5, (r) => syncRelationToCloud(r, { silent: true }));
   updateSyncStatus(cardRes.fail === 0 && relRes.fail === 0 ? 'synced' : 'error');
-  await matchRegisteredCardsWithCloud();
+  if (!opts.skipMatch && window.LinkCardApp?.getState?.()?.view === 'share') {
+    await matchRegisteredCardsWithCloud();
+  }
 }
 
 async function deleteAllFromCloud(cards = [], relations = []) {
@@ -2172,10 +2222,13 @@ window.LinkCardCloud = {
   }),
   getMyCatalogStats: async () => apiFetch('/api/my-catalog-stats', { method: 'GET' }),
   deleteAccountAndAllData: async () => {
+    const prevUid = cloud.user?.uid || syncMeta.uid;
     await apiFetch('/api/account/delete', { method: 'POST', body: JSON.stringify({}) });
+    resetSyncCache(prevUid);
     try { await signOut(auth); } catch (_) {}
-    resetSyncCache();
-    await window.LinkCardApp?.clearLocalData?.();
+    await window.LinkCardApp?.clearLocalData?.(prevUid);
+    await wipeFirestoreLocalCache();
+    setTimeout(() => { try { window.location.reload(); } catch (_) {} }, 900);
     return true;
   },
   resetSyncCache,
@@ -2225,6 +2278,14 @@ async function bootCloud() {
     const fbApp = initializeApp(firebaseConfig);
     auth = getAuth(fbApp);
     try {
+      const redirRes = await getRedirectResult(auth);
+      if (redirRes?.user) {
+        toast(`${redirRes.user.displayName || 'ユーザー'}としてログインしました`);
+      }
+    } catch (redirErr) {
+      console.warn('Redirect sign-in result warning:', redirErr?.code || redirErr?.message);
+    }
+    try {
       db = initializeFirestore(fbApp, {
         localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
       }, firebaseConfig.firestoreDatabaseId);
@@ -2250,6 +2311,7 @@ async function bootCloud() {
         renderCloudAuthUI();
         renderCloudBadges();
         renderTeamCheckboxes([]);
+        updateSyncStatus('');
         return;
       }
       loadSyncMeta(user.uid);

@@ -6,6 +6,11 @@
 
 ## 2026-12-30
 
+### `5人再監査の[高]指摘＆公開前仕上げ8項目を一括修正`
+- **Security**: 公開カタログ `GET /u/:code` および `POST /api/public-catalog/:code/interest` を `mapVisibility === 'cards_auto'` のみ許可へ厳格化（`friends_only`・`private` は404遮断、共有タブ上に安全ロック案内を表示）。JSON復元経由のStored DOM-XSS対策として全カード/連絡履歴/職歴/別名刺/関係性IDを `sanitizeId()` で英数字限定検証＋残り25箇所のHTML属性 `esc()` 補間を徹底。消去ログアウトおよびアカウント削除時に `signOut` 前UID退避・全 `linkcard_sync_meta_*` 消去・`terminate`＋`clearIndexedDbPersistence` によるFirestoreキャッシュ完全消去・`await saveQueue()` を実装。`server.js` のレート制限キーをルートテンプレート単位化し、未保護GET 3APIへ `normalApiLimiter` 追加、`/api/ocr` の `systemInstruction` 分離、全角・国際電話/郵便番号のPIIマスキング強化、`Object.hasOwn` 保護、`matchUsersCache` 他ユーザー残留削除、未定義 `/api/*` のJSON 404返却を追加。
+- **Fixed**: 初回バナー「見本を消して始める」で見本5名のみを削除（自身の登録名刺を保持）、詳細画面削除時のクラウド `relations` 孤立解消、vCardのQuoted-Printable折り返し改行（`=\r?\n`→`''`）と厳密 `N:`/`N;` 判定修正、JSON上書き復元の設定ホワイトリスト修正（`followDaysFav`/`followDaysNormal`）、機能ガイド件数表示の自動連動（全7カテゴリ・31機能）、単発重複チェックの大文字メール/`subCards`/紹介元エッジ引継対応、一覧フィルタ開閉ラベル統一（`▼ 開く`）。
+- **Improved / Performance**: `public/cloud-sync.js` に合計760KB写真予算圧縮（`subCards` 10枚両面でもFirestore 1MiB上限を厳守）・`subCards` 全21項目ダイジェスト化・5枚チェックポイント時の `{ skipMatch: true }`・無変更 `onSnapshot` スキップ・`getRedirectResult` モバイル復帰処理を追加。`public/index.html` にIndexedDB接続キャッシュ・オンデマンドGoogle Fonts読込（`Zen Maru Gothic`/`IBM Plex Mono`含む全7書体対応＆起動軽量化）・全残りモーダルの `max-h-[92dvh] overscroll-contain` 統一・360px幅ヘッダーの同期ステータスをドロワーへミラー表示・重複確認モーダルへの「別名刺統合」直接統合ボタン追加・一覧「絞込全N件を選択」＋一括★重要/一括削除・JSONマージ復元の無損失化（`subCards`/`careers`/`sns`/`conversation`/タグ/メモ/仲の良さ優先＋クラウド同期）・AIカンペのコンテンツハッシュキャッシュ＆サーバー `regenSeed` 連携（表記「保存済みの案」）・`#toast` の `role="status"` 追加を実装。
+
 ### `公開前P0・P1バグ修正・同期軽量化・Androidスマホ最適化・セキュリティ強化を一括実装`
 - **Fixed (P0)**: AI再連絡文の文字化けバグ（`split(/[\s　]+/)`・`replace(/\[お名前\]/g, surname)`）、ログアウト／退会時の `clearLocalData()` `ReferenceError`（`renderAiOcrStatus()` へ修正＆関連 `localStorage`・同期キャッシュ完全消去）、`swapSubCardToMain` のメモ・登録日消失バグ、人物マップの89枚超ノード重積（動的無制限リング化）・`btn-graph-force` の `fromId`/`toId` 参照バグ＆非同期分割整列・CSS変数キャッシュ＆120ノード超LOD軽量化・ドラッグ直接 `transform` 更新。
 - **Performance (P0)**: `public/cloud-sync.js` に Firestore `persistentLocalCache`（複数タブ対応）を有効化。ダイジェスト比較による差分同期・事前 `getDoc` 撤廃・不要 `deleteDoc` スキップ・`subCards` 上限の10枚統一（動的写真圧縮予算）・他端末削除のゾンビ復活防止・`onSnapshot` 再描画デバウンス・写真バックフィル3並列化・`match-users` の共有タブ限定発火を実装。
