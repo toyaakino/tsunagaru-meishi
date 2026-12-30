@@ -1,7 +1,8 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js';
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js';
 import {
-  getFirestore, collection, doc, setDoc, addDoc, updateDoc, deleteDoc,
+  getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
+  collection, doc, setDoc, addDoc, updateDoc, deleteDoc,
   query, where, onSnapshot, getDoc
 } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js';
 
@@ -216,6 +217,16 @@ async function signInWithGoogle() {
   } catch (err) {
     console.error('Google Sign-In error:', err);
     const code = err?.code || '';
+    const isMobileUA = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+    if (code === 'auth/popup-blocked' && isMobileUA) {
+      try {
+        toast('ログイン画面へ移動します...');
+        await signInWithRedirect(auth, new GoogleAuthProvider());
+        return null;
+      } catch (redirErr) {
+        console.error('Google Redirect Sign-In error:', redirErr);
+      }
+    }
     if (['auth/popup-blocked', 'auth/popup-closed-by-user', 'auth/cancelled-popup-request', 'auth/unauthorized-domain'].includes(code)) {
       const msg = document.getElementById('auth-fallback-msg');
       if (msg) {
@@ -265,6 +276,125 @@ function clearSubscriptions() {
 const CLOUD_PHOTO_MAX_CHARS = 140000;
 const CLOUD_AVATAR_MAX_CHARS = 45000;
 const backfilledPhotoIds = new Set();
+
+// Differential sync metadata cache (cuts redundant getDoc / deleteDoc / unchanged writes)
+const syncMeta = {
+  uid: '',
+  knownCloudCardIds: new Set(),
+  knownSharedCardIds: new Set(),
+  knownTeamCardKeys: new Set(),
+  cardDigests: new Map(),
+  knownCloudRelIds: new Set(),
+  relDigests: new Map()
+};
+let syncMetaSaveTimer = null;
+
+function syncMetaStorageKey(uid) {
+  return `linkcard_sync_meta_${uid}`;
+}
+
+function loadSyncMeta(uid) {
+  syncMeta.uid = uid || '';
+  syncMeta.knownCloudCardIds.clear();
+  syncMeta.knownSharedCardIds.clear();
+  syncMeta.knownTeamCardKeys.clear();
+  syncMeta.cardDigests.clear();
+  syncMeta.knownCloudRelIds.clear();
+  syncMeta.relDigests.clear();
+  if (!uid) return;
+  try {
+    const raw = localStorage.getItem(syncMetaStorageKey(uid));
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed.cards)) parsed.cards.forEach((id) => syncMeta.knownCloudCardIds.add(id));
+    if (Array.isArray(parsed.shared)) parsed.shared.forEach((id) => syncMeta.knownSharedCardIds.add(id));
+    if (Array.isArray(parsed.teams)) parsed.teams.forEach((k) => syncMeta.knownTeamCardKeys.add(k));
+    if (parsed.cardDigests && typeof parsed.cardDigests === 'object') {
+      Object.entries(parsed.cardDigests).forEach(([k, v]) => syncMeta.cardDigests.set(k, v));
+    }
+    if (Array.isArray(parsed.rels)) parsed.rels.forEach((id) => syncMeta.knownCloudRelIds.add(id));
+    if (parsed.relDigests && typeof parsed.relDigests === 'object') {
+      Object.entries(parsed.relDigests).forEach(([k, v]) => syncMeta.relDigests.set(k, v));
+    }
+  } catch (_) {}
+}
+
+function persistSyncMeta(uid = syncMeta.uid) {
+  if (!uid) return;
+  clearTimeout(syncMetaSaveTimer);
+  syncMetaSaveTimer = setTimeout(() => {
+    try {
+      localStorage.setItem(syncMetaStorageKey(uid), JSON.stringify({
+        cards: [...syncMeta.knownCloudCardIds],
+        shared: [...syncMeta.knownSharedCardIds],
+        teams: [...syncMeta.knownTeamCardKeys],
+        cardDigests: Object.fromEntries(syncMeta.cardDigests),
+        rels: [...syncMeta.knownCloudRelIds],
+        relDigests: Object.fromEntries(syncMeta.relDigests)
+      }));
+    } catch (_) {}
+  }, 400);
+}
+
+function resetSyncCache(uid = syncMeta.uid) {
+  const prevUid = uid || syncMeta.uid;
+  if (prevUid) {
+    try { localStorage.removeItem(syncMetaStorageKey(prevUid)); } catch (_) {}
+  }
+  loadSyncMeta('');
+}
+
+function strHashFast(str) {
+  let h = 2166136261;
+  const s = String(str || '');
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(36);
+}
+
+function imgSig(val) {
+  const s = String(val || '');
+  if (!s) return '0';
+  return `${s.length}:${strHashFast(s.slice(0, 64) + s.slice(-64))}`;
+}
+
+function computeCardDigest(c) {
+  if (!c) return '';
+  const subs = (Array.isArray(c.subCards) ? c.subCards : []).slice(0, 10).map((sc) => [
+    sc?.id || '', sc?.company || '', sc?.title || '', sc?.branch || '', sc?.department || '',
+    sc?.phone || '', sc?.mobile || '', sc?.fax || '', sc?.email || '', sc?.memo || '',
+    sc?.createdAt || '', imgSig(sc?.photo), imgSig(sc?.photoBack)
+  ].join('^')).join('~');
+  const cts = (Array.isArray(c.contacts) ? c.contacts : []).slice(0, 50)
+    .map((ct) => `${ct?.id || ''}|${ct?.date || ''}|${ct?.type || ''}|${ct?.note || ''}|${ct?.place || ''}`).join('~');
+  const crs = (Array.isArray(c.careers) ? c.careers : []).slice(0, 20)
+    .map((cr) => `${cr?.id || ''}|${cr?.date || ''}|${cr?.company || ''}|${cr?.title || ''}`).join('~');
+  return strHashFast([
+    c.name || '', c.kana || '', (c.aliases || []).join(','),
+    c.company || '', c.companyKana || '', c.branch || '', c.department || '', c.department2 || '',
+    c.title || '', c.qualifications || '', c.industry || '',
+    c.phone || '', c.mobile || '', c.fax || '', c.email || '', c.zip || '', c.address || '', c.url || '',
+    c.event || '', c.memo || '', c.memoPublic || '',
+    (c.roleTags || []).join(','), (c.traits || []).join(','), (c.specialties || []).join(','),
+    c.warmth || '', c.authority || '', (c.myRels || []).join(','), c.myRelNote || '',
+    c.favorite ? '1' : '0', c.shareLevel || 'private', (c.teamIds || []).join(','),
+    c.createdAt || '', c.lastContactAt || '',
+    imgSig(c.photo), imgSig(c.photoBack), imgSig(c.avatarPhoto),
+    c.sns?.x || '', c.sns?.instagram || '', c.sns?.facebook || '', c.sns?.linkedin || '',
+    c.conversation?.hobby || '', c.conversation?.hometown || '', c.conversation?.food || '', c.conversation?.gift || '',
+    cts, crs, subs,
+    (cloud.profile?.displayName || cloud.user?.displayName || '')
+  ].join('\u0001'));
+}
+
+function computeRelDigest(r) {
+  if (!r) return '';
+  return strHashFast([
+    r.fromId || '', r.toId || '', r.type || '', r.customLabel || r.label || '', r.note || '', r.isPlanned ? '1' : '0'
+  ].join('\u0001'));
+}
 
 function isSafeImageDataUrl(val) {
   return typeof val === 'string' && (
@@ -337,11 +467,13 @@ async function buildFirestoreCardPayload(uid, c) {
     company: String(cr?.company || '').slice(0, 120),
     title: String(cr?.title || '').slice(0, 80)
   }));
-  const rawSubs = (Array.isArray(c.subCards) ? c.subCards : []).slice(0, 6);
+  const rawSubs = (Array.isArray(c.subCards) ? c.subCards : []).slice(0, 10);
+  const subPhotoMaxChars = rawSubs.length > 5 ? 32000 : 55000;
+  const subPhotoMaxDim = rawSubs.length > 5 ? 500 : 600;
   const safeSubCards = await Promise.all(rawSubs.map(async (sc) => {
     const [sp, spb] = await Promise.all([
-      compressDataUrlForCloud(sc?.photo, 600, 60000),
-      compressDataUrlForCloud(sc?.photoBack, 600, 60000)
+      compressDataUrlForCloud(sc?.photo, subPhotoMaxDim, subPhotoMaxChars),
+      compressDataUrlForCloud(sc?.photoBack, subPhotoMaxDim, subPhotoMaxChars)
     ]);
     return {
       id: String(sc?.id || '').slice(0, 64),
@@ -444,19 +576,39 @@ async function syncCardToCloud(c, opts = {}) {
   if (!cloud.user || !db || !c?.id) return false;
   if (cloud.quotaExceeded) return false;
   const uid = cloud.user.uid;
+  const digest = computeCardDigest(c);
+  if (!opts.force && syncMeta.knownCloudCardIds.has(c.id) && syncMeta.cardDigests.get(c.id) === digest) {
+    return 'skipped';
+  }
   const docId = cardDocIdFor(uid, c.id);
   const cardRef = doc(db, 'cards', docId);
   const payload = await buildFirestoreCardPayload(uid, c);
   try {
-    const existing = await getDoc(cardRef);
-    if (existing.exists()) {
-      const { ownerId: _o, createdAt: _c, ...upd } = payload;
-      await updateDoc(cardRef, upd);
+    if (syncMeta.knownCloudCardIds.has(c.id)) {
+      try {
+        const { ownerId: _o, createdAt: _c, ...upd } = payload;
+        await updateDoc(cardRef, upd);
+      } catch (updErr) {
+        if (updErr?.code === 'not-found') {
+          await setDoc(cardRef, payload);
+        } else {
+          throw updErr;
+        }
+      }
     } else {
-      await setDoc(cardRef, payload);
+      try {
+        await setDoc(cardRef, payload);
+      } catch (setErr) {
+        if (setErr?.code === 'permission-denied') {
+          const { ownerId: _o, createdAt: _c, ...upd } = payload;
+          await updateDoc(cardRef, upd);
+        } else {
+          throw setErr;
+        }
+      }
     }
 
-    // Sync ① Silhouette / ② Public OK projection
+    // Sync ① Silhouette / ② Public OK projection (delete ONLY if previously known to exist)
     const sharedRef = doc(db, 'sharedNodes', `${uid}_${c.id}`);
     if (payload.shareLevel === 'silhouette' || payload.shareLevel === 'public_ok') {
       const isSil = payload.shareLevel === 'silhouette';
@@ -480,14 +632,17 @@ async function syncCardToCloud(c, opts = {}) {
         memoPublic: payload.memoPublic.slice(0, 240),
         updatedAt: todayStr()
       });
-    } else {
+      syncMeta.knownSharedCardIds.add(c.id);
+    } else if (syncMeta.knownSharedCardIds.has(c.id)) {
       await deleteDoc(sharedRef).catch(() => {});
+      syncMeta.knownSharedCardIds.delete(c.id);
     }
 
-    // Sync ③ Team Merged Map cards
+    // Sync ③ Team Merged Map cards (delete ONLY if previously known to exist)
     const selectedTeams = new Set(payload.teamIds || []);
     for (const t of cloud.teams) {
       const tcRef = doc(db, 'teamCards', `${t.id}_${uid}_${c.id}`);
+      const tk = `${t.id}_${c.id}`;
       if (selectedTeams.has(t.id)) {
         await setDoc(tcRef, {
           teamId: t.id,
@@ -503,10 +658,15 @@ async function syncCardToCloud(c, opts = {}) {
           memoPublic: payload.memoPublic.slice(0, 240),
           updatedAt: todayStr()
         });
-      } else {
+        syncMeta.knownTeamCardKeys.add(tk);
+      } else if (syncMeta.knownTeamCardKeys.has(tk)) {
         await deleteDoc(tcRef).catch(() => {});
+        syncMeta.knownTeamCardKeys.delete(tk);
       }
     }
+    syncMeta.knownCloudCardIds.add(c.id);
+    syncMeta.cardDigests.set(c.id, digest);
+    persistSyncMeta(uid);
     return true;
   } catch (err) {
     if (!opts.silent) handleFirestoreError(err, OperationType.WRITE, `cards/${docId}`);
@@ -520,12 +680,20 @@ async function deleteCardFromCloud(c) {
   const uid = cloud.user.uid;
   try {
     await deleteDoc(doc(db, 'cards', cardDocIdFor(uid, c.id))).catch(() => {});
-    await deleteDoc(doc(db, 'cards', c.id)).catch(() => {});
-    await deleteDoc(doc(db, 'sharedNodes', `${uid}_${c.id}`)).catch(() => {});
-    for (const t of cloud.teams) {
-      await deleteDoc(doc(db, 'teamCards', `${t.id}_${uid}_${c.id}`)).catch(() => {});
-      await deleteDoc(doc(db, 'teamCards', `${t.id}_${c.id}`)).catch(() => {});
+    if (syncMeta.knownSharedCardIds.has(c.id)) {
+      await deleteDoc(doc(db, 'sharedNodes', `${uid}_${c.id}`)).catch(() => {});
     }
+    for (const t of cloud.teams) {
+      const tk = `${t.id}_${c.id}`;
+      if (syncMeta.knownTeamCardKeys.has(tk)) {
+        await deleteDoc(doc(db, 'teamCards', `${t.id}_${uid}_${c.id}`)).catch(() => {});
+        syncMeta.knownTeamCardKeys.delete(tk);
+      }
+    }
+    syncMeta.knownCloudCardIds.delete(c.id);
+    syncMeta.cardDigests.delete(c.id);
+    syncMeta.knownSharedCardIds.delete(c.id);
+    persistSyncMeta(uid);
   } catch (err) {
     handleFirestoreError(err, OperationType.DELETE, `cards/${c.id}`);
   }
@@ -533,7 +701,12 @@ async function deleteCardFromCloud(c) {
 
 async function syncRelationToCloud(r, opts = {}) {
   if (!cloud.user || !db || !r?.id || r.fromId === r.toId) return true;
+  if (cloud.quotaExceeded) return false;
   const uid = cloud.user.uid;
+  const digest = computeRelDigest(r);
+  if (!opts.force && syncMeta.knownCloudRelIds.has(r.id) && syncMeta.relDigests.get(r.id) === digest) {
+    return 'skipped';
+  }
   const docId = relDocIdFor(uid, r.id);
   const relRef = doc(db, 'relations', docId);
   const payload = {
@@ -548,13 +721,29 @@ async function syncRelationToCloud(r, opts = {}) {
     createdAt: todayStr()
   };
   try {
-    const existing = await getDoc(relRef);
-    if (existing.exists()) {
-      const { ownerId: _o, createdAt: _c, ...upd } = payload;
-      await updateDoc(relRef, upd);
+    if (syncMeta.knownCloudRelIds.has(r.id)) {
+      try {
+        const { ownerId: _o, createdAt: _c, ...upd } = payload;
+        await updateDoc(relRef, upd);
+      } catch (updErr) {
+        if (updErr?.code === 'not-found') await setDoc(relRef, payload);
+        else throw updErr;
+      }
     } else {
-      await setDoc(relRef, payload);
+      try {
+        await setDoc(relRef, payload);
+      } catch (setErr) {
+        if (setErr?.code === 'permission-denied') {
+          const { ownerId: _o, createdAt: _c, ...upd } = payload;
+          await updateDoc(relRef, upd);
+        } else {
+          throw setErr;
+        }
+      }
     }
+    syncMeta.knownCloudRelIds.add(r.id);
+    syncMeta.relDigests.set(r.id, digest);
+    persistSyncMeta(uid);
     return true;
   } catch (err) {
     if (!opts.silent) handleFirestoreError(err, OperationType.WRITE, `relations/${docId}`);
@@ -568,7 +757,9 @@ async function deleteRelationFromCloud(relId) {
   const uid = cloud.user.uid;
   try {
     await deleteDoc(doc(db, 'relations', relDocIdFor(uid, relId))).catch(() => {});
-    await deleteDoc(doc(db, 'relations', relId)).catch(() => {});
+    syncMeta.knownCloudRelIds.delete(relId);
+    syncMeta.relDigests.delete(relId);
+    persistSyncMeta(uid);
   } catch (err) {
     handleFirestoreError(err, OperationType.DELETE, `relations/${relId}`);
   }
@@ -681,6 +872,18 @@ async function ensureUserProfile(user) {
   }
 }
 
+let snapshotRefreshTimer = null;
+function scheduleAppRefresh(app) {
+  clearTimeout(snapshotRefreshTimer);
+  snapshotRefreshTimer = setTimeout(() => {
+    snapshotRefreshTimer = null;
+    try {
+      app.save(false);
+      app.refreshAll();
+    } catch (_) {}
+  }, 180);
+}
+
 function attachListeners(user) {
   clearSubscriptions();
   const uid = user.uid;
@@ -689,13 +892,23 @@ function attachListeners(user) {
   cloud.unsubs.push(onSnapshot(
     query(collection(db, 'cards'), where('ownerId', '==', uid)),
     (snap) => {
-      if (snap.empty) {
-        scheduleMatchRegisteredCards();
-        return;
-      }
       const app = window.LinkCardApp;
       if (!app) return;
       const st = app.getState();
+      const fromCache = !!snap.metadata?.fromCache;
+      const prevKnownCards = new Set(syncMeta.knownCloudCardIds);
+      if (snap.empty) {
+        if (!fromCache && prevKnownCards.size > 0) {
+          st.cards = st.cards.filter((c) => !prevKnownCards.has(c.id));
+          syncMeta.knownCloudCardIds.clear();
+          syncMeta.knownSharedCardIds.clear();
+          syncMeta.knownTeamCardKeys.clear();
+          syncMeta.cardDigests.clear();
+          persistSyncMeta(uid);
+          scheduleAppRefresh(app);
+        }
+        return;
+      }
       const localById = new Map(st.cards.map((c) => [c.id, c]));
       const needsPhotoBackfill = [];
       const mergedMap = new Map();
@@ -713,7 +926,7 @@ function attachListeners(user) {
             needsPhotoBackfill.push(local);
           }
         }
-        mergedMap.set(localId, app.migrateCard({
+        const mergedCard = app.migrateCard({
           ...(local || {}),
           ...remote,
           aliases: Array.isArray(remote.aliases) ? remote.aliases : (local?.aliases || []),
@@ -730,20 +943,45 @@ function attachListeners(user) {
             : (local?.subCards || []),
           sns: { ...(local?.sns || {}), ...(remote.sns || {}) },
           conversation: { ...(local?.conversation || {}), ...(remote.conversation || {}) }
-        }));
+        });
+        mergedMap.set(localId, mergedCard);
+        syncMeta.knownCloudCardIds.add(localId);
+        syncMeta.cardDigests.set(localId, computeCardDigest(mergedCard));
+        if (mergedCard.shareLevel === 'silhouette' || mergedCard.shareLevel === 'public_ok') {
+          syncMeta.knownSharedCardIds.add(localId);
+        } else {
+          syncMeta.knownSharedCardIds.delete(localId);
+        }
+        if (Array.isArray(mergedCard.teamIds)) {
+          mergedCard.teamIds.forEach((tid) => syncMeta.knownTeamCardKeys.add(`${tid}_${localId}`));
+        }
       });
       const merged = [...mergedMap.values()];
       const remoteIds = new Set(merged.map((c) => c.id));
-      const localOnly = st.cards.filter((c) => !remoteIds.has(c.id));
-      st.cards = [...merged, ...localOnly];
-      app.save(false);
-      app.refreshAll();
-      scheduleMatchRegisteredCards();
-      if (needsPhotoBackfill.length) {
-        (async () => {
-          for (const card of needsPhotoBackfill) {
-            await syncCardToCloud(card, { silent: true });
+      // When reading live server state, drop cards that were previously synced but removed on another device (prevents zombie resurrection)
+      if (!fromCache) {
+        for (const oldId of prevKnownCards) {
+          if (!remoteIds.has(oldId)) {
+            syncMeta.knownCloudCardIds.delete(oldId);
+            syncMeta.cardDigests.delete(oldId);
+            syncMeta.knownSharedCardIds.delete(oldId);
           }
+        }
+      }
+      const localOnly = st.cards.filter((c) => {
+        if (remoteIds.has(c.id)) return false;
+        if (!fromCache && prevKnownCards.has(c.id)) return false;
+        return true;
+      });
+      st.cards = [...merged, ...localOnly];
+      persistSyncMeta(uid);
+      scheduleAppRefresh(app);
+      if (st.view === 'share') {
+        scheduleMatchRegisteredCards();
+      }
+      if (needsPhotoBackfill.length && !cloud.quotaExceeded) {
+        (async () => {
+          await runInChunks(needsPhotoBackfill, 3, (card) => syncCardToCloud(card, { silent: true, force: true }));
         })();
       }
     },
@@ -753,22 +991,48 @@ function attachListeners(user) {
   cloud.unsubs.push(onSnapshot(
     query(collection(db, 'relations'), where('ownerId', '==', uid)),
     (snap) => {
-      if (snap.empty) return;
       const app = window.LinkCardApp;
       if (!app) return;
       const st = app.getState();
+      const fromCache = !!snap.metadata?.fromCache;
+      const prevKnownRels = new Set(syncMeta.knownCloudRelIds);
+      if (snap.empty) {
+        if (!fromCache && prevKnownRels.size > 0) {
+          st.relations = st.relations.filter((r) => !prevKnownRels.has(r.id));
+          syncMeta.knownCloudRelIds.clear();
+          syncMeta.relDigests.clear();
+          persistSyncMeta(uid);
+          scheduleAppRefresh(app);
+        }
+        return;
+      }
       const relMap = new Map();
       snap.docs.forEach((d) => {
         const raw = d.data();
         const localId = extractLocalId(d.id, uid, raw.relId);
-        relMap.set(localId, { ...raw, id: localId, customLabel: raw.label || '' });
+        const relObj = { ...raw, id: localId, customLabel: raw.label || '' };
+        relMap.set(localId, relObj);
+        syncMeta.knownCloudRelIds.add(localId);
+        syncMeta.relDigests.set(localId, computeRelDigest(relObj));
       });
       const remoteRels = [...relMap.values()];
       const remoteIds = new Set(remoteRels.map((r) => r.id));
-      const localOnly = st.relations.filter((r) => !remoteIds.has(r.id));
+      if (!fromCache) {
+        for (const oldId of prevKnownRels) {
+          if (!remoteIds.has(oldId)) {
+            syncMeta.knownCloudRelIds.delete(oldId);
+            syncMeta.relDigests.delete(oldId);
+          }
+        }
+      }
+      const localOnly = st.relations.filter((r) => {
+        if (remoteIds.has(r.id)) return false;
+        if (!fromCache && prevKnownRels.has(r.id)) return false;
+        return true;
+      });
       st.relations = [...remoteRels, ...localOnly];
-      app.save(false);
-      app.refreshAll();
+      persistSyncMeta(uid);
+      scheduleAppRefresh(app);
     },
     (err) => handleFirestoreError(err, OperationType.LIST, 'relations')
   ));
@@ -1910,9 +2174,11 @@ window.LinkCardCloud = {
   deleteAccountAndAllData: async () => {
     await apiFetch('/api/account/delete', { method: 'POST', body: JSON.stringify({}) });
     try { await signOut(auth); } catch (_) {}
+    resetSyncCache();
     await window.LinkCardApp?.clearLocalData?.();
     return true;
   },
+  resetSyncCache,
   getTeams: () => cloud.teams || [],
   getPublicMapInfoForCard,
   openCardPublicMap,
@@ -1958,13 +2224,20 @@ async function bootCloud() {
     window.dispatchEvent(new CustomEvent('linkcard:cloudstate'));
     const fbApp = initializeApp(firebaseConfig);
     auth = getAuth(fbApp);
-    db = getFirestore(fbApp, firebaseConfig.firestoreDatabaseId);
+    try {
+      db = initializeFirestore(fbApp, {
+        localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+      }, firebaseConfig.firestoreDatabaseId);
+    } catch (_) {
+      db = getFirestore(fbApp, firebaseConfig.firestoreDatabaseId);
+    }
 
     onAuthStateChanged(auth, async (user) => {
       cloud.user = user;
       window.dispatchEvent(new CustomEvent('linkcard:cloudstate'));
       if (!user) {
         clearSubscriptions();
+        loadSyncMeta('');
         cloud.profile = null;
         cloud.quotaExceeded = false;
         quotaToastShown = false;
@@ -1979,6 +2252,7 @@ async function bootCloud() {
         renderTeamCheckboxes([]);
         return;
       }
+      loadSyncMeta(user.uid);
       renderCloudAuthUI();
       await ensureUserProfile(user);
       attachListeners(user);

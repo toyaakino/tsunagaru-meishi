@@ -6,6 +6,12 @@
 
 ## 2026-12-30
 
+### `公開前P0・P1バグ修正・同期軽量化・Androidスマホ最適化・セキュリティ強化を一括実装`
+- **Fixed (P0)**: AI再連絡文の文字化けバグ（`split(/[\s　]+/)`・`replace(/\[お名前\]/g, surname)`）、ログアウト／退会時の `clearLocalData()` `ReferenceError`（`renderAiOcrStatus()` へ修正＆関連 `localStorage`・同期キャッシュ完全消去）、`swapSubCardToMain` のメモ・登録日消失バグ、人物マップの89枚超ノード重積（動的無制限リング化）・`btn-graph-force` の `fromId`/`toId` 参照バグ＆非同期分割整列・CSS変数キャッシュ＆120ノード超LOD軽量化・ドラッグ直接 `transform` 更新。
+- **Performance (P0)**: `public/cloud-sync.js` に Firestore `persistentLocalCache`（複数タブ対応）を有効化。ダイジェスト比較による差分同期・事前 `getDoc` 撤廃・不要 `deleteDoc` スキップ・`subCards` 上限の10枚統一（動的写真圧縮予算）・他端末削除のゾンビ復活防止・`onSnapshot` 再描画デバウンス・写真バックフィル3並列化・`match-users` の共有タブ限定発火を実装。
+- **Security (P0)**: `server.js` のUID別レート制限を `requireAuth` 後ろへ移動（`/api` 全体の粗いIP防波堤も設置）、AI 3API（`ai-tag-cards`/`ai-briefing`/`ai-followup`）の自由記述PIIマスキング（メール/URL/郵便番号/電話）＆ `systemInstruction` 分離、公開カタログ `GET /u/:code` の `private` 404保護・相対CTA化・`data-*` 属性参照化、`POST /api/public-catalog/:code/interest` の `sharedNodes` 所有者検証＆DB側 `roleLabel` 使用＆マップ上限200件、`POST /api/account/delete` の `matchUsersCache` 削除・リフレッシュトークン失効・削除エラー厳格化。クライアント側でJSON上書き復元 `settings` ホワイトリスト化、アプリロック変更/解除時の現行パスコード確認、vCard改行サニタイズを追加。
+- **Improved / Fixed (P1)**: Androidスマホ（`390×844`）で「今日連絡すべき3人」を縦積みレイアウトへ修正し連絡済み時の即時再描画に対応、右下FABの一括処理バー表示中非表示＆直接カメラ起動＆下部余白 `pb-36` 拡張、トースト位置調整（`bottom-36`）、仲の良さ3択ボタン・共有統計ラベルの `whitespace-nowrap` 1行化、主要モーダル `max-h-[92dvh] overscroll-contain` 化、重複確認・マップ統合の表記を「①／②」へ統一、AIカンペのキャッシュ化＆バリエーション回転、未ログイン時の公開プレビュー誤遷移防止、一括AI-OCRの5枚ごとチェックポイント保存＆共通仲の良さ継承、単発保存時の重複統合確認、Eight CSVのゼロ埋めなし日付対応＆24列プレビュー、機能ガイドへの最新5機能＋SVG図解追記（計29機能）。
+
 ### `Google Play 審査必須3ページ（プライバシーポリシー・利用規約・アカウント削除）＆アプリ内アカウント完全削除を実装`
 - **Added**: 審査必須の公開Webページ3種を `server.js` に実装：`/privacy`（プライバシーポリシー）、`/terms`（利用規約）、`/delete-account`（アカウントおよびデータ削除のご案内）。
 - **Added**: Google Play アカウント削除ポリシー準拠のセルフサービス削除API `POST /api/account/delete`（認証必須・名刺/関係性/共有ノード/チーム/統計/プロフィール/Authアカウントを完全削除）と、左スライドメニュー下部の規約リンク＆「アカウントと全データを削除」（2段階確認付き）を実装。
