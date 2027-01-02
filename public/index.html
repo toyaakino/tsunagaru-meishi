@@ -3499,27 +3499,10 @@
       }
 
       const VALID_VIEWS = ['list', 'graph', 'share', 'scan', 'insights', 'guide'];
-      let exitRearmTimer = null;
-      let exitPromptUntil = 0;
       const openModalSet = new Set();
       const openModalOrder = [];
       const getOpenTrackedModals = () => Array.from(document.querySelectorAll('.sheet-backdrop, #modal-lightbox, #modal-camera'))
         .filter((el) => !el.classList.contains('hidden'));
-      function armAppHistoryGuard() {
-        clearTimeout(exitRearmTimer);
-        exitRearmTimer = null;
-        exitPromptUntil = 0;
-        try {
-          const st = history.state;
-          const v = state.view || 'list';
-          if (!st) {
-            history.replaceState({ lc: 'root', view: v }, '', `#${v}`);
-            history.pushState({ lc: 'app', view: v }, '', `#${v}`);
-          } else if (st.lc === 'root') {
-            history.pushState({ lc: 'app', view: v }, '', `#${v}`);
-          }
-        } catch (_) {}
-      }
 
       function setView(view, opts = {}) {
         const prevView = state.view || 'list';
@@ -3527,18 +3510,17 @@
         if (nextView !== 'guide') state.lastNonGuideView = nextView;
         state.view = nextView;
         if (!opts.skipHistory) {
-          clearTimeout(exitRearmTimer);
-          exitRearmTimer = null;
-          exitPromptUntil = 0;
           try {
             const curState = history.state;
             const targetHash = `#${nextView}`;
-            if (!curState || curState.lc === 'root') {
+            if (!curState) {
               history.replaceState({ lc: 'root', view: prevView }, '', `#${prevView}`);
-              history.pushState({ lc: 'app', view: nextView }, '', targetHash);
-            } else if (curState.lc === 'modal' && getOpenTrackedModals().length === 0) {
-              history.replaceState({ lc: 'app', view: nextView }, '', targetHash);
-            } else if (curState.view !== nextView || location.hash !== targetHash) {
+            }
+            if (curState && curState.lc === 'modal' && getOpenTrackedModals().length === 0) {
+              if (nextView !== curState.view) {
+                history.replaceState({ lc: 'app', view: nextView }, '', targetHash);
+              }
+            } else if (nextView !== prevView || (history.state && history.state.view !== nextView)) {
               history.pushState({ lc: 'app', view: nextView }, '', targetHash);
             }
           } catch (_) {}
@@ -11053,33 +11035,58 @@
           top.classList.add('hidden');
         };
 
-        // Track all modal open/close transitions (including cloud-sync.js modals) and push history entries so mobile Back closes modals instead of the app
+        // Track all modal open/close transitions (including cloud-sync.js modals) and sync history entries cleanly
         const trackedModals = Array.from(document.querySelectorAll('.sheet-backdrop, #modal-lightbox, #modal-camera'));
+        const closedByPopstateSet = new WeakSet();
+        let suppressSilentBackCount = 0;
+
         const modalObserver = new MutationObserver((mutations) => {
-          for (const m of mutations) {
-            const el = m.target;
+          const touched = new Set();
+          for (const m of mutations) touched.add(m.target);
+          const openedEls = [];
+          const closedEls = [];
+          for (const el of touched) {
             const isNowOpen = !el.classList.contains('hidden');
             const wasOpen = openModalSet.has(el);
             if (isNowOpen && !wasOpen) {
               openModalSet.add(el);
               openModalOrder.push(el);
-              armAppHistoryGuard();
-              try {
-                const cur = history.state;
-                const v = state.view || 'list';
-                const hash = location.hash || `#${v}`;
-                if (cur && cur.lc === 'modal' && openModalOrder.length === 1) {
-                  history.replaceState({ lc: 'modal', modalId: el.id, view: v }, '', hash);
-                } else {
-                  history.pushState({ lc: 'modal', modalId: el.id, view: v }, '', hash);
-                }
-              } catch (_) {}
+              openedEls.push(el);
             } else if (!isNowOpen && wasOpen) {
               openModalSet.delete(el);
               const idx = openModalOrder.indexOf(el);
               if (idx >= 0) openModalOrder.splice(idx, 1);
+              closedEls.push(el);
             }
           }
+
+          let uiClosedCount = 0;
+          for (const el of closedEls) {
+            if (closedByPopstateSet.has(el)) closedByPopstateSet.delete(el);
+            else uiClosedCount++;
+          }
+
+          try {
+            const v = state.view || 'list';
+            const hash = location.hash || `#${v}`;
+            if (openedEls.length > 0) {
+              if (!history.state) history.replaceState({ lc: 'root', view: v }, '', hash);
+              if (uiClosedCount > 0 && history.state && history.state.lc === 'modal') {
+                history.replaceState({ lc: 'modal', modalId: openedEls[0].id, view: v }, '', hash);
+                for (let i = 1; i < openedEls.length; i++) {
+                  history.pushState({ lc: 'modal', modalId: openedEls[i].id, view: v }, '', hash);
+                }
+              } else {
+                for (const el of openedEls) {
+                  history.pushState({ lc: 'modal', modalId: el.id, view: v }, '', hash);
+                }
+              }
+            } else if (uiClosedCount > 0 && history.state && history.state.lc === 'modal') {
+              // Remove closed modal entry immediately so Android back-swipe never previews the same screen twice
+              suppressSilentBackCount++;
+              history.back();
+            }
+          } catch (_) {}
         });
         trackedModals.forEach((el) => {
           if (!el.classList.contains('hidden')) {
@@ -11088,16 +11095,6 @@
           }
           modalObserver.observe(el, { attributes: true, attributeFilter: ['class'] });
         });
-
-        // Arm the home-screen back-exit guard on genuine user interaction (avoiding screen-edge zone during the 2.6s exit window)
-        const handleUserActivationForHistory = (evt) => {
-          if (Date.now() < exitPromptUntil) {
-            if (evt.type === 'pointerdown' && (evt.clientX <= 32 || evt.clientX >= window.innerWidth - 32)) return;
-          }
-          if (!history.state || history.state.lc === 'root') armAppHistoryGuard();
-        };
-        window.addEventListener('pointerdown', handleUserActivationForHistory, { capture: true, passive: true });
-        window.addEventListener('keydown', handleUserActivationForHistory, { capture: true });
 
         // Global Escape close & Tab focus trap inside top-most open modal
         window.addEventListener('keydown', (evt) => {
@@ -11122,21 +11119,21 @@
           }
         });
 
-        // Mobile back gesture / browser history router (closes modals -> previous tab -> home -> double-back to exit)
+        // Mobile back gesture / browser history router (modals -> previous tab -> native OS exit on home #list)
         let staleBackSteps = 0;
         window.addEventListener('popstate', (evt) => {
+          if (suppressSilentBackCount > 0) {
+            suppressSilentBackCount--;
+            return;
+          }
           const lockEl = document.getElementById('lock-screen');
           if (lockEl && !lockEl.classList.contains('hidden')) return;
-
-          clearTimeout(exitRearmTimer);
-          exitRearmTimer = null;
 
           const top = getTopOpenModal();
           if (top) {
             staleBackSteps = 0;
-            exitPromptUntil = 0;
+            closedByPopstateSet.add(top);
             closeModalElement(top);
-            if (!history.state || history.state.lc === 'root') armAppHistoryGuard();
             return;
           }
 
@@ -11151,41 +11148,12 @@
             return;
           }
 
-          if (!st || st.lc === 'root') {
-            staleBackSteps = 0;
-            if (state.view !== 'list') {
-              setView('list', { skipHistory: true });
-              try {
-                history.replaceState({ lc: 'root', view: 'list' }, '', '#list');
-                history.pushState({ lc: 'app', view: 'list' }, '', '#list');
-              } catch (_) {}
-              return;
-            }
-            exitPromptUntil = Date.now() + 2600;
-            showToast('もう一度「戻る」でアプリを終了します');
-            exitRearmTimer = setTimeout(() => {
-              exitPromptUntil = 0;
-              armAppHistoryGuard();
-            }, 2600);
-            return;
-          }
-
-          const h = location.hash.replace(/^#/, '');
-          const targetView = VALID_VIEWS.includes(st.view) ? st.view : (VALID_VIEWS.includes(h) ? h : 'list');
-          if (targetView !== state.view) {
-            staleBackSteps = 0;
-            exitPromptUntil = 0;
-            setView(targetView, { skipHistory: true });
-            return;
-          }
-
-          // Popped a stale modal overlay entry onto the same view: continue one step back immediately
-          if (staleBackSteps < 8) {
-            staleBackSteps++;
-            history.back();
-            return;
-          }
           staleBackSteps = 0;
+          const h = location.hash.replace(/^#/, '');
+          const targetView = (st && VALID_VIEWS.includes(st.view)) ? st.view : (VALID_VIEWS.includes(h) ? h : 'list');
+          if (targetView !== state.view) {
+            setView(targetView, { skipHistory: true });
+          }
         });
       }
 
