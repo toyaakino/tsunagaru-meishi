@@ -1633,7 +1633,16 @@ function renderFriendMapSvg() {
   const data = cloud.friendMapData;
   const svg = document.getElementById('cloud-friend-svg');
   const empty = document.getElementById('cloud-friend-empty');
-  if (!svg || !data) return;
+  if (!svg) return;
+  if (!data) {
+    svg.innerHTML = '';
+    empty?.classList.remove('hidden');
+    const tEl = document.getElementById('cloud-friend-map-title');
+    const sEl = document.getElementById('cloud-friend-map-sub');
+    if (tEl) tEl.textContent = '相手の人脈マップ';
+    if (sEl) sEl.textContent = '左の一覧から相手を選ぶと、公開中の人脈マップが表示されます';
+    return;
+  }
   attachSharedSvgPanZoom('cloud-friend-svg', sharedMapView.friend, 'cloud-friend-zoom-label');
   empty?.classList.add('hidden');
 
