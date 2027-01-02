@@ -5372,6 +5372,21 @@
         return Array.from(pairReasons.values()).map((p) => ({ a: p.a, b: p.b, reasons: Array.from(p.reasons) }));
       }
 
+      function isExactDuplicateCard(a, b) {
+        if (!a || !b) return false;
+        const norm = (s) => normalizeFuzzy(String(s || ''));
+        const digits = (s) => String(s || '').replace(/[^\d]/g, '');
+        const eqOrEmpty = (x, y) => !x || !y || x === y;
+        const sameCompany = norm(a.company) === norm(b.company);
+        const sameBranch = eqOrEmpty(norm(a.branch), norm(b.branch));
+        const sameDept = eqOrEmpty(norm(a.department), norm(b.department));
+        const sameTitle = eqOrEmpty(norm(a.title), norm(b.title));
+        const sameEmail = eqOrEmpty(String(a.email || '').trim().toLowerCase(), String(b.email || '').trim().toLowerCase());
+        const sameMobile = eqOrEmpty(digits(a.mobile), digits(b.mobile));
+        const samePhone = eqOrEmpty(digits(a.phone), digits(b.phone));
+        return sameCompany && sameBranch && sameDept && sameTitle && sameEmail && sameMobile && samePhone;
+      }
+
       function maybePromptMapSamePerson() {
         if (state.mapDupPromptDismissed) return;
         const modal = document.getElementById('modal-map-same-person');
@@ -5379,30 +5394,77 @@
         const pairs = detectDuplicatePairs();
         if (!pairs.length) { modal.classList.add('hidden'); return; }
         const { a, b, reasons } = pairs[0];
+        const exactDup = isExactDuplicateCard(a, b);
         const progEl = document.getElementById('map-same-progress');
         const bodyEl = document.getElementById('map-same-body');
         if (progEl) progEl.textContent = `残り ${pairs.length}組`;
+        const photoBadge = (c) => {
+          const hasF = !!c.photo, hasB = !!c.photoBack;
+          if (hasF && hasB) return '写真: 表・裏あり';
+          if (hasF) return '写真: 表あり';
+          if (hasB) return '写真: 裏あり';
+          return '写真なし';
+        };
         if (bodyEl) {
           bodyEl.innerHTML = `
-            <p class="text-[var(--muted-foreground)] leading-relaxed">人物マップ上に同一人物の可能性がある名刺があります。同じ人であれば1つに統合できます（人脈・接点履歴・空欄項目は自動で引き継がれます）。</p>
-            <div class="flex items-center gap-1.5"><span class="px-2 py-0.5 rounded bg-[var(--warning)]/20 text-[var(--warning)] font-semibold">${esc(reasons.join('・'))}</span></div>
+            <p class="text-[var(--muted-foreground)] leading-relaxed">人物マップ上に同一人物の可能性がある名刺があります。全く同じ名刺なら片方を削除、別の名刺（兼務・転職）ならサブ名刺として統合できます。</p>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="px-2 py-0.5 rounded bg-[var(--warning)]/20 text-[var(--warning)] font-semibold">${esc(reasons.join('・'))}</span>
+              ${exactDup
+                ? '<span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-700 font-semibold">同じ名刺の重複（片方削除がおすすめ）</span>'
+                : '<span class="px-2 py-0.5 rounded bg-[var(--primary)]/15 text-[var(--primary)] font-semibold">会社・役職に違いあり（別名刺として残せます）</span>'}
+            </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-0.5">
-                <div class="text-[10px] font-bold text-[var(--primary)]">①の名刺</div>
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-[10px] font-bold text-[var(--primary)]">①の名刺</span>
+                  <span class="text-[10px] text-[var(--muted-foreground)]">${esc(photoBadge(a))}</span>
+                </div>
                 <div class="font-bold">${esc(a.name)}</div>
                 <div class="text-[11px] text-[var(--muted-foreground)] truncate">${esc([a.company || '所属未登録', a.branch, a.department, a.title].filter(Boolean).join(' / '))}</div>
                 <div class="text-[10px] text-[var(--muted-foreground)] truncate">${esc([a.mobile, a.email].filter(Boolean).join(' ・ ') || '連絡先なし')}</div>
                 <div class="text-[10px] text-[var(--muted-foreground)] tabular-nums">登録: ${esc(a.createdAt || '—')}</div>
               </div>
               <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-0.5">
-                <div class="text-[10px] font-bold text-[var(--primary)]">②の名刺</div>
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-[10px] font-bold text-[var(--primary)]">②の名刺</span>
+                  <span class="text-[10px] text-[var(--muted-foreground)]">${esc(photoBadge(b))}</span>
+                </div>
                 <div class="font-bold">${esc(b.name)}</div>
                 <div class="text-[11px] text-[var(--muted-foreground)] truncate">${esc([b.company || '所属未登録', b.branch, b.department, b.title].filter(Boolean).join(' / '))}</div>
                 <div class="text-[10px] text-[var(--muted-foreground)] truncate">${esc([b.mobile, b.email].filter(Boolean).join(' ・ ') || '連絡先なし')}</div>
                 <div class="text-[10px] text-[var(--muted-foreground)] tabular-nums">登録: ${esc(b.createdAt || '—')}</div>
               </div>
+            </div>
+            <div class="rounded-xl border border-[var(--border)] bg-[var(--background)]/70 p-2.5 space-y-1.5">
+              <div class="text-[11px] font-bold text-[var(--foreground)]">もう片方の名刺の扱いを選んでください</div>
+              <label class="flex items-start gap-2 cursor-pointer p-1.5 rounded-lg hover:bg-[var(--card)] transition">
+                <input type="radio" name="map-same-mode" value="delete_dup" ${exactDup ? 'checked' : ''} class="mt-0.5 accent-[var(--primary)] shrink-0" />
+                <div class="leading-snug">
+                  <div class="font-semibold text-[var(--foreground)]">全く同じ名刺なので片方を削除（サブ名刺にしない）</div>
+                  <div class="text-[10px] text-[var(--muted-foreground)]">空欄項目・人脈・接点履歴だけ引き継いで、ダブった1枚をキレイに消します</div>
+                </div>
+              </label>
+              <label class="flex items-start gap-2 cursor-pointer p-1.5 rounded-lg hover:bg-[var(--card)] transition">
+                <input type="radio" name="map-same-mode" value="keep_sub" ${!exactDup ? 'checked' : ''} class="mt-0.5 accent-[var(--primary)] shrink-0" />
+                <div class="leading-snug">
+                  <div class="font-semibold text-[var(--foreground)]">別の名刺（兼務・転職）としてサブ名刺に残す</div>
+                  <div class="text-[10px] text-[var(--muted-foreground)]">もう片方の名刺写真・会社連絡先も「別の名刺」にまるごと保存します</div>
+                </div>
+              </label>
             </div>`;
         }
+        const keepABtn = document.getElementById('btn-map-same-keep-a');
+        const keepBBtn = document.getElementById('btn-map-same-keep-b');
+        const getSelectedMode = () => modal.querySelector('input[name="map-same-mode"]:checked')?.value || (exactDup ? 'delete_dup' : 'keep_sub');
+        const syncModeLabels = () => {
+          const isDel = getSelectedMode() === 'delete_dup';
+          if (keepABtn) keepABtn.textContent = isDel ? '①を残して②を削除' : '①を残して統合';
+          if (keepBBtn) keepBBtn.textContent = isDel ? '②を残して①を削除' : '②を残して統合';
+        };
+        modal.querySelectorAll('input[name="map-same-mode"]').forEach((r) => { r.onchange = syncModeLabels; });
+        syncModeLabels();
+
         const dismissLater = () => { state.mapDupPromptDismissed = true; modal.classList.add('hidden'); };
         document.getElementById('btn-map-same-close').onclick = dismissLater;
         document.getElementById('btn-map-same-later').onclick = dismissLater;
@@ -5414,12 +5476,13 @@
           maybePromptMapSamePerson();
         };
         const doMerge = async (keepId, dropId) => {
-          await mergeCards(keepId, dropId, true);
+          const saveAsSubCard = getSelectedMode() !== 'delete_dup';
+          await mergeCards(keepId, dropId, true, { saveAsSubCard });
           initNodePositions(); renderGraphControls(); renderGraphOrTree();
           maybePromptMapSamePerson();
         };
-        document.getElementById('btn-map-same-keep-a').onclick = () => doMerge(a.id, b.id);
-        document.getElementById('btn-map-same-keep-b').onclick = () => doMerge(b.id, a.id);
+        keepABtn.onclick = () => doMerge(a.id, b.id);
+        keepBBtn.onclick = () => doMerge(b.id, a.id);
         modal.classList.remove('hidden');
       }
 
@@ -6623,56 +6686,87 @@
           addBucketPairs(byName, '同姓同名');
           addBucketPairs(byEmail, '同じメール');
           addBucketPairs(byMobile, '同じ携帯番号');
-          const pairs = Array.from(pairReasons.values()).map((p) => ({ a: p.a, b: p.b, reasons: Array.from(p.reasons) }));
+          const pairs = Array.from(pairReasons.values()).map((p) => ({ a: p.a, b: p.b, reasons: Array.from(p.reasons), exactDup: isExactDuplicateCard(p.a, p.b) }));
+          const exactCount = pairs.filter((p) => p.exactDup).length;
+          const dupPhotoTxt = (c) => (c.photo && c.photoBack ? '写真: 表・裏' : (c.photo ? '写真: 表あり' : (c.photoBack ? '写真: 裏あり' : '写真なし')));
           box.innerHTML = `<div class="card-surface p-4 space-y-3">
             <div class="flex flex-wrap items-start justify-between gap-2">
-              <div><h2 class="text-sm font-bold">ダブりチェック・統合アシスト</h2><p class="text-xs text-[var(--muted-foreground)]">同姓同名・同じメール・同じ携帯番号の名刺を高速検出し、人脈や履歴を失わずに1枚に統合できます（会社の代表電話の共有は誤検知しません）</p></div>
+              <div><h2 class="text-sm font-bold">ダブりチェック・整理アシスト</h2><p class="text-xs text-[var(--muted-foreground)]">全く同じ名刺の重複は「サブ名刺を作らず片方を削除」、会社や役職が違う名刺は「別の名刺として統合」を選べます。</p></div>
               <div class="flex flex-wrap gap-1.5 text-xs shrink-0">
-                ${pairs.length > 1 ? `<button type="button" data-bulk-merge-dupes class="px-2.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90">候補を一括自動統合(${pairs.length}組)</button>` : ''}
+                ${pairs.length > 1 ? `<button type="button" data-bulk-merge-dupes class="px-2.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90">候補を一括整理(${pairs.length}組)</button>` : ''}
                 ${ignored.size ? `<button type="button" data-reset-ignored-dupes class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]">無視解除(${ignored.size}件)</button>` : ''}
               </div>
             </div>
-            ${pairs.length ? pairs.map(({ a, b, reasons }) => `
-              <div class="p-3 rounded-xl bg-[var(--background)]/60 border border-[var(--border)] space-y-2 text-xs">
-                <div class="flex items-center gap-1.5"><span class="px-1.5 py-0.5 rounded bg-[var(--warning)]/20 text-[var(--warning)] font-medium">${esc(reasons.join('・'))}</span></div>
+            ${pairs.length ? pairs.map(({ a, b, reasons, exactDup }, idx) => `
+              <div class="p-3 rounded-xl bg-[var(--background)]/60 border border-[var(--border)] space-y-2 text-xs" data-dup-card="${idx}">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="px-1.5 py-0.5 rounded bg-[var(--warning)]/20 text-[var(--warning)] font-medium">${esc(reasons.join('・'))}</span>
+                  ${exactDup
+                    ? '<span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 font-semibold">完全重複（片方削除がおすすめ）</span>'
+                    : '<span class="px-1.5 py-0.5 rounded bg-[var(--primary)]/15 text-[var(--primary)] font-semibold">会社・役職に違いあり</span>'}
+                </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <div class="p-2 rounded-lg bg-[var(--card)] border border-[var(--border)]">
-                    <div class="font-bold">①：${esc(a.name)}</div>
+                    <div class="flex items-center justify-between gap-1"><span class="font-bold">①：${esc(a.name)}</span><span class="text-[10px] text-[var(--muted-foreground)]">${esc(dupPhotoTxt(a))}</span></div>
                     <div class="text-[var(--muted-foreground)] truncate">${esc([a.company || '所属未登録', a.branch, a.title].filter(Boolean).join(' '))}</div>
                     <div class="text-[11px] text-[var(--muted-foreground)] tabular-nums">登録: ${esc(a.createdAt || '—')}</div>
                   </div>
                   <div class="p-2 rounded-lg bg-[var(--card)] border border-[var(--border)]">
-                    <div class="font-bold">②：${esc(b.name)}</div>
+                    <div class="flex items-center justify-between gap-1"><span class="font-bold">②：${esc(b.name)}</span><span class="text-[10px] text-[var(--muted-foreground)]">${esc(dupPhotoTxt(b))}</span></div>
                     <div class="text-[var(--muted-foreground)] truncate">${esc([b.company || '所属未登録', b.branch, b.title].filter(Boolean).join(' '))}</div>
                     <div class="text-[11px] text-[var(--muted-foreground)] tabular-nums">登録: ${esc(b.createdAt || '—')}</div>
                   </div>
                 </div>
+                <label class="inline-flex items-center gap-1.5 text-[11px] text-[var(--muted-foreground)] cursor-pointer select-none">
+                  <input type="checkbox" data-dup-no-sub="${idx}" ${exactDup ? 'checked' : ''} class="accent-[var(--primary)] w-3.5 h-3.5" />
+                  <span>同じ名刺なのでサブ名刺にせず片方を削除する</span>
+                </label>
                 <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
-                  <button type="button" data-merge-keep="${esc(a.id)}" data-merge-drop="${esc(b.id)}" class="px-2.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium hover:opacity-90 whitespace-nowrap">①を残して統合</button>
-                  <button type="button" data-merge-keep="${esc(b.id)}" data-merge-drop="${esc(a.id)}" class="px-2.5 py-1.5 rounded-lg border border-[var(--primary)] text-[var(--primary)] hover:bg-[var(--primary)]/10 font-medium whitespace-nowrap">②を残して統合</button>
+                  <button type="button" data-merge-idx="${idx}" data-merge-side="a" data-merge-keep="${esc(a.id)}" data-merge-drop="${esc(b.id)}" class="px-2.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium hover:opacity-90 whitespace-nowrap">${exactDup ? '①を残して②を削除' : '①を残して統合'}</button>
+                  <button type="button" data-merge-idx="${idx}" data-merge-side="b" data-merge-keep="${esc(b.id)}" data-merge-drop="${esc(a.id)}" class="px-2.5 py-1.5 rounded-lg border border-[var(--primary)] text-[var(--primary)] hover:bg-[var(--primary)]/10 font-medium whitespace-nowrap">${exactDup ? '②を残して①を削除' : '②を残して統合'}</button>
                   <button type="button" data-ignore-pair="${esc(pairKey(a.id, b.id))}" class="ml-auto px-2.5 py-1.5 rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]">別人として無視</button>
                 </div>
               </div>`).join('') : `<div class="text-xs text-[var(--success)] py-4 text-center">重複している名刺は見つかりませんでした</div>`}
           </div>`;
+          box.querySelectorAll('[data-dup-no-sub]').forEach((chk) => {
+            chk.onchange = () => {
+              const idx = chk.dataset.dupNoSub;
+              const del = !!chk.checked;
+              const btnA = box.querySelector(`[data-merge-idx="${idx}"][data-merge-side="a"]`);
+              const btnB = box.querySelector(`[data-merge-idx="${idx}"][data-merge-side="b"]`);
+              if (btnA) btnA.textContent = del ? '①を残して②を削除' : '①を残して統合';
+              if (btnB) btnB.textContent = del ? '②を残して①を削除' : '②を残して統合';
+            };
+          });
           box.querySelectorAll('[data-merge-keep]').forEach((btn) => {
-            btn.onclick = () => mergeCards(btn.dataset.mergeKeep, btn.dataset.mergeDrop);
+            btn.onclick = () => {
+              const idx = btn.dataset.mergeIdx;
+              const noSub = !!box.querySelector(`[data-dup-no-sub="${idx}"]`)?.checked;
+              mergeCards(btn.dataset.mergeKeep, btn.dataset.mergeDrop, false, { saveAsSubCard: !noSub });
+            };
           });
           const bulkMergeBtn = box.querySelector('[data-bulk-merge-dupes]');
           if (bulkMergeBtn) {
             bulkMergeBtn.onclick = async () => {
-              if (!(await appConfirm(`検出された重複候補（最大 ${pairs.length}組）を新しい方を残して一括統合しますか？\n※人脈・履歴に加え、もう片方の名刺写真・会社連絡先も「別の名刺（兼務・過去名刺）」としてまるごと残ります。`, { title: '重複の一括統合', okLabel: '一括統合する' }))) return;
+              const diffCount = pairs.length - exactCount;
+              const desc = `検出された重複候補（最大 ${pairs.length}組）を自動で一括整理しますか？\n`
+                + `・同じ名刺の重複（${exactCount}組）：サブ名刺を作らず片方を削除（人脈・空欄項目は引継）\n`
+                + `・会社/役職が異なる名刺（${diffCount}組）：もう片方を「別の名刺（兼務・過去名刺）」として保存`;
+              if (!(await appConfirm(desc, { title: '重複の一括整理', okLabel: '一括整理する' }))) return;
               let mergedCnt = 0;
               const removed = new Set();
               for (const p of pairs) {
                 if (removed.has(p.a.id) || removed.has(p.b.id)) continue;
-                const aNewer = (p.a.createdAt || '') >= (p.b.createdAt || '');
-                const keep = aNewer ? p.a.id : p.b.id;
-                const drop = aNewer ? p.b.id : p.a.id;
-                await mergeCards(keep, drop, true);
+                const aScore = (p.a.photo ? 2 : 0) + (p.a.photoBack ? 1 : 0);
+                const bScore = (p.b.photo ? 2 : 0) + (p.b.photoBack ? 1 : 0);
+                const keepA = aScore !== bScore ? aScore > bScore : (p.a.createdAt || '') >= (p.b.createdAt || '');
+                const keep = keepA ? p.a.id : p.b.id;
+                const drop = keepA ? p.b.id : p.a.id;
+                await mergeCards(keep, drop, true, { saveAsSubCard: !p.exactDup });
                 removed.add(drop);
                 mergedCnt++;
               }
-              showToast(`${mergedCnt}組の重複名刺を一括統合しました`);
+              showToast(`${mergedCnt}組の重複名刺を一括整理しました`);
             };
           }
           const resetIgnBtn = box.querySelector('[data-reset-ignored-dupes]');
@@ -6792,10 +6886,21 @@
         });
       }
 
-      async function mergeCards(keepId, dropId, skipConfirm = false) {
+      async function mergeCards(keepId, dropId, skipConfirm = false, opts = {}) {
         const a = getCardById(keepId), b = getCardById(dropId);
         if (!a || !b) return;
-        if (!skipConfirm && !(await appConfirm(`「${a.name}（${a.company || '所属未登録'}）」を主として残し、「${b.name}（${b.company || '所属未登録'}）」の情報を統合しますか？\n※人脈・履歴に加え、もう片方の名刺写真・会社連絡先も「別の名刺（兼務・過去名刺）」としてまるごと残ります。`, { title: '名刺の統合', okLabel: '統合する' }))) return;
+        const saveAsSubCard = opts.saveAsSubCard !== false;
+        if (!skipConfirm) {
+          const confirmMsg = saveAsSubCard
+            ? `「${a.name}（${a.company || '所属未登録'}）」を主として残し、「${b.name}（${b.company || '所属未登録'}）」の情報を統合しますか？\n※人脈・履歴に加え、もう片方の名刺写真・会社連絡先も「別の名刺（兼務・過去名刺）」としてまるごと残ります。`
+            : `「${a.name}（${a.company || '所属未登録'}）」を残し、重複したもう1枚を削除しますか？\n※サブ名刺は作成せず、空欄項目・人脈・接点履歴だけを引き継いでキレイに1枚へ整理します。`;
+          const ok = await appConfirm(confirmMsg, {
+            title: saveAsSubCard ? '名刺の統合（別名刺として保存）' : '重複名刺の削除',
+            okLabel: saveAsSubCard ? '統合する' : '重複を削除する',
+            danger: !saveAsSubCard
+          });
+          if (!ok) return;
+        }
         const uniq = (arr) => [...new Set(arr.filter(Boolean))];
         a.aliases = uniq([...(a.aliases || []), ...(b.aliases || []), b.name !== a.name ? b.name : '']);
         a.roleTags = uniq([...(a.roleTags || []), ...(b.roleTags || [])]);
@@ -6807,7 +6912,7 @@
         a.authority = (authRank[b.authority || ''] || 0) > (authRank[a.authority || ''] || 0) ? (b.authority || '') : (a.authority || '');
         a.myRels = uniq([...getCardMyRels(a), ...getCardMyRels(b)]);
         a.myRel = a.myRels[0] || '';
-        a.myRelNote = [a.myRelNote, b.myRelNote].filter(Boolean).join(' / ');
+        a.myRelNote = uniq([String(a.myRelNote || '').trim(), String(b.myRelNote || '').trim()]).join(' / ');
         a.kana = a.kana || b.kana;
         a.company = a.company || b.company;
         a.companyKana = a.companyKana || b.companyKana;
@@ -6841,34 +6946,18 @@
           facebook: a.sns?.facebook || b.sns?.facebook || '',
           linkedin: a.sns?.linkedin || b.sns?.linkedin || ''
         };
-        a.memo = [a.memo, b.memo].filter(Boolean).join('\n');
-        a.contacts = [...(a.contacts || []), ...(b.contacts || [])].sort((x, y) => (y.date || '').localeCompare(x.date || ''));
+        a.memo = uniq([String(a.memo || '').trim(), String(b.memo || '').trim()]).join('\n');
+        const seenCt = new Set();
+        a.contacts = [...(a.contacts || []), ...(b.contacts || [])]
+          .filter((ct) => {
+            const k = `${ct.date || ''}|${ct.type || ''}|${ct.note || ''}|${ct.place || ''}`;
+            if (seenCt.has(k)) return false;
+            seenCt.add(k);
+            return true;
+          })
+          .sort((x, y) => (y.date || '').localeCompare(x.date || ''));
         a.careers = [...(a.careers || []), ...(b.careers || [])];
-        // Preserve merged card's full company/contact/photo snapshot as a subCard (for multi-role / dual-company owners)
-        const subSnap = {
-          id: uid('sc'),
-          company: b.company || '',
-          companyKana: b.companyKana || '',
-          branch: b.branch || '',
-          department: b.department || '',
-          department2: b.department2 || '',
-          title: b.title || '',
-          industry: b.industry || '',
-          qualifications: b.qualifications || '',
-          phone: b.phone || '',
-          mobile: b.mobile || '',
-          fax: b.fax || '',
-          email: b.email || '',
-          zip: b.zip || '',
-          address: b.address || '',
-          url: b.url || '',
-          event: b.event || '',
-          memo: b.memo || '',
-          photo: b.photo || '',
-          photoBack: b.photoBack || '',
-          createdAt: b.createdAt || todayStr()
-        };
-        const hasSubInfo = Boolean(subSnap.company || subSnap.title || subSnap.phone || subSnap.email || subSnap.photo || subSnap.photoBack);
+
         const mergedSubs = [...(a.subCards || [])];
         const pushSubDedup = (sc) => {
           const sig = [sc.company, sc.branch, sc.title, sc.phone, sc.email, sc.photo ? 'P' : ''].join('|');
@@ -6878,16 +6967,45 @@
             mergedSubs.push(sc);
           }
         };
-        if (hasSubInfo) pushSubDedup(subSnap);
+        if (saveAsSubCard) {
+          // Preserve merged card's full company/contact/photo snapshot as a subCard (for multi-role / dual-company owners)
+          const subSnap = {
+            id: uid('sc'),
+            company: b.company || '',
+            companyKana: b.companyKana || '',
+            branch: b.branch || '',
+            department: b.department || '',
+            department2: b.department2 || '',
+            title: b.title || '',
+            industry: b.industry || '',
+            qualifications: b.qualifications || '',
+            phone: b.phone || '',
+            mobile: b.mobile || '',
+            fax: b.fax || '',
+            email: b.email || '',
+            zip: b.zip || '',
+            address: b.address || '',
+            url: b.url || '',
+            event: b.event || '',
+            memo: b.memo || '',
+            photo: b.photo || '',
+            photoBack: b.photoBack || '',
+            createdAt: b.createdAt || todayStr()
+          };
+          const hasSubInfo = Boolean(subSnap.company || subSnap.title || subSnap.phone || subSnap.email || subSnap.photo || subSnap.photoBack);
+          if (hasSubInfo) pushSubDedup(subSnap);
+        }
         (b.subCards || []).forEach(pushSubDedup);
         const subCapHit = mergedSubs.length > 10;
         a.subCards = mergedSubs.slice(0, 10);
 
-        touchCardContact(a, '名刺更新', '名刺情報を統合・更新しました', { skipSave: true, silentToast: true });
-        const bOrg = [b.company, b.branch].filter(Boolean).join(' ');
-        const aOrg = [a.company, a.branch].filter(Boolean).join(' ');
-        const bRole = [b.department, b.department2, b.title].filter(Boolean).join(' ');
-        if (bOrg && bOrg !== aOrg) a.careers.push({ id: uid('cr'), date: b.createdAt, company: bOrg, title: bRole });
+        if (saveAsSubCard) {
+          touchCardContact(a, '名刺更新', '名刺情報を統合・更新しました', { skipSave: true, silentToast: true });
+          const bOrg = [b.company, b.branch].filter(Boolean).join(' ');
+          const aOrg = [a.company, a.branch].filter(Boolean).join(' ');
+          const bRole = [b.department, b.department2, b.title].filter(Boolean).join(' ');
+          if (bOrg && bOrg !== aOrg) a.careers.push({ id: uid('cr'), date: b.createdAt, company: bOrg, title: bRole });
+        }
 
         state.relations.forEach((r) => {
           if (r.fromId === dropId) r.fromId = keepId;
@@ -6905,13 +7023,18 @@
           return true;
         });
         state.cards = state.cards.filter((c) => c.id !== dropId);
-        save();
+        await save();
         window.LinkCardCloud?.syncCard?.(a);
         window.LinkCardCloud?.deleteCard?.(b);
         updatedRels.forEach((r) => window.LinkCardCloud?.syncRelation?.(r));
         droppedRelIds.forEach((rid) => window.LinkCardCloud?.deleteRelation?.(rid));
+        renderList();
         renderInsights();
-        showToast(`${a.name}さんの名刺を統合しました（${subCapHit ? '別の名刺は最大10枚まで保持されます' : 'もう片方の名刺も「別の名刺」に保存済み'}）`);
+        if (saveAsSubCard) {
+          showToast(`${a.name}さんの名刺を統合しました（${subCapHit ? '別の名刺は最大10枚まで保持されます' : 'もう片方の名刺も「別の名刺」に保存済み'}）`);
+        } else {
+          showToast(`${a.name}さんの重複名刺を削除しました（サブ名刺は作成せず1枚に整理）`);
+        }
       }
 
       async function swapSubCardToMain(cardId, subIdx) {
