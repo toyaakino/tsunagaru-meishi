@@ -1191,12 +1191,29 @@ app.post('/api/ai-followup', requireAuth, ocrApiLimiter, async (req, res) => {
 });
 
 // Phase 1-3: 公開シルエット名刺URL（アプリ不要・ログイン不要・PII完全非公開）
+const publicCatalogCache = new Map();
+const PUBLIC_CATALOG_FRESH_MS = 2 * 60 * 1000;
+const PUBLIC_CATALOG_STALE_MS = 24 * 60 * 60 * 1000;
+function setPublicCatalogCache(code, entry) {
+  if (publicCatalogCache.size >= 200) {
+    const firstKey = publicCatalogCache.keys().next().value;
+    if (firstKey) publicCatalogCache.delete(firstKey);
+  }
+  publicCatalogCache.set(code, { ...entry, cachedAt: Date.now() });
+}
+
 app.get('/u/:code', normalApiLimiter, async (req, res) => {
+  const code = String(req.params.code || '').trim().toUpperCase();
+  if (!/^[A-Z0-9-]{4,16}$/.test(code)) {
+    return res.status(404).type('text/html; charset=utf-8').send('<!doctype html><meta charset="utf-8"><title>ページが見つかりません</title><body style="font-family:sans-serif;padding:40px;text-align:center;"><h2>公開ページが見つかりませんでした</h2><p>URLをご確認のうえ再度お試しください。</p></body>');
+  }
+  const cached = publicCatalogCache.get(code);
+  const bypassCache = req.query.refresh === '1';
+  if (cached && !bypassCache && (Date.now() - cached.cachedAt) < PUBLIC_CATALOG_FRESH_MS) {
+    res.setHeader('Cache-Control', 'no-cache');
+    return res.status(cached.status || 200).type('text/html; charset=utf-8').send(cached.html);
+  }
   try {
-    const code = String(req.params.code || '').trim().toUpperCase();
-    if (!/^[A-Z0-9-]{4,16}$/.test(code)) {
-      return res.status(404).type('text/html; charset=utf-8').send('<!doctype html><meta charset="utf-8"><title>ページが見つかりません</title><body style="font-family:sans-serif;padding:40px;text-align:center;"><h2>公開ページが見つかりませんでした</h2><p>URLをご確認のうえ再度お試しください。</p></body>');
-    }
     const uSnap = await adminDb.collection('users').where('inviteCode', '==', code).limit(1).get();
     if (uSnap.empty) {
       return res.status(404).type('text/html; charset=utf-8').send('<!doctype html><meta charset="utf-8"><title>ページが見つかりません</title><body style="font-family:sans-serif;padding:40px;text-align:center;"><h2>公開ページが見つかりませんでした</h2><p>招待コードが変更されたか、存在しません。</p></body>');
@@ -1205,7 +1222,10 @@ app.get('/u/:code', normalApiLimiter, async (req, res) => {
     const ownerUid = ownerDoc.id;
     const owner = ownerDoc.data() || {};
     if (owner.mapVisibility !== 'cards_auto') {
-      return res.status(404).type('text/html; charset=utf-8').send('<!doctype html><meta charset="utf-8"><title>非公開ページ</title><body style="font-family:sans-serif;padding:40px;text-align:center;"><h2>この公開ページは現在非公開または承認制に設定されています</h2><p>オーナーがプロフィール設定で「自動公開」を有効にすると閲覧できるようになります。</p></body>');
+      const lockedHtml = '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>非公開設定中 | Link×Card</title><body style="margin:0;font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:#f8fafc;color:#0f172a;padding:32px 16px;"><div style="max-width:480px;margin:24px auto;background:#fff;border:1px solid #e2e8f0;border-radius:20px;padding:28px;text-align:center;box-shadow:0 4px 20px rgba(15,23,42,.05);"><h2 style="margin:0 0 10px;font-size:18px;">この公開カタログは現在オフになっています</h2><p style="margin:0;font-size:13px;color:#64748b;line-height:1.7;">オーナーが Link×Card の「共有」タブで <strong>公開URLスイッチをON</strong> にすると閲覧できるようになります。</p></div></body>';
+      setPublicCatalogCache(code, { status: 404, html: lockedHtml });
+      res.setHeader('Cache-Control', 'no-store');
+      return res.status(404).type('text/html; charset=utf-8').send(lockedHtml);
     }
 
     const nodesSnap = await adminDb.collection('sharedNodes').where('ownerId', '==', ownerUid).get();
@@ -1350,11 +1370,21 @@ app.get('/u/:code', normalApiLimiter, async (req, res) => {
   </script>
 </body>
 </html>`;
+    setPublicCatalogCache(code, { status: 200, html: pageHtml });
     res.setHeader('Cache-Control', 'no-cache');
     return res.type('text/html; charset=utf-8').send(pageHtml);
   } catch (err) {
+    const isQuota = err?.code === 8 || String(err?.message || '').toLowerCase().includes('quota') || String(err?.message || '').includes('RESOURCE_EXHAUSTED');
+    if (isQuota && cached && (Date.now() - cached.cachedAt) < PUBLIC_CATALOG_STALE_MS) {
+      res.setHeader('Cache-Control', 'no-cache');
+      return res.status(cached.status || 200).type('text/html; charset=utf-8').send(cached.html);
+    }
     console.error('public catalog error:', err?.message || 'unknown');
-    return res.status(500).type('text/html; charset=utf-8').send('<!doctype html><meta charset="utf-8"><body><h2>読み込みに失敗しました</h2></body>');
+    res.setHeader('Cache-Control', 'no-store');
+    if (isQuota) {
+      return res.status(503).type('text/html; charset=utf-8').send('<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>アクセス集中中 | Link×Card</title></head><body style="margin:0;font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:#f8fafc;color:#0f172a;padding:32px 16px;"><div style="max-width:480px;margin:24px auto;background:#fff;border:1px solid #e2e8f0;border-radius:20px;padding:28px;text-align:center;box-shadow:0 4px 20px rgba(15,23,42,.05);"><div style="font-size:12px;font-weight:700;color:#2563eb;margin-bottom:8px;">Link×Card 公開シルエット人脈カタログ</div><h2 style="margin:0 0 10px;font-size:18px;">ただいまクラウドの無料枠上限に達しています</h2><p style="margin:0;font-size:13px;color:#64748b;line-height:1.7;">本日のデータ読み取り上限に到達しているため、外部公開ページを一時停止しています。<br>毎日 <strong>日本時間 17:00 ごろ</strong> に自動リセットされますので、時間をおいて再度アクセスしてください。</p></div></body></html>');
+    }
+    return res.status(500).type('text/html; charset=utf-8').send('<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>読み込みエラー | Link×Card</title></head><body style="margin:0;font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:#f8fafc;color:#0f172a;padding:32px 16px;"><div style="max-width:480px;margin:24px auto;background:#fff;border:1px solid #e2e8f0;border-radius:20px;padding:28px;text-align:center;"><h2 style="margin:0 0 10px;font-size:18px;">ページの読み込みに失敗しました</h2><p style="margin:0;font-size:13px;color:#64748b;">少し時間をおいて再度お試しください。</p></div></body></html>');
   }
 });
 
@@ -1411,9 +1441,15 @@ app.post('/api/public-catalog/:code/interest', strictApiLimiter, async (req, res
   }
 });
 
+const myCatalogStatsCache = new Map();
+const MY_CATALOG_STATS_TTL_MS = 60 * 1000;
 app.get('/api/my-catalog-stats', requireAuth, normalApiLimiter, async (req, res) => {
+  const uid = req.user.uid;
+  const cached = myCatalogStatsCache.get(uid);
+  if (cached && req.query.force !== '1' && (Date.now() - cached.cachedAt) < MY_CATALOG_STATS_TTL_MS) {
+    return res.json(cached.data);
+  }
   try {
-    const uid = req.user.uid;
     const [uSnap, statSnap, nodesAgg] = await Promise.all([
       adminDb.collection('users').doc(uid).get(),
       adminDb.collection('catalogStats').doc(uid).get(),
@@ -1423,7 +1459,7 @@ app.get('/api/my-catalog-stats', requireAuth, normalApiLimiter, async (req, res)
     const inviteCode = String(uData.inviteCode || '');
     const mapVisibility = String(uData.mapVisibility || 'friends_only');
     const st = statSnap.exists ? (statSnap.data() || {}) : {};
-    return res.json({
+    const payload = {
       inviteCode,
       mapVisibility,
       sharedCount: nodesAgg.data().count || 0,
@@ -1432,9 +1468,16 @@ app.get('/api/my-catalog-stats', requireAuth, normalApiLimiter, async (req, res)
       lastViewedAt: String(st.lastViewedAt || ''),
       nodeClicks: st.nodeClicks || {},
       recentInterests: Array.isArray(st.recentInterests) ? st.recentInterests : []
-    });
+    };
+    if (myCatalogStatsCache.size >= 200) {
+      const fk = myCatalogStatsCache.keys().next().value;
+      if (fk) myCatalogStatsCache.delete(fk);
+    }
+    myCatalogStatsCache.set(uid, { data: payload, cachedAt: Date.now() });
+    return res.json(payload);
   } catch (err) {
     if (err?.code === 8 || String(err?.message || '').toLowerCase().includes('quota')) {
+      if (cached) return res.json({ ...cached.data, quotaExceeded: true });
       return res.json({ inviteCode: '', mapVisibility: 'friends_only', sharedCount: 0, totalViews: 0, totalInterests: 0, nodeClicks: {}, recentInterests: [], quotaExceeded: true });
     }
     console.error('my-catalog-stats error:', err?.message || 'unknown');

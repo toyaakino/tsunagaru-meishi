@@ -1332,11 +1332,13 @@ function renderFriendsPanel() {
   const incomingPending = cloud.connections.filter((c) => c.status === 'pending' && c.targetId === uid);
   const accepted = cloud.connections.filter((c) => c.status === 'accepted');
 
-  // 登録済み名刺から見つかった公開マップ（リアルユーザー一致 ＋ サンプル体験）
+  // 登録済み名刺から見つかった公開マップ（リアルユーザー一致 ＋ 体験用サンプル）
   const appCards = window.LinkCardApp?.getState?.()?.cards || [];
   const cardMapEntries = [];
   const seenUids = new Set();
-  const showDemos = (() => { try { return localStorage.getItem('linkcard_hide_demo_maps') !== '1'; } catch (_) { return true; } })();
+  const hasDemoCards = appCards.some((c) => DEMO_CARD_IDS.has(c.id));
+  const rawDemoPref = (() => { try { return localStorage.getItem('linkcard_hide_demo_maps'); } catch (_) { return null; } })();
+  const showDemos = rawDemoPref === '0' ? true : (rawDemoPref === '1' ? false : hasDemoCards);
   const demoChk = document.getElementById('chk-cloud-show-demos');
   if (demoChk) demoChk.checked = showDemos;
   for (const m of cloud.matchedUsers) {
@@ -1352,15 +1354,16 @@ function renderFriendsPanel() {
       isDemo: false
     });
   }
-  if (showDemos) for (const c of appCards) {
-    const demo = getDemoMapForCard(c);
-    if (demo && !seenUids.has(demo.demoId)) {
+  if (showDemos) {
+    for (const demo of Object.values(DEMO_PUBLIC_MAPS)) {
+      if (seenUids.has(demo.demoId)) continue;
       seenUids.add(demo.demoId);
+      const localCard = appCards.find((c) => c.id === demo.cardId);
       cardMapEntries.push({
         key: demo.cardId,
         kind: 'demo',
-        name: c.name || demo.profile.displayName,
-        company: c.company || demo.profile.company,
+        name: `${localCard?.name || demo.profile.displayName}（体験見本）`,
+        company: localCard?.company || demo.profile.company,
         canView: true,
         badge: `体験・${demo.nodes.length}名`,
         isDemo: true
@@ -1933,6 +1936,7 @@ function bindCloudEvents() {
       await updateDoc(doc(db, 'users', cloud.user.uid), upd);
       cloud.profile = { ...cloud.profile, ...upd };
       renderCloudAuthUI();
+      window.dispatchEvent(new CustomEvent('linkcard:cloudstate'));
       document.getElementById('modal-cloud-profile')?.classList.add('hidden');
       toast('プロフィールと公開設定を保存しました');
     } catch (err) { handleFirestoreError(err, OperationType.UPDATE, `users/${cloud.user.uid}`); }
@@ -1940,7 +1944,13 @@ function bindCloudEvents() {
 
   // Demo maps toggle
   document.getElementById('chk-cloud-show-demos')?.addEventListener('change', (e) => {
-    try { localStorage.setItem('linkcard_hide_demo_maps', e.target.checked ? '0' : '1'); } catch (_) {}
+    const on = !!e.target.checked;
+    try { localStorage.setItem('linkcard_hide_demo_maps', on ? '0' : '1'); } catch (_) {}
+    if (!on && String(cloud.selectedFriendUid || '').startsWith('demo_')) {
+      cloud.selectedFriendUid = '';
+      cloud.friendMapData = null;
+      renderFriendMapSvg();
+    }
     renderFriendsPanel();
   });
 
@@ -2202,10 +2212,10 @@ function bindCloudEvents() {
 }
 
 async function syncCardsBatch(cards = [], relations = [], opts = {}) {
-  if (!cloud.user || !db) return;
+  if (!cloud.user || !db) return { synced: 0, failed: 0, quotaExceeded: false };
   if (cloud.quotaExceeded) {
     updateSyncStatus('error');
-    return;
+    return { synced: 0, failed: cards.length, quotaExceeded: true };
   }
   updateSyncStatus('syncing');
   const cardRes = await runInChunks(cards, 5, (c) => syncCardToCloud(c, { silent: true }));
@@ -2213,6 +2223,25 @@ async function syncCardsBatch(cards = [], relations = [], opts = {}) {
   updateSyncStatus(cardRes.fail === 0 && relRes.fail === 0 ? 'synced' : 'error');
   if (!opts.skipMatch && window.LinkCardApp?.getState?.()?.view === 'share') {
     await matchRegisteredCardsWithCloud();
+  }
+  return { synced: cardRes.written || 0, failed: cardRes.fail || 0, quotaExceeded: !!cloud.quotaExceeded };
+}
+
+async function setMapVisibility(nextVis) {
+  const validVis = (nextVis === 'cards_auto' || nextVis === 'friends_only' || nextVis === 'private') ? nextVis : 'friends_only';
+  if (!cloud.user || !db) return { ok: false, error: 'not_signed_in' };
+  try {
+    await updateDoc(doc(db, 'users', cloud.user.uid), { mapVisibility: validVis, updatedAt: todayStr() });
+    cloud.profile = { ...(cloud.profile || {}), mapVisibility: validVis };
+    const visEl = document.getElementById('cp-map-visibility');
+    if (visEl) visEl.value = validVis;
+    renderCloudAuthUI();
+    window.dispatchEvent(new CustomEvent('linkcard:cloudstate'));
+    return { ok: true, mapVisibility: validVis };
+  } catch (err) {
+    const quota = isQuotaError(err);
+    handleFirestoreError(err, OperationType.UPDATE, `users/${cloud.user.uid}`);
+    return { ok: false, quotaExceeded: quota, error: err?.message || 'failed' };
   }
 }
 
@@ -2233,6 +2262,8 @@ window.LinkCardCloud = {
   deleteRelation: deleteRelationFromCloud,
   renderTeamCheckboxes,
   getProfile: () => cloud.profile,
+  setMapVisibility,
+  isQuotaExceeded: () => !!cloud.quotaExceeded,
   isSignedIn: () => !!cloud.user,
   hasServerOcr: () => !!cloud.hasServerOcr,
   callServerOcr: async (front, back) => apiFetch('/api/ocr', {

@@ -1326,48 +1326,87 @@
 
     <!-- ==================== VIEW: CLOUD SHARED MAPS (① Silhouette / ② Public OK / ③ Team Merged) ==================== -->
     <section id="view-share" class="hidden space-y-4">
-      <!-- Public Silhouette Catalog URL & "見られたよ" Stats Card (Phase 1-3) -->
+      <!-- Public Silhouette Catalog URL & "見られたよ" Stats Card (Phase 1-3, 3-Step Intuitive UI) -->
       <div id="share-public-catalog-card" class="card-surface p-4 border-[var(--primary)]/35 bg-[var(--primary)]/5 space-y-3">
         <div class="flex flex-wrap items-start justify-between gap-2">
-          <div class="space-y-0.5">
-            <div class="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--primary)]">
-              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-              <span>アプリ不要「公開シルエット名刺URL」</span>
+          <div class="space-y-1 min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="inline-flex items-center gap-1.5 text-sm font-bold text-[var(--primary)]">
+                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                <span>紹介できる人脈カタログ（URL共有）</span>
+              </span>
+              <span id="catalog-status-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)]">確認中</span>
             </div>
-            <p class="text-[11px] text-[var(--muted-foreground)]">名前や連絡先を隠したまま「私から紹介できる人脈」を1つのURLで相手に送れます（相手はログイン不要）。</p>
+            <p class="text-[11px] text-[var(--muted-foreground)] leading-relaxed">名前・会社・連絡先を隠したまま「こんな専門家を紹介できます」と相手にURL1つで見せられます（相手はアプリ・ログイン不要）。</p>
           </div>
-          <button id="btn-catalog-refresh" type="button" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] text-[11px] font-medium transition">最新に更新</button>
+          <button id="btn-catalog-refresh" type="button" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] text-[11px] font-medium transition shrink-0">最新に更新</button>
         </div>
-        <div class="flex flex-col sm:flex-row gap-2">
-          <input id="catalog-public-url" type="text" readonly value="ログインすると専用URLが発行されます" class="flex-1 h-9 px-3 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs font-mono text-[var(--foreground)] select-all focus:outline-none" />
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button id="btn-catalog-copy" type="button" class="h-9 px-3 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 transition">URLコピー</button>
-            <button id="btn-catalog-line" type="button" class="h-9 px-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/20 text-xs font-semibold transition">LINEで送る</button>
-            <a id="btn-catalog-open" data-ready="0" href="#" target="_blank" rel="noopener noreferrer" class="h-9 px-3 rounded-xl border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] text-xs font-semibold inline-flex items-center whitespace-nowrap transition">プレビュー</a>
+
+        <div id="catalog-quota-note" class="hidden rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-800 leading-relaxed">
+          現在クラウドの1日無料枠上限に達しているため、他端末同期や外部URLへの反映が一時停止しています（毎日 日本時間17時ごろ自動リセット）。この端末での操作と「アプリ内プレビュー」はそのまま使えます。
+        </div>
+
+        <!-- STEP 1: ON/OFF Switch -->
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div class="space-y-0.5 min-w-0">
+            <div class="flex items-center gap-1.5 text-xs font-bold">
+              <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[var(--primary)]/15 text-[var(--primary)] text-[10px] font-bold shrink-0">1</span>
+              <span>URL公開スイッチ</span>
+            </div>
+            <p id="catalog-vis-desc" class="text-[11px] text-[var(--muted-foreground)] leading-relaxed">Googleでログインすると公開のON/OFFを切り替えられます。</p>
+          </div>
+          <button id="btn-catalog-toggle-vis" type="button" class="h-9 px-3.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 transition shrink-0 whitespace-nowrap">公開をONにする</button>
+        </div>
+
+        <!-- STEP 2: Pick Cards -->
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 text-xs font-bold">
+              <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[var(--primary)]/15 text-[var(--primary)] text-[10px] font-bold shrink-0">2</span>
+              <span>カタログに載せる名刺を選ぶ</span>
+            </div>
+            <span id="catalog-step2-count" class="text-xs font-bold text-[var(--primary)] tabular-nums">現在 0名</span>
+          </div>
+          <p class="text-[11px] text-[var(--muted-foreground)]">※シルエット公開では氏名・会社名・電話・メールは一切表示されず、業種・肩書きレベル・得意分野だけが表示されます。</p>
+          <div class="flex flex-wrap gap-2">
+            <button id="btn-catalog-publish-hot" type="button" class="h-9 px-3 rounded-xl border border-[var(--primary)]/40 bg-[var(--primary)]/10 text-[var(--primary)] hover:bg-[var(--primary)]/15 text-xs font-semibold transition">「紹介できる」名刺をまとめて載せる</button>
+            <button id="btn-catalog-manage-cards" type="button" class="h-9 px-3 rounded-xl border border-[var(--border)] bg-[var(--background)]/60 hover:border-[var(--primary)] text-xs font-medium transition">載せている名刺を確認・変更</button>
           </div>
         </div>
+
+        <!-- STEP 3: Preview & Send -->
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3 space-y-2">
+          <div class="flex items-center gap-1.5 text-xs font-bold">
+            <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[var(--primary)]/15 text-[var(--primary)] text-[10px] font-bold shrink-0">3</span>
+            <span>見え方を確認して相手に送る</span>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="catalog-public-url" type="text" readonly value="ログインすると専用URLが発行されます" class="flex-1 h-9 px-3 rounded-xl bg-[var(--background)]/60 border border-[var(--border)] text-xs font-mono text-[var(--foreground)] select-all focus:outline-none" />
+            <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+              <button id="btn-catalog-open" data-ready="0" type="button" class="h-9 px-3 rounded-xl border border-[var(--primary)]/45 bg-[var(--primary)]/10 text-[var(--primary)] hover:bg-[var(--primary)]/15 text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap transition">プレビューを見る</button>
+              <button id="btn-catalog-copy" type="button" class="h-9 px-3 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 whitespace-nowrap transition">URLコピー</button>
+              <button id="btn-catalog-line" type="button" class="h-9 px-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/20 text-xs font-semibold whitespace-nowrap transition">LINEで送る</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="catalog-visibility-note" class="hidden"></div>
+
         <div class="grid grid-cols-3 gap-2 text-center">
-          <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] px-1.5 py-2.5">
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] px-1.5 py-2">
             <div class="text-[10px] text-[var(--muted-foreground)] whitespace-nowrap">公開中</div>
             <div id="catalog-stat-shared" class="text-base font-bold tabular-nums mt-0.5">—</div>
           </div>
-          <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] px-1.5 py-2.5">
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] px-1.5 py-2">
             <div class="text-[10px] text-[var(--muted-foreground)] whitespace-nowrap">閲覧数</div>
             <div id="catalog-stat-views" class="text-base font-bold text-[var(--primary)] tabular-nums mt-0.5">—</div>
           </div>
-          <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] px-1.5 py-2.5">
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] px-1.5 py-2">
             <div class="text-[10px] text-[var(--muted-foreground)] whitespace-nowrap">相談希望</div>
             <div id="catalog-stat-interests" class="text-base font-bold text-emerald-600 tabular-nums mt-0.5">—</div>
           </div>
         </div>
-        <div id="catalog-visibility-note" class="hidden rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-800 leading-relaxed">
-          現在、全体公開設定が「承認制」または「非公開」のため、このURLは外部から閲覧できない状態（安全ロック中）です。公開URLを相手に送る場合は、ヘッダーのプロフィール設定から「自動公開」に切り替えてください。
-        </div>
         <div id="catalog-top-interests" class="hidden rounded-xl border border-[var(--border)] bg-[var(--card)] p-2.5 text-xs space-y-1.5"></div>
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px]">
-          <span class="text-[var(--muted-foreground)]">※シルエット公開では氏名・電話・メールは一切表示されません</span>
-          <button id="btn-catalog-publish-hot" type="button" class="px-3 py-1.5 rounded-lg border border-[var(--primary)]/40 bg-[var(--card)] text-[var(--primary)] hover:bg-[var(--primary)]/10 font-semibold transition">「紹介できる」名刺をまとめてシルエット公開</button>
-        </div>
       </div>
 
       <!-- Guest prompt when not signed in -->
@@ -2413,6 +2452,29 @@
       <div class="px-4 py-3 border-t border-[var(--card-border)] bg-[var(--background)]/40 flex items-center justify-between gap-2 text-xs shrink-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <button id="btn-briefing-regen" type="button" class="px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] font-semibold transition">別案を再生成</button>
         <button id="btn-briefing-copy" type="button" class="px-4 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90 transition">カンペをコピー</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: IN-APP PUBLIC CATALOG PREVIEW ==================== -->
+  <div id="modal-catalog-preview" role="dialog" aria-modal="true" class="hidden fixed inset-0 z-[85] sheet-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="animate-in bg-[var(--card)] border border-[var(--border)] rounded-t-2xl sm:rounded-2xl w-full max-w-2xl max-h-[92dvh] overscroll-contain flex flex-col overflow-hidden shadow-2xl">
+      <div class="px-4 py-3 border-b border-[var(--card-border)] flex items-center justify-between gap-2 shrink-0">
+        <div class="min-w-0">
+          <h3 class="text-sm font-bold flex items-center gap-1.5">
+            <svg class="w-4 h-4 text-[var(--primary)] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+            <span class="truncate">相手からの見え方プレビュー</span>
+          </h3>
+          <p class="text-[11px] text-[var(--muted-foreground)] truncate">URLを受け取った相手に表示される画面イメージです（個人情報マスク確認用）</p>
+        </div>
+        <button id="btn-catalog-preview-close" type="button" class="p-1 text-[var(--muted-foreground)] hover:text-[var(--foreground)]" aria-label="閉じる">✕</button>
+      </div>
+      <div id="catalog-preview-body" class="flex-1 overflow-y-auto p-4 space-y-3 bg-[var(--background)]/60"></div>
+      <div class="px-4 py-3 border-t border-[var(--card-border)] bg-[var(--card)] flex flex-wrap items-center justify-between gap-2 text-xs shrink-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <a id="btn-catalog-preview-external" href="#" target="_blank" rel="noopener noreferrer" class="hidden text-[11px] text-[var(--muted-foreground)] hover:text-[var(--primary)] underline">外部ブラウザで実際のURLを開く ↗</a>
+        <div class="flex items-center gap-2 ml-auto">
+          <button id="btn-catalog-preview-close-foot" type="button" class="px-4 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90 transition">閉じる</button>
+        </div>
       </div>
     </div>
   </div>
@@ -9408,26 +9470,179 @@
         });
       }
 
+      let catalogUiState = { inviteCode: '', mapVisibility: 'friends_only', quotaExceeded: false, publicUrl: '' };
+
+      function buildCatalogRoleLabel(c) {
+        const parts = [];
+        if (c.industry) parts.push(c.industry);
+        if (c.authority) parts.push(c.authority);
+        if (Array.isArray(c.specialties) && c.specialties.length) parts.push(c.specialties.slice(0, 2).join('・'));
+        if (parts.length) return parts.join(' / ');
+        const roles = Array.isArray(c.tags?.roles) ? c.tags.roles : [];
+        if (roles.length) return roles.join('・');
+        return c.title || c.dept || 'ビジネスパートナー';
+      }
+
+      function openCatalogPreviewModal() {
+        const modal = document.getElementById('modal-catalog-preview');
+        const body = document.getElementById('catalog-preview-body');
+        const extLink = document.getElementById('btn-catalog-preview-external');
+        if (!modal || !body) return;
+
+        const prof = window.LinkCardCloud?.getProfile?.() || {};
+        const ownerName = prof.displayName || state.myProfile?.name || 'あなた';
+        const ownerSub = [prof.company || state.myProfile?.company, prof.title || state.myProfile?.title].filter(Boolean).join(' / ');
+        const ownerBio = prof.bio || '';
+        const isPublicOn = catalogUiState.mapVisibility === 'cards_auto';
+        const signedIn = !!window.LinkCardCloud?.isSignedIn?.();
+        const sharedCards = state.cards.filter((c) => c.shareLevel === 'silhouette' || c.shareLevel === 'public_ok');
+        const unpublishedHotCount = state.cards.filter((c) => c.warmth === 'hot' && (c.shareLevel || 'private') === 'private').length;
+
+        const catCounts = new Map();
+        sharedCards.forEach((c) => {
+          const k = c.industry || (Array.isArray(c.tags?.roles) && c.tags.roles[0]) || 'パートナー';
+          catCounts.set(k, (catCounts.get(k) || 0) + 1);
+        });
+        const topCats = [...catCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
+
+        if (extLink) {
+          if (signedIn && isPublicOn && catalogUiState.publicUrl && !catalogUiState.quotaExceeded) {
+            extLink.href = catalogUiState.publicUrl;
+            extLink.classList.remove('hidden');
+          } else {
+            extLink.href = '#';
+            extLink.classList.add('hidden');
+          }
+        }
+
+        const statusBanner = !signedIn
+          ? `<div class="rounded-xl border border-[var(--primary)]/35 bg-[var(--primary)]/10 p-3 text-xs text-[var(--foreground)] flex flex-wrap items-center justify-between gap-2">
+              <span>現在ゲスト表示です。GoogleでログインしてSTEP 1をONにすると、この画面をそのままURLで相手に送れます。</span>
+            </div>`
+          : (!isPublicOn
+            ? `<div class="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-800 flex flex-wrap items-center justify-between gap-2">
+                <span>現在「URL公開スイッチ」が <strong>OFF（非公開）</strong> のため、相手からはまだ開けません。</span>
+                <button type="button" id="btn-preview-turn-on" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90 shrink-0">今すぐ公開をONにする</button>
+              </div>`
+            : `<div class="rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3 py-2 text-[11px] text-emerald-800 flex items-center justify-between gap-2">
+                <span><strong>公開ON中</strong>：URLを送った相手には下のイメージで表示されます（氏名・電話・メールは自動マスク）。</span>
+              </div>`);
+
+        const cardsHtml = sharedCards.length
+          ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">${sharedCards.map((c) => {
+              const isPub = c.shareLevel === 'public_ok';
+              const roleLabel = buildCatalogRoleLabel(c);
+              const relLabel = (Array.isArray(c.tags?.relations) && c.tags.relations[0]) || '繋がり';
+              return `<article class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3.5 flex flex-col gap-1.5 shadow-sm">
+                <div class="flex items-center justify-between gap-2 text-[10px]">
+                  <span class="px-2 py-0.5 rounded-full font-bold ${isPub ? 'bg-emerald-500/15 text-emerald-700' : 'bg-[var(--primary)]/15 text-[var(--primary)]'}">${isPub ? '実名公開' : 'シルエット（匿名）'}</span>
+                  <span class="text-[var(--muted-foreground)] truncate">${esc(relLabel)}</span>
+                </div>
+                <div class="text-xs font-bold leading-snug">${esc(roleLabel)}</div>
+                ${isPub
+                  ? `<div class="text-xs font-semibold">${esc(c.name || '')}${c.company ? `（${esc(c.company)}${c.title ? ' / ' + esc(c.title) : ''}）` : ''}</div>`
+                  : `<div class="text-[11px] text-[var(--muted-foreground)]">※氏名・会社名・連絡先は相手には非表示です</div>
+                     <div class="text-[10px] text-[var(--muted-foreground)]/80 bg-[var(--background)] rounded-lg px-2 py-1">本人確認用メモ（相手非表示）：${esc(c.name || '名称未設定')}${c.company ? ' / ' + esc(c.company) : ''}</div>`}
+                ${c.memoPublic ? `<p class="text-[11px] bg-[var(--background)]/70 rounded-lg px-2.5 py-1.5 text-[var(--foreground)]">${esc(c.memoPublic)}</p>` : ''}
+                <div class="mt-auto pt-1">
+                  <div class="w-full py-1.5 rounded-lg border border-[var(--primary)]/30 bg-[var(--primary)]/10 text-[var(--primary)] text-[11px] font-semibold text-center">この分野の人脈について相談したい（相手側ボタン）</div>
+                </div>
+              </article>`;
+            }).join('')}</div>`
+          : `<div class="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--card)] p-6 text-center space-y-3">
+              <div class="text-xs font-bold">まだカタログに載っている名刺が 0件 です</div>
+              <p class="text-[11px] text-[var(--muted-foreground)] leading-relaxed">
+                名刺を「シルエット公開」に設定すると、ここに匿名カードとして並びます。<br>
+                （氏名・会社名・電話番号・メールは一切出ません）
+              </p>
+              ${unpublishedHotCount > 0
+                ? `<button type="button" id="btn-preview-publish-hot" class="px-4 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90">「紹介できる」名刺（${unpublishedHotCount}名）をまとめて載せる</button>`
+                : `<button type="button" id="btn-preview-go-list" class="px-4 py-2 rounded-xl border border-[var(--primary)]/40 bg-[var(--primary)]/10 text-[var(--primary)] text-xs font-semibold">名刺一覧から載せる人を選ぶ</button>`}
+            </div>`;
+
+        body.innerHTML = `
+          ${statusBanner}
+          <section class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 space-y-2 shadow-sm">
+            <div class="text-[10px] font-bold text-[var(--primary)] tracking-wide">Link×Card 公開シルエット人脈カタログ</div>
+            <h4 class="text-base font-bold leading-snug">${esc(ownerName)}さんのご紹介できる人脈</h4>
+            ${ownerSub ? `<div class="text-xs text-[var(--muted-foreground)]">${esc(ownerSub)}</div>` : ''}
+            ${ownerBio ? `<p class="text-xs whitespace-pre-wrap">${esc(ownerBio)}</p>` : ''}
+            <div class="flex flex-wrap gap-1.5 pt-1">
+              <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-[var(--primary)]/15 text-[var(--primary)] font-semibold">公開中 ${sharedCards.length}件</span>
+              ${topCats.map(([k, v]) => `<span class="text-[11px] px-2.5 py-0.5 rounded-full bg-[var(--background)] border border-[var(--border)] font-medium">${esc(k)} (${v})</span>`).join('')}
+            </div>
+          </section>
+          <div class="flex items-center justify-between text-xs font-bold px-0.5">
+            <span>ご紹介できるパートナー・専門家一覧</span>
+            <span class="text-[10px] font-normal text-[var(--muted-foreground)]">個人情報は保護されています</span>
+          </div>
+          ${cardsHtml}
+        `;
+
+        document.getElementById('btn-preview-turn-on')?.addEventListener('click', async () => {
+          document.getElementById('btn-catalog-toggle-vis')?.click();
+          setTimeout(() => { if (!modal.classList.contains('hidden')) openCatalogPreviewModal(); }, 450);
+        });
+        document.getElementById('btn-preview-publish-hot')?.addEventListener('click', async () => {
+          modal.classList.add('hidden');
+          document.getElementById('btn-catalog-publish-hot')?.click();
+        });
+        document.getElementById('btn-preview-go-list')?.addEventListener('click', () => {
+          modal.classList.add('hidden');
+          setView('list');
+          showToast('名刺を開いて「共有設定」をシルエット公開にするとカタログに載ります');
+        });
+
+        modal.classList.remove('hidden');
+      }
+
       async function renderPublicCatalogCard() {
         const urlEl = document.getElementById('catalog-public-url');
         const openEl = document.getElementById('btn-catalog-open');
         const sharedEl = document.getElementById('catalog-stat-shared');
+        const step2El = document.getElementById('catalog-step2-count');
+        const hotBtn = document.getElementById('btn-catalog-publish-hot');
         const viewsEl = document.getElementById('catalog-stat-views');
         const intEl = document.getElementById('catalog-stat-interests');
         const topEl = document.getElementById('catalog-top-interests');
         const visNoteEl = document.getElementById('catalog-visibility-note');
-        const localShared = state.cards.filter((c) => c.shareLevel === 'silhouette' || c.shareLevel === 'public_ok').length;
-        if (sharedEl) sharedEl.textContent = `${localShared}件`;
+        const quotaNoteEl = document.getElementById('catalog-quota-note');
+        const badgeEl = document.getElementById('catalog-status-badge');
+        const visDescEl = document.getElementById('catalog-vis-desc');
+        const toggleVisBtn = document.getElementById('btn-catalog-toggle-vis');
 
-        if (!window.LinkCardCloud?.isSignedIn?.()) {
+        const localShared = state.cards.filter((c) => c.shareLevel === 'silhouette' || c.shareLevel === 'public_ok').length;
+        const unpublishedHot = state.cards.filter((c) => c.warmth === 'hot' && (c.shareLevel || 'private') === 'private').length;
+        if (sharedEl) sharedEl.textContent = `${localShared}件`;
+        if (step2El) step2El.textContent = `現在 ${localShared}名`;
+        if (hotBtn) {
+          hotBtn.textContent = unpublishedHot > 0
+            ? `「紹介できる」名刺（${unpublishedHot}名）をまとめて載せる`
+            : '「紹介できる」名刺はすべて反映済み';
+        }
+
+        const signedIn = !!window.LinkCardCloud?.isSignedIn?.();
+        if (!signedIn) {
+          catalogUiState = { inviteCode: '', mapVisibility: 'friends_only', quotaExceeded: false, publicUrl: '' };
           if (urlEl) urlEl.value = 'Googleでログインするとあなた専用の公開URLが発行されます';
-          if (openEl) { openEl.dataset.ready = '0'; openEl.href = '#'; }
+          if (openEl) openEl.dataset.ready = '1';
           if (viewsEl) viewsEl.textContent = '—';
           if (intEl) intEl.textContent = '—';
           if (topEl) topEl.classList.add('hidden');
           if (visNoteEl) visNoteEl.classList.add('hidden');
+          if (quotaNoteEl) quotaNoteEl.classList.add('hidden');
+          if (badgeEl) {
+            badgeEl.textContent = '未ログイン';
+            badgeEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)]';
+          }
+          if (visDescEl) visDescEl.textContent = '先にGoogleでログインすると、公開のON/OFFとURL発行ができます。';
+          if (toggleVisBtn) {
+            toggleVisBtn.textContent = 'Googleでログイン';
+            toggleVisBtn.className = 'h-9 px-3.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 transition shrink-0 whitespace-nowrap';
+          }
           return;
         }
+
         const prof = window.LinkCardCloud.getProfile?.();
         let inviteCode = prof?.inviteCode || '';
         let mapVisibility = prof?.mapVisibility || 'friends_only';
@@ -9435,18 +9650,39 @@
         try {
           stats = await window.LinkCardCloud.getMyCatalogStats();
           if (stats?.inviteCode) inviteCode = stats.inviteCode;
-          if (stats?.mapVisibility) mapVisibility = stats.mapVisibility;
+          if (stats?.mapVisibility && !stats?.quotaExceeded) mapVisibility = stats.mapVisibility;
         } catch (_) {}
 
-        if (visNoteEl) visNoteEl.classList.toggle('hidden', mapVisibility === 'cards_auto');
+        const quotaHit = !!(stats?.quotaExceeded || window.LinkCardCloud?.isQuotaExceeded?.());
+        const isPublicOn = mapVisibility === 'cards_auto';
         const publicUrl = inviteCode ? `${location.origin}/u/${encodeURIComponent(inviteCode)}` : '';
-        if (urlEl) urlEl.value = publicUrl || '招待コード取得中...';
-        if (openEl) {
-          openEl.dataset.ready = publicUrl ? '1' : '0';
-          openEl.href = publicUrl || '#';
+        catalogUiState = { inviteCode, mapVisibility, quotaExceeded: quotaHit, publicUrl };
+
+        if (quotaNoteEl) quotaNoteEl.classList.toggle('hidden', !quotaHit);
+        if (visNoteEl) visNoteEl.classList.add('hidden');
+        if (badgeEl) {
+          badgeEl.textContent = isPublicOn ? '公開ON' : '非公開（安全ロック中）';
+          badgeEl.className = isPublicOn
+            ? 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 border border-emerald-500/30'
+            : 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-800 border border-amber-500/30';
         }
-        if (sharedEl && stats && typeof stats.sharedCount === 'number') {
-          sharedEl.textContent = `${Math.max(localShared, stats.sharedCount)}件`;
+        if (visDescEl) {
+          visDescEl.textContent = isPublicOn
+            ? '公開ON：下のURLを知っている相手が、あなたの紹介カタログを閲覧できます。'
+            : '現在OFF（非公開）：相手がURLを開いても見られません。見せたい時だけONにしてください。';
+        }
+        if (toggleVisBtn) {
+          toggleVisBtn.textContent = isPublicOn ? '非公開（OFF）に戻す' : '公開をONにする';
+          toggleVisBtn.className = isPublicOn
+            ? 'h-9 px-3.5 rounded-xl border border-[var(--border)] bg-[var(--background)] hover:border-[var(--error)] hover:text-[var(--error)] text-xs font-semibold transition shrink-0 whitespace-nowrap'
+            : 'h-9 px-3.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 transition shrink-0 whitespace-nowrap';
+        }
+
+        if (urlEl) urlEl.value = publicUrl || '招待コード取得中...';
+        if (openEl) openEl.dataset.ready = '1';
+        if (sharedEl) {
+          const cloudShared = (stats && !stats.quotaExceeded && typeof stats.sharedCount === 'number') ? stats.sharedCount : 0;
+          sharedEl.textContent = `${Math.max(localShared, cloudShared)}件`;
         }
         if (viewsEl) viewsEl.textContent = `${Number(stats?.totalViews || 0)}回`;
         if (intEl) intEl.textContent = `${Number(stats?.totalInterests || 0)}件`;
@@ -9620,41 +9856,95 @@
           try { await navigator.clipboard.writeText(currentBriefingCopyText); showToast('AIカンペをコピーしました！'); } catch (_) { showToast('コピーに失敗しました'); }
         });
 
-        document.getElementById('btn-catalog-refresh')?.addEventListener('click', () => { renderPublicCatalogCard(); showToast('公開カタログの閲覧数を更新しました'); });
-        document.getElementById('btn-catalog-open')?.addEventListener('click', (e) => {
-          if (e.currentTarget.dataset.ready !== '1') {
-            e.preventDefault();
-            showToast('Googleでログインすると専用URLをプレビューできます');
+        const closeCatalogPreview = () => document.getElementById('modal-catalog-preview')?.classList.add('hidden');
+        document.getElementById('btn-catalog-preview-close')?.addEventListener('click', closeCatalogPreview);
+        document.getElementById('btn-catalog-preview-close-foot')?.addEventListener('click', closeCatalogPreview);
+        document.getElementById('modal-catalog-preview')?.addEventListener('click', (e) => { if (e.target.id === 'modal-catalog-preview') closeCatalogPreview(); });
+        window.addEventListener('linkcard:cloudstate', () => { if (state.view === 'share') renderPublicCatalogCard(); });
+
+        document.getElementById('btn-catalog-refresh')?.addEventListener('click', () => { renderPublicCatalogCard(); showToast('最新状態に更新しました'); });
+        document.getElementById('btn-catalog-toggle-vis')?.addEventListener('click', async () => {
+          if (!window.LinkCardCloud?.isSignedIn?.()) {
+            document.getElementById('btn-share-signin')?.click();
+            return;
+          }
+          const isCurrentlyOn = catalogUiState.mapVisibility === 'cards_auto';
+          const nextVis = isCurrentlyOn ? 'friends_only' : 'cards_auto';
+          const btn = document.getElementById('btn-catalog-toggle-vis');
+          if (btn) btn.disabled = true;
+          const res = await window.LinkCardCloud.setMapVisibility?.(nextVis);
+          if (btn) btn.disabled = false;
+          if (res?.ok) {
+            await renderPublicCatalogCard();
+            showToast(nextVis === 'cards_auto' ? '公開URLをONにしました！' : '公開URLを非公開（OFF）に戻しました');
+          } else if (res?.quotaExceeded) {
+            showToast('現在クラウドの1日無料枠上限に達しています（日本時間17時ごろ自動リセット）');
+          } else {
+            showToast('公開設定の切り替えに失敗しました');
           }
         });
+        document.getElementById('btn-catalog-manage-cards')?.addEventListener('click', () => {
+          const hasShared = state.cards.some((c) => c.shareLevel === 'silhouette' || c.shareLevel === 'public_ok');
+          state.filterShare = hasShared ? 'silhouette' : 'all';
+          setView('list');
+          renderList();
+          showToast(hasShared ? 'シルエット公開中の名刺で絞り込みました（タップして個別変更できます）' : '名刺を開いて「共有設定」をシルエット公開にすると載ります');
+        });
+        document.getElementById('btn-catalog-open')?.addEventListener('click', () => {
+          openCatalogPreviewModal();
+        });
+        const ensureCatalogPublicBeforeShare = async (actionLabel) => {
+          if (catalogUiState.mapVisibility === 'cards_auto') return true;
+          const turnOn = await appConfirm(
+            `現在「STEP 1：URL公開スイッチ」が OFF（非公開）です。\nこのまま送っても相手には「非公開」と表示されます。\n\n公開をONにしてから${actionLabel}しますか？`,
+            { title: '公開スイッチがOFFです', okLabel: '公開をONにして続ける', altLabel: 'OFFのまま続ける' }
+          );
+          if (turnOn === null) return false;
+          if (turnOn === true) {
+            const res = await window.LinkCardCloud?.setMapVisibility?.('cards_auto');
+            if (res?.ok) {
+              await renderPublicCatalogCard();
+              showToast('公開URLをONにしました！');
+            } else if (res?.quotaExceeded) {
+              showToast('クラウド無料枠上限中のためONへの変更は17時以降に反映してください');
+            }
+          }
+          return true;
+        };
         document.getElementById('btn-catalog-copy')?.addEventListener('click', async () => {
           const v = document.getElementById('catalog-public-url')?.value || '';
           if (!v.startsWith('http')) { showToast('先にGoogleでログインしてください'); return; }
+          if (!(await ensureCatalogPublicBeforeShare('URLをコピー'))) return;
           try { await navigator.clipboard.writeText(v); showToast('公開シルエット名刺URLをコピーしました！'); } catch (_) {}
         });
-        document.getElementById('btn-catalog-line')?.addEventListener('click', () => {
+        document.getElementById('btn-catalog-line')?.addEventListener('click', async () => {
           const v = document.getElementById('catalog-public-url')?.value || '';
           if (!v.startsWith('http')) { showToast('先にGoogleでログインしてください'); return; }
+          if (!(await ensureCatalogPublicBeforeShare('LINEで送信'))) return;
           const text = `私からご紹介できる人脈カタログです（個人情報は非公開・気になる分野があればお声かけください！）\n${v}`;
           window.open(`https://line.me/R/msg/text/?${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
         });
         document.getElementById('btn-catalog-publish-hot')?.addEventListener('click', async () => {
           const targets = state.cards.filter((c) => c.warmth === 'hot' && (c.shareLevel || 'private') === 'private');
           if (!targets.length) {
-            showToast('非公開の「紹介できる」名刺はありません（すでに公開済みか、仲の良さ未設定です）');
+            showToast('未公開の「紹介できる」名刺はありません（すでに載っているか、仲の良さ未設定です）');
             return;
           }
           const ok = await appConfirm(
-            `仲の良さが「紹介できる」になっている非公開の名刺 ${targets.length}件を「シルエット公開」にしますか？\n\n※氏名・会社名・電話番号・メールアドレスは一切公開されず、業種・決裁レベル・得意分野のみが公開されます。`,
-            { title: 'シルエット公開の一括設定', okLabel: `${targets.length}件をシルエット公開にする` }
+            `仲の良さが「紹介できる」になっている非公開の名刺 ${targets.length}名を「シルエット公開」にしてカタログに載せますか？\n\n※氏名・会社名・電話番号・メールアドレスは一切公開されず、業種・決裁レベル・得意分野のみが公開されます。`,
+            { title: 'シルエット公開の一括設定', okLabel: `${targets.length}名をカタログに載せる` }
           );
           if (!ok) return;
           targets.forEach((c) => { c.shareLevel = 'silhouette'; });
           await save();
-          await window.LinkCardCloud?.syncCardsBatch?.(targets);
+          const syncRes = await window.LinkCardCloud?.syncCardsBatch?.(targets);
           renderList();
-          renderPublicCatalogCard();
-          showToast(`${targets.length}件をシルエット公開に設定しました！`);
+          await renderPublicCatalogCard();
+          if (syncRes?.quotaExceeded) {
+            showToast(`この端末で${targets.length}名を載せました（※クラウド無料枠上限中のため、17時以降に「クラウド同期」で外部URLへ反映されます）`);
+          } else {
+            showToast(`${targets.length}名をカタログに載せました！「プレビューを見る」で確認できます`);
+          }
         });
         document.getElementById('menu-item-security').onclick = () => { closeMenuDrawer(); renderBackupModalState(); document.getElementById('modal-security').classList.remove('hidden'); };
         document.getElementById('menu-item-delete-account')?.addEventListener('click', async () => {

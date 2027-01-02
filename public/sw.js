@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'linkcard-v1';
+const CACHE_NAME = 'linkcard-v2';
 const PRECACHE_URLS = [
   '/',
   '/cloud-sync.js',
@@ -40,7 +40,14 @@ self.addEventListener('fetch', (event) => {
     return;
   }
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/__/')) return;
+  if (
+    url.pathname.startsWith('/api/')
+    || url.pathname.startsWith('/__/')
+    || url.pathname.startsWith('/u/')
+    || url.pathname === '/privacy'
+    || url.pathname === '/terms'
+    || url.pathname === '/delete-account'
+  ) return;
 
   // Network-First strategy: always prefer fresh app updates, fall back to cache offline
   event.respondWith(
