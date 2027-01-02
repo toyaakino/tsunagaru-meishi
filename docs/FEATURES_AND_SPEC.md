@@ -139,7 +139,7 @@
 | 領域 | 現在の対策内容 |
 | :--- | :--- |
 | **認証・認可** | Firebase Auth（Google Sign-In＋モバイルポップアップブロック時リダイレクトフォールバック＆`getRedirectResult`復帰処理）＋サーバー側 `verifyIdToken()`（`requireAuth`）で全API検証。 |
-| **Firestore Rules & 同期** | 独立監査 **5/5 満点**。全8コレクションで `hasOnly()` ホワイトリスト・型/文字数/配列上限（`subCards` 上限10枚をローカル・クラウド・Rulesで統一・合計760KB写真予算圧縮で1MiB上限を厳守）・所有者限定アクセス。永続ローカルキャッシュ（`persistentLocalCache`）・全21項目ダイジェスト差分同期・事前 `getDoc` 撤廃・不要 `deleteDoc` 削減・他端末削除反映・無変更スナップショットスキップ・IDB接続キャッシュで無料枠を節約。 |
+| **Firestore Rules & 同期** | 独立監査 **5/5 満点**。全8コレクションで `hasOnly()` ホワイトリスト・型/文字数/配列上限（`subCards` 上限10枚をローカル・クラウド・Rulesで統一・合計760KB写真予算圧縮で1MiB上限を厳守）・所有者限定アクセス。永続ローカルキャッシュ（`persistentLocalCache`）・全21項目ダイジェスト差分同期・事前 `getDoc` 撤廃・不要 `deleteDoc` 削減・他端末削除反映・新端末ログイン時の見本名刺/関係復活防止・無変更スナップショットスキップ・IDB接続キャッシュで無料枠を節約。 |
 | **シルエットPII保護** | `shareLevel === 'silhouette'` の氏名・会社・役職を Rules と `server.js` の双方で強制空文字化。公開カタログ `GET /u/:code` および `interest` APIは **`mapVisibility === 'cards_auto'` のみ公開**（`private` / `friends_only` は404遮断・共有タブ上に安全ロック案内表示）、相対CTA＆`data-*` 参照でXSS/Host依存を排除。「興味あり」APIは `sharedNodes` 所有者検証＋DB側 `roleLabel` 使用＋`Object.hasOwn`保護＋マップ上限200件。 |
 | **XSS / インジェクション** | 外部URLは `safeHttpUrl()` で `http:`/`https:` のみ許可、全外部リンクに `rel="noopener noreferrer"`、画像は `safeImgSrc()` で検証＆エスケープ出力、JSON復元を含む全カード/関係性/サブ名刺IDを `sanitizeId()` で英数字限定検証＋全HTML属性 `esc()` 徹底（Stored DOM-XSS防止）。CSV出力は `=+-@\t\r` 先頭を `'` で無害化、vCard単一行項目はCR/LF除去・Quoted-Printable折り返し正規化。カレンダー予定作成の個人メモ転記は初期値オフ。 |
 | **API・配信ハードニング** | `server.js` で `X-Powered-By` 無効化、`trust proxy`、CSP/HSTS/`nosniff`/`X-Frame-Options: DENY`/`Referrer-Policy`/`Permissions-Policy`、gzip配信、JSONボディ上限 `256kb`（`/api/ocr` のみ `6mb`）、`/api` 粗いIP防波堤（120req/分）＋`requireAuth` **後**のルートテンプレート単位UID別レート制限（全GET/POST API網羅）・未定義 `/api/*` JSON 404返却。 |

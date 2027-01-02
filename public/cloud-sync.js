@@ -821,14 +821,21 @@ function updateSyncStatus(stateStr) {
   if (menuEl) menuEl.textContent = `クラウド${txt}`;
 }
 
+const DEMO_CARD_IDS = new Set(['c_sato', 'c_takahashi', 'c_suzuki', 'c_tanaka', 'c_yamamoto']);
+const DEMO_REL_IDS = new Set(['r_1', 'r_2', 'r_3', 'r_4', 'r_5', 'r_6']);
+
 async function runInChunks(items, chunkSize, fn) {
-  let ok = 0, fail = 0;
+  let ok = 0, written = 0, skipped = 0, fail = 0;
   for (let i = 0; i < items.length; i += chunkSize) {
     const slice = items.slice(i, i + chunkSize);
     const res = await Promise.all(slice.map((item) => fn(item)));
-    res.forEach((r) => { if (r) ok++; else fail++; });
+    res.forEach((r) => {
+      if (r === 'skipped') { ok++; skipped++; }
+      else if (r) { ok++; written++; }
+      else fail++;
+    });
   }
-  return { ok, fail };
+  return { ok, written, skipped, fail };
 }
 
 async function syncAllLocalCardsToCloud() {
@@ -839,15 +846,19 @@ async function syncAllLocalCardsToCloud() {
   const appState = window.LinkCardApp?.getState?.();
   if (!appState) return;
   updateSyncStatus('syncing');
-  toast(`☁ ${appState.cards.length}枚の名刺を高速同期中...`);
+  toast(`☁ ${appState.cards.length}枚の名刺を差分チェック＆高速同期中...`);
   const cardRes = await runInChunks(appState.cards, 5, (c) => syncCardToCloud(c, { silent: true }));
   const relRes = await runInChunks(appState.relations, 5, (r) => syncRelationToCloud(r, { silent: true }));
   if (cardRes.fail === 0 && relRes.fail === 0) {
     updateSyncStatus('synced');
-    toast(`☁ ${cardRes.ok}枚の名刺と繋がりをクラウド同期しました！`);
+    if (cardRes.written === 0 && relRes.written === 0) {
+      toast(`☁ 全${cardRes.ok}枚の名刺はクラウドと最新状態です（変更なし）`);
+    } else {
+      toast(`☁ 名刺 ${cardRes.written}枚を更新同期しました（変更なし ${cardRes.skipped}枚スキップ）`);
+    }
   } else {
     updateSyncStatus('error');
-    toast(`☁ ${cardRes.ok}枚を同期しました（一部エラー: 名刺${cardRes.fail}件 / 繋がり${relRes.fail}件）`);
+    toast(`☁ ${cardRes.written}枚を同期しました（一部エラー: 名刺${cardRes.fail}件 / 繋がり${relRes.fail}件）`);
   }
   await matchRegisteredCardsWithCloud();
 }
@@ -1011,12 +1022,22 @@ function attachListeners(user) {
           }
         }
       }
+      // On a fresh device signing into an existing cloud account, never merge placeholder demo cards/relations into real cloud cards
+      const hasRealCloudCards = merged.some((c) => !DEMO_CARD_IDS.has(c.id));
       const localOnly = st.cards.filter((c) => {
         if (remoteIds.has(c.id)) return false;
+        if (hasRealCloudCards && DEMO_CARD_IDS.has(c.id)) return false;
         if (!fromCache && prevKnownCards.has(c.id)) return false;
         return true;
       });
       st.cards = [...merged, ...localOnly];
+      if (hasRealCloudCards && Array.isArray(st.relations) && st.relations.length) {
+        st.relations = st.relations.filter((r) => {
+          if (DEMO_REL_IDS.has(r.id) && !syncMeta.knownCloudRelIds.has(r.id)) return false;
+          if ((DEMO_CARD_IDS.has(r.fromId) && !remoteIds.has(r.fromId)) || (DEMO_CARD_IDS.has(r.toId) && !remoteIds.has(r.toId))) return false;
+          return true;
+        });
+      }
       persistSyncMeta(uid);
       scheduleAppRefresh(app);
       if (st.view === 'share') {
@@ -1041,11 +1062,20 @@ function attachListeners(user) {
       if (!fromCache) relsServerSyncedOnce = true;
       const st = app.getState();
       const prevKnownRels = new Set(syncMeta.knownCloudRelIds);
+      const hasRealCards = st.cards.some((c) => !DEMO_CARD_IDS.has(c.id));
       if (snap.empty) {
+        let changed = false;
         if (!fromCache && prevKnownRels.size > 0) {
           st.relations = st.relations.filter((r) => !prevKnownRels.has(r.id));
           syncMeta.knownCloudRelIds.clear();
           syncMeta.relDigests.clear();
+          changed = true;
+        }
+        if (hasRealCards && st.relations.some((r) => DEMO_REL_IDS.has(r.id))) {
+          st.relations = st.relations.filter((r) => !DEMO_REL_IDS.has(r.id));
+          changed = true;
+        }
+        if (changed) {
           persistSyncMeta(uid);
           scheduleAppRefresh(app);
         }
@@ -1072,6 +1102,7 @@ function attachListeners(user) {
       }
       const localOnly = st.relations.filter((r) => {
         if (remoteIds.has(r.id)) return false;
+        if (hasRealCards && DEMO_REL_IDS.has(r.id)) return false;
         if (!fromCache && prevKnownRels.has(r.id)) return false;
         return true;
       });
