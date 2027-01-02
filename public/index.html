@@ -5223,15 +5223,7 @@
         const na = splitPersonName(a?.name);
         const nb = splitPersonName(b?.name);
         if (na.full && nb.full && na.full === nb.full) return false;
-        if (na.family && nb.family && na.given && nb.given && na.family !== nb.family && na.given === nb.given) {
-          return true;
-        }
-        const ka = splitPersonName(a?.kana);
-        const kb = splitPersonName(b?.kana);
-        if (ka.family && kb.family && ka.given && kb.given && ka.given.length >= 2 && ka.family !== kb.family && ka.given === kb.given) {
-          return true;
-        }
-        return false;
+        return Boolean(na.family && nb.family && na.given && nb.given && na.family !== nb.family && na.given === nb.given);
       }
 
       function findDuplicateMatch(cand) {
@@ -5250,6 +5242,7 @@
           const exCompKey = normalizeFuzzy(normalizeCompany(ex.company || ''));
           const sameComp = Boolean(compKey && exCompKey && exCompKey === compKey);
           const sameMob = Boolean(mobile.length >= 9 && exMobile.length >= 9 && exMobile === mobile);
+          const diffMob = Boolean(mobile.length >= 9 && exMobile.length >= 9 && exMobile !== mobile);
           const sameMail = Boolean(email && exEmail && exEmail === email);
 
           if (sameFullName) {
@@ -5258,8 +5251,8 @@
             if (sameComp) return { existing: ex, reason: '同じ氏名＋会社名' };
           } else if (surnameChange) {
             if (sameComp && sameMob) return { existing: ex, reason: '改姓の可能性（名が同じ・会社名＆携帯一致）' };
-            if (sameComp) return { existing: ex, reason: '改姓の可能性（名が同じ・同じ会社名）' };
             if (sameMob) return { existing: ex, reason: '改姓の可能性（名が同じ・同じ携帯番号）' };
+            if (sameComp && !diffMob) return { existing: ex, reason: '改姓の可能性（名が同じ・同じ会社名）' };
           }
 
           if (Array.isArray(ex.subCards) && ex.subCards.length) {
@@ -5269,14 +5262,15 @@
               const scCompKey = normalizeFuzzy(normalizeCompany(sc?.company || ''));
               const scSameComp = Boolean(compKey && scCompKey && scCompKey === compKey);
               const scSameMob = Boolean(mobile.length >= 9 && scMobile.length >= 9 && scMobile === mobile);
+              const scDiffMob = Boolean(mobile.length >= 9 && scMobile.length >= 9 && scMobile !== mobile);
               const scSameMail = Boolean(email && scEmail && scEmail === email);
               if (sameFullName) {
                 if (scSameMail) return { existing: ex, reason: '同姓同名・同じメール（別名刺）' };
                 if (scSameMob) return { existing: ex, reason: '同姓同名・同じ携帯番号（別名刺）' };
                 if (scSameComp) return { existing: ex, reason: '同じ氏名＋会社名（別名刺）' };
               } else if (surnameChange) {
-                if (scSameComp) return { existing: ex, reason: '改姓の可能性（名が同じ・別名刺と同会社）' };
                 if (scSameMob) return { existing: ex, reason: '改姓の可能性（名が同じ・別名刺と同携帯）' };
+                if (scSameComp && !scDiffMob) return { existing: ex, reason: '改姓の可能性（名が同じ・別名刺と同会社）' };
               }
             }
           }
@@ -5408,9 +5402,7 @@
         state.cards.forEach((c) => {
           const n = splitPersonName(c.name);
           if (n.full) pushBucket(byFullName, n.full, c.id);
-          if (n.family && n.given) pushBucket(byGiven, `n:${n.given}`, c.id);
-          const k = splitPersonName(c.kana);
-          if (k.family && k.given && k.given.length >= 2) pushBucket(byGiven, `k:${k.given}`, c.id);
+          if (n.family && n.given) pushBucket(byGiven, n.given, c.id);
         });
 
         byFullName.forEach((ids) => {
@@ -5440,7 +5432,8 @@
               const sameComp = Boolean(ca && cb && ca === cb);
               const ma = (a.mobile || '').replace(/[^\d]/g, ''), mb = (b.mobile || '').replace(/[^\d]/g, '');
               const sameMob = Boolean(ma.length >= 9 && mb.length >= 9 && ma === mb);
-              if (!sameComp && !sameMob) continue;
+              const diffMob = Boolean(ma.length >= 9 && mb.length >= 9 && ma !== mb);
+              if (!sameMob && !(sameComp && !diffMob)) continue;
               const reasons = ['改姓の可能性（名が同じ・姓が違う）'];
               if (sameComp) reasons.push('同じ会社名');
               if (sameMob) reasons.push('同じ携帯番号');
