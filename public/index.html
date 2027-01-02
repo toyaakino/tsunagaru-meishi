@@ -9646,11 +9646,20 @@
       }
 
       let catalogUiState = { inviteCode: '', mapVisibility: 'friends_only', quotaExceeded: false, publicUrl: '' };
+      let isTogglingCatalogVis = false;
+
+      function formatAuthorityLabel(auth) {
+        if (auth === 'exec') return '社長・役員';
+        if (auth === 'manager') return '部長・責任者';
+        if (auth === 'staff') return '現場担当';
+        return '';
+      }
 
       function buildCatalogRoleLabel(c) {
         const parts = [];
         if (c.industry) parts.push(c.industry);
-        if (c.authority) parts.push(c.authority);
+        const authLabel = formatAuthorityLabel(c.authority);
+        if (authLabel) parts.push(authLabel);
         if (Array.isArray(c.specialties) && c.specialties.length) parts.push(c.specialties.slice(0, 2).join('・'));
         if (parts.length) return parts.join(' / ');
         const roles = Array.isArray(c.tags?.roles) ? c.tags.roles : [];
@@ -9771,7 +9780,41 @@
         modal.classList.remove('hidden');
       }
 
-      async function renderPublicCatalogCard() {
+      function paintCatalogVisibilityUI(isPublicOn, quotaHit, publicUrl) {
+        const urlEl = document.getElementById('catalog-public-url');
+        const openEl = document.getElementById('btn-catalog-open');
+        const visNoteEl = document.getElementById('catalog-visibility-note');
+        const quotaNoteEl = document.getElementById('catalog-quota-note');
+        const badgeEl = document.getElementById('catalog-status-badge');
+        const visDescEl = document.getElementById('catalog-vis-desc');
+        const toggleVisBtn = document.getElementById('btn-catalog-toggle-vis');
+
+        if (quotaNoteEl) quotaNoteEl.classList.toggle('hidden', !quotaHit);
+        if (visNoteEl) visNoteEl.classList.add('hidden');
+        if (badgeEl) {
+          badgeEl.textContent = isPublicOn ? '公開ON' : '非公開（安全ロック中）';
+          badgeEl.className = isPublicOn
+            ? 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 border border-emerald-500/30'
+            : 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-800 border border-amber-500/30';
+        }
+        if (visDescEl) {
+          visDescEl.textContent = isPublicOn
+            ? '公開ON：下のURLを知っている相手が、あなたの紹介カタログを閲覧できます。'
+            : '現在OFF（非公開）：相手がURLを開いても見られません。見せたい時だけONにしてください。';
+        }
+        if (toggleVisBtn && !isTogglingCatalogVis) {
+          toggleVisBtn.textContent = isPublicOn ? '非公開（OFF）に戻す' : '公開をONにする';
+          toggleVisBtn.className = isPublicOn
+            ? 'h-9 px-3.5 rounded-xl border border-[var(--border)] bg-[var(--background)] hover:border-[var(--error)] hover:text-[var(--error)] text-xs font-semibold transition shrink-0 whitespace-nowrap'
+            : 'h-9 px-3.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 transition shrink-0 whitespace-nowrap';
+        }
+        if (urlEl) {
+          urlEl.value = publicUrl || (quotaHit ? 'クラウド1日上限中のためURL未取得（17時ごろ自動リセット）' : '招待コード取得中...');
+        }
+        if (openEl) openEl.dataset.ready = '1';
+      }
+
+      async function renderPublicCatalogCard(opts = {}) {
         const urlEl = document.getElementById('catalog-public-url');
         const openEl = document.getElementById('btn-catalog-open');
         const sharedEl = document.getElementById('catalog-stat-shared');
@@ -9819,42 +9862,39 @@
         }
 
         const prof = window.LinkCardCloud.getProfile?.();
-        let inviteCode = prof?.inviteCode || '';
-        let mapVisibility = prof?.mapVisibility || 'friends_only';
+        const uidKey = prof?.id ? `linkcard_invite_code_${prof.id}` : '';
+        let cachedInvite = '';
+        if (uidKey) { try { cachedInvite = localStorage.getItem(uidKey) || ''; } catch (_) {} }
+        let inviteCode = prof?.inviteCode || catalogUiState.inviteCode || cachedInvite || '';
+        let mapVisibility = prof?.mapVisibility || catalogUiState.mapVisibility || 'friends_only';
+        if (inviteCode && uidKey) { try { localStorage.setItem(uidKey, inviteCode); } catch (_) {} }
+
+        // Paint immediately from local profile state so UI feels instant
+        const initialQuota = !!window.LinkCardCloud?.isQuotaExceeded?.();
+        const initialUrl = inviteCode ? `${location.origin}/u/${encodeURIComponent(inviteCode)}` : '';
+        catalogUiState = { inviteCode, mapVisibility, quotaExceeded: initialQuota, publicUrl: initialUrl };
+        paintCatalogVisibilityUI(mapVisibility === 'cards_auto', initialQuota, initialUrl);
+
+        if (opts.skipStatsFetch) return;
+
         let stats = null;
         try {
           stats = await window.LinkCardCloud.getMyCatalogStats();
-          if (stats?.inviteCode) inviteCode = stats.inviteCode;
-          if (stats?.mapVisibility && !stats?.quotaExceeded) mapVisibility = stats.mapVisibility;
+          if (stats?.inviteCode) {
+            inviteCode = stats.inviteCode;
+            if (uidKey) { try { localStorage.setItem(uidKey, inviteCode); } catch (_) {} }
+          }
+          if (stats?.mapVisibility && !stats?.quotaExceeded && !isTogglingCatalogVis) {
+            mapVisibility = stats.mapVisibility;
+          }
         } catch (_) {}
 
         const quotaHit = !!(stats?.quotaExceeded || window.LinkCardCloud?.isQuotaExceeded?.());
         const isPublicOn = mapVisibility === 'cards_auto';
         const publicUrl = inviteCode ? `${location.origin}/u/${encodeURIComponent(inviteCode)}` : '';
         catalogUiState = { inviteCode, mapVisibility, quotaExceeded: quotaHit, publicUrl };
+        paintCatalogVisibilityUI(isPublicOn, quotaHit, publicUrl);
 
-        if (quotaNoteEl) quotaNoteEl.classList.toggle('hidden', !quotaHit);
-        if (visNoteEl) visNoteEl.classList.add('hidden');
-        if (badgeEl) {
-          badgeEl.textContent = isPublicOn ? '公開ON' : '非公開（安全ロック中）';
-          badgeEl.className = isPublicOn
-            ? 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 border border-emerald-500/30'
-            : 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-800 border border-amber-500/30';
-        }
-        if (visDescEl) {
-          visDescEl.textContent = isPublicOn
-            ? '公開ON：下のURLを知っている相手が、あなたの紹介カタログを閲覧できます。'
-            : '現在OFF（非公開）：相手がURLを開いても見られません。見せたい時だけONにしてください。';
-        }
-        if (toggleVisBtn) {
-          toggleVisBtn.textContent = isPublicOn ? '非公開（OFF）に戻す' : '公開をONにする';
-          toggleVisBtn.className = isPublicOn
-            ? 'h-9 px-3.5 rounded-xl border border-[var(--border)] bg-[var(--background)] hover:border-[var(--error)] hover:text-[var(--error)] text-xs font-semibold transition shrink-0 whitespace-nowrap'
-            : 'h-9 px-3.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 transition shrink-0 whitespace-nowrap';
-        }
-
-        if (urlEl) urlEl.value = publicUrl || '招待コード取得中...';
-        if (openEl) openEl.dataset.ready = '1';
         if (sharedEl) {
           const cloudShared = (stats && !stats.quotaExceeded && typeof stats.sharedCount === 'number') ? stats.sharedCount : 0;
           sharedEl.textContent = `${Math.max(localShared, cloudShared)}件`;
@@ -10035,7 +10075,7 @@
         document.getElementById('btn-catalog-preview-close')?.addEventListener('click', closeCatalogPreview);
         document.getElementById('btn-catalog-preview-close-foot')?.addEventListener('click', closeCatalogPreview);
         document.getElementById('modal-catalog-preview')?.addEventListener('click', (e) => { if (e.target.id === 'modal-catalog-preview') closeCatalogPreview(); });
-        window.addEventListener('linkcard:cloudstate', () => { if (state.view === 'share') renderPublicCatalogCard(); });
+        window.addEventListener('linkcard:cloudstate', () => { if (state.view === 'share' && !isTogglingCatalogVis) renderPublicCatalogCard(); });
 
         document.getElementById('btn-catalog-refresh')?.addEventListener('click', () => { renderPublicCatalogCard(); showToast('最新状態に更新しました'); });
         document.getElementById('btn-catalog-toggle-vis')?.addEventListener('click', async () => {
@@ -10043,19 +10083,39 @@
             document.getElementById('btn-share-signin')?.click();
             return;
           }
+          if (isTogglingCatalogVis) return;
+          isTogglingCatalogVis = true;
           const isCurrentlyOn = catalogUiState.mapVisibility === 'cards_auto';
           const nextVis = isCurrentlyOn ? 'friends_only' : 'cards_auto';
           const btn = document.getElementById('btn-catalog-toggle-vis');
-          if (btn) btn.disabled = true;
-          const res = await window.LinkCardCloud.setMapVisibility?.(nextVis);
-          if (btn) btn.disabled = false;
-          if (res?.ok) {
-            await renderPublicCatalogCard();
-            showToast(nextVis === 'cards_auto' ? '公開URLをONにしました！' : '公開URLを非公開（OFF）に戻しました');
-          } else if (res?.quotaExceeded) {
-            showToast('現在クラウドの1日無料枠上限に達しています（日本時間17時ごろ自動リセット）');
-          } else {
-            showToast('公開設定の切り替えに失敗しました');
+          if (btn) {
+            btn.disabled = true;
+            btn.textContent = '切替中...';
+          }
+          try {
+            const res = await window.LinkCardCloud.setMapVisibility?.(nextVis);
+            if (res?.ok) {
+              catalogUiState.mapVisibility = nextVis;
+              isTogglingCatalogVis = false;
+              await renderPublicCatalogCard({ skipStatsFetch: true });
+              showToast(nextVis === 'cards_auto' ? '公開URLをONにしました！' : '公開URLを非公開（OFF）に戻しました');
+            } else if (res?.quotaExceeded) {
+              catalogUiState.quotaExceeded = true;
+              isTogglingCatalogVis = false;
+              await renderPublicCatalogCard({ skipStatsFetch: true });
+              showToast('クラウドの1日無料枠上限に達しているため公開設定を切り替えられません（毎日 日本時間17時ごろ自動リセット）');
+            } else if (res?.timeout) {
+              isTogglingCatalogVis = false;
+              await renderPublicCatalogCard({ skipStatsFetch: true });
+              showToast('通信が混み合っています。少し時間をおいて再度お試しください');
+            } else {
+              isTogglingCatalogVis = false;
+              await renderPublicCatalogCard({ skipStatsFetch: true });
+              showToast('公開設定の切り替えに失敗しました');
+            }
+          } finally {
+            isTogglingCatalogVis = false;
+            if (btn) btn.disabled = false;
           }
         });
         document.getElementById('btn-catalog-manage-cards')?.addEventListener('click', () => {
@@ -10068,6 +10128,23 @@
         document.getElementById('btn-catalog-open')?.addEventListener('click', () => {
           openCatalogPreviewModal();
         });
+        const getShareableCatalogUrlOrNotify = () => {
+          if (!window.LinkCardCloud?.isSignedIn?.()) {
+            showToast('先にGoogleでログインしてください');
+            return '';
+          }
+          const quotaHit = !!(catalogUiState.quotaExceeded || window.LinkCardCloud?.isQuotaExceeded?.());
+          const url = catalogUiState.publicUrl || '';
+          if (quotaHit) {
+            showToast('現在クラウドの1日無料枠上限に達しているため、URLの取得・外部公開が一時停止しています（毎日 日本時間17時ごろ自動リセット）');
+            return '';
+          }
+          if (!url.startsWith('http')) {
+            showToast('専用URLを読み込み中です。数秒後にもう一度お試しください');
+            return '';
+          }
+          return url;
+        };
         const ensureCatalogPublicBeforeShare = async (actionLabel) => {
           if (catalogUiState.mapVisibility === 'cards_auto') return true;
           const turnOn = await appConfirm(
@@ -10078,23 +10155,27 @@
           if (turnOn === true) {
             const res = await window.LinkCardCloud?.setMapVisibility?.('cards_auto');
             if (res?.ok) {
-              await renderPublicCatalogCard();
+              catalogUiState.mapVisibility = 'cards_auto';
+              await renderPublicCatalogCard({ skipStatsFetch: true });
               showToast('公開URLをONにしました！');
             } else if (res?.quotaExceeded) {
-              showToast('クラウド無料枠上限中のためONへの変更は17時以降に反映してください');
+              catalogUiState.quotaExceeded = true;
+              await renderPublicCatalogCard({ skipStatsFetch: true });
+              showToast('クラウドの1日無料枠上限に達しているため公開ONにできません（毎日 日本時間17時ごろ自動リセット）');
+              return false;
             }
           }
           return true;
         };
         document.getElementById('btn-catalog-copy')?.addEventListener('click', async () => {
-          const v = document.getElementById('catalog-public-url')?.value || '';
-          if (!v.startsWith('http')) { showToast('先にGoogleでログインしてください'); return; }
+          const v = getShareableCatalogUrlOrNotify();
+          if (!v) return;
           if (!(await ensureCatalogPublicBeforeShare('URLをコピー'))) return;
-          try { await navigator.clipboard.writeText(v); showToast('公開シルエット名刺URLをコピーしました！'); } catch (_) {}
+          try { await navigator.clipboard.writeText(v); showToast('公開シルエット名刺URLをコピーしました！'); } catch (_) { showToast('コピーに失敗しました'); }
         });
         document.getElementById('btn-catalog-line')?.addEventListener('click', async () => {
-          const v = document.getElementById('catalog-public-url')?.value || '';
-          if (!v.startsWith('http')) { showToast('先にGoogleでログインしてください'); return; }
+          const v = getShareableCatalogUrlOrNotify();
+          if (!v) return;
           if (!(await ensureCatalogPublicBeforeShare('LINEで送信'))) return;
           const text = `私からご紹介できる人脈カタログです（個人情報は非公開・気になる分野があればお声かけください！）\n${v}`;
           window.open(`https://line.me/R/msg/text/?${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');

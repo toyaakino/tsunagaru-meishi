@@ -2230,18 +2230,21 @@ async function syncCardsBatch(cards = [], relations = [], opts = {}) {
 async function setMapVisibility(nextVis) {
   const validVis = (nextVis === 'cards_auto' || nextVis === 'friends_only' || nextVis === 'private') ? nextVis : 'friends_only';
   if (!cloud.user || !db) return { ok: false, error: 'not_signed_in' };
+  if (cloud.quotaExceeded) return { ok: false, quotaExceeded: true, error: 'quota_exceeded' };
   try {
-    await updateDoc(doc(db, 'users', cloud.user.uid), { mapVisibility: validVis, updatedAt: todayStr() });
+    await Promise.race([
+      updateDoc(doc(db, 'users', cloud.user.uid), { mapVisibility: validVis, updatedAt: todayStr() }),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 6000))
+    ]);
     cloud.profile = { ...(cloud.profile || {}), mapVisibility: validVis };
     const visEl = document.getElementById('cp-map-visibility');
     if (visEl) visEl.value = validVis;
     renderCloudAuthUI();
-    window.dispatchEvent(new CustomEvent('linkcard:cloudstate'));
     return { ok: true, mapVisibility: validVis };
   } catch (err) {
     const quota = isQuotaError(err);
-    handleFirestoreError(err, OperationType.UPDATE, `users/${cloud.user.uid}`);
-    return { ok: false, quotaExceeded: quota, error: err?.message || 'failed' };
+    if (err?.message !== 'timeout') handleFirestoreError(err, OperationType.UPDATE, `users/${cloud.user.uid}`);
+    return { ok: false, quotaExceeded: quota, timeout: err?.message === 'timeout', error: err?.message || 'failed' };
   }
 }
 
