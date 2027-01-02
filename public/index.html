@@ -5205,35 +5205,78 @@
         return rows;
       }
 
+      function splitPersonName(raw) {
+        const cleaned = String(raw || '').normalize('NFKC').trim().replace(/[\u3000\s]+/g, ' ');
+        if (!cleaned) return { full: '', family: '', given: '' };
+        const parts = cleaned.split(' ').filter(Boolean);
+        if (parts.length >= 2) {
+          return {
+            full: normalizeFuzzy(cleaned),
+            family: normalizeFuzzy(parts[0]),
+            given: normalizeFuzzy(parts.slice(1).join(''))
+          };
+        }
+        return { full: normalizeFuzzy(cleaned), family: '', given: '' };
+      }
+
+      function isDifferentSurnameSameGiven(a, b) {
+        const na = splitPersonName(a?.name);
+        const nb = splitPersonName(b?.name);
+        if (na.full && nb.full && na.full === nb.full) return false;
+        if (na.family && nb.family && na.given && nb.given && na.family !== nb.family && na.given === nb.given) {
+          return true;
+        }
+        const ka = splitPersonName(a?.kana);
+        const kb = splitPersonName(b?.kana);
+        if (ka.family && kb.family && ka.given && kb.given && ka.given.length >= 2 && ka.family !== kb.family && ka.given === kb.given) {
+          return true;
+        }
+        return false;
+      }
+
       function findDuplicateMatch(cand) {
         const email = normalizeEmail(cand.email || '').toLowerCase();
         const mobile = normalizePhone(cand.mobile || '').replace(/[^\d]/g, '');
         const nameKey = normalizeFuzzy(cand.name || '');
         const compKey = normalizeFuzzy(normalizeCompany(cand.company || ''));
         for (const ex of state.cards) {
+          const exNameKey = normalizeFuzzy(ex.name || '');
+          const sameFullName = Boolean(nameKey && exNameKey && exNameKey === nameKey);
+          const surnameChange = !sameFullName && isDifferentSurnameSameGiven(cand, ex);
+          if (!sameFullName && !surnameChange) continue;
+
           const exEmail = normalizeEmail(ex.email || '').toLowerCase();
-          if (email && exEmail && exEmail === email) {
-            return { existing: ex, reason: '同じメール' };
-          }
           const exMobile = (ex.mobile || '').replace(/[^\d]/g, '');
-          if (mobile.length >= 9 && exMobile.length >= 9 && exMobile === mobile) {
-            return { existing: ex, reason: '同じ携帯番号' };
+          const exCompKey = normalizeFuzzy(normalizeCompany(ex.company || ''));
+          const sameComp = Boolean(compKey && exCompKey && exCompKey === compKey);
+          const sameMob = Boolean(mobile.length >= 9 && exMobile.length >= 9 && exMobile === mobile);
+          const sameMail = Boolean(email && exEmail && exEmail === email);
+
+          if (sameFullName) {
+            if (sameMail) return { existing: ex, reason: '同姓同名・同じメール' };
+            if (sameMob) return { existing: ex, reason: '同姓同名・同じ携帯番号' };
+            if (sameComp) return { existing: ex, reason: '同じ氏名＋会社名' };
+          } else if (surnameChange) {
+            if (sameComp && sameMob) return { existing: ex, reason: '改姓の可能性（名が同じ・会社名＆携帯一致）' };
+            if (sameComp) return { existing: ex, reason: '改姓の可能性（名が同じ・同じ会社名）' };
+            if (sameMob) return { existing: ex, reason: '改姓の可能性（名が同じ・同じ携帯番号）' };
           }
-          if (nameKey && compKey && normalizeFuzzy(ex.name) === nameKey && normalizeFuzzy(normalizeCompany(ex.company || '')) === compKey) {
-            return { existing: ex, reason: '同じ氏名＋会社名' };
-          }
+
           if (Array.isArray(ex.subCards) && ex.subCards.length) {
             for (const sc of ex.subCards) {
               const scEmail = normalizeEmail(sc?.email || '').toLowerCase();
-              if (email && scEmail && scEmail === email) {
-                return { existing: ex, reason: '同じメール（別名刺）' };
-              }
               const scMobile = (sc?.mobile || '').replace(/[^\d]/g, '');
-              if (mobile.length >= 9 && scMobile.length >= 9 && scMobile === mobile) {
-                return { existing: ex, reason: '同じ携帯番号（別名刺）' };
-              }
-              if (nameKey && compKey && normalizeFuzzy(ex.name) === nameKey && normalizeFuzzy(normalizeCompany(sc?.company || '')) === compKey) {
-                return { existing: ex, reason: '同じ氏名＋会社名（別名刺）' };
+              const scCompKey = normalizeFuzzy(normalizeCompany(sc?.company || ''));
+              const scSameComp = Boolean(compKey && scCompKey && scCompKey === compKey);
+              const scSameMob = Boolean(mobile.length >= 9 && scMobile.length >= 9 && scMobile === mobile);
+              const scSameMail = Boolean(email && scEmail && scEmail === email);
+              if (sameFullName) {
+                if (scSameMail) return { existing: ex, reason: '同姓同名・同じメール（別名刺）' };
+                if (scSameMob) return { existing: ex, reason: '同姓同名・同じ携帯番号（別名刺）' };
+                if (scSameComp) return { existing: ex, reason: '同じ氏名＋会社名（別名刺）' };
+              } else if (surnameChange) {
+                if (scSameComp) return { existing: ex, reason: '改姓の可能性（名が同じ・別名刺と同会社）' };
+                if (scSameMob) return { existing: ex, reason: '改姓の可能性（名が同じ・別名刺と同携帯）' };
               }
             }
           }
@@ -5251,7 +5294,7 @@
           const subEl = document.getElementById('dup-review-sub');
           const listEl = document.getElementById('dup-review-list');
           const choices = dupCandidates.map(() => 'skip'); // default: skip
-          if (subEl) subEl.textContent = `${dupCandidates.length}件の重複候補が見つかりました（会社の代表電話のみの一致は重複扱いしません）`;
+          if (subEl) subEl.textContent = `${dupCandidates.length}件の重複・改姓候補が見つかりました（姓名が異なる別人は自動除外しています）`;
 
           const renderRows = () => {
             listEl.innerHTML = dupCandidates.map(({ cand, existing, reason }, idx) => {
@@ -5340,36 +5383,78 @@
       function detectDuplicatePairs() {
         const ignored = new Set(state.settings.ignoredDupes || []);
         const pairKey = (x, y) => [x, y].sort().join('|');
-        const pairReasons = new Map();
+        const pairMap = new Map();
         const cardMap = new Map(state.cards.map((c) => [c.id, c]));
-        const addBucketPairs = (bucketMap, reasonLabel) => {
-          bucketMap.forEach((ids) => {
-            if (ids.length < 2) return;
-            for (let i = 0; i < ids.length; i++) {
-              for (let j = i + 1; j < ids.length; j++) {
-                const pk = pairKey(ids[i], ids[j]);
-                if (ignored.has(pk)) continue;
-                if (!pairReasons.has(pk)) pairReasons.set(pk, { a: cardMap.get(ids[i]), b: cardMap.get(ids[j]), reasons: new Set() });
-                pairReasons.get(pk).reasons.add(reasonLabel);
-              }
-            }
-          });
+        const addPair = (idA, idB, reasonList, surnameChange = false) => {
+          const pk = pairKey(idA, idB);
+          if (ignored.has(pk)) return;
+          if (!pairMap.has(pk)) {
+            pairMap.set(pk, { a: cardMap.get(idA), b: cardMap.get(idB), reasons: new Set(), surnameChange: false });
+          }
+          const entry = pairMap.get(pk);
+          reasonList.forEach((r) => entry.reasons.add(r));
+          if (surnameChange) entry.surnameChange = true;
         };
-        const byName = new Map();
-        const byEmail = new Map();
-        const byMobile = new Map();
+
+        // 1. Same full name (exact match after fuzzy normalization)
+        const byFullName = new Map();
+        // 2. Given-name buckets (for marriage / surname-change detection: different family name + same given name + same company OR mobile)
+        const byGiven = new Map();
+        const pushBucket = (map, key, id) => {
+          if (!key) return;
+          if (!map.has(key)) map.set(key, []);
+          map.get(key).push(id);
+        };
         state.cards.forEach((c) => {
-          const nKey = normalizeFuzzy(c.name);
-          if (nKey) { if (!byName.has(nKey)) byName.set(nKey, []); byName.get(nKey).push(c.id); }
-          const eKey = (c.email || '').trim().toLowerCase();
-          if (eKey) { if (!byEmail.has(eKey)) byEmail.set(eKey, []); byEmail.get(eKey).push(c.id); }
-          const mKey = (c.mobile || '').replace(/[^\d]/g, '');
-          if (mKey.length >= 9) { if (!byMobile.has(mKey)) byMobile.set(mKey, []); byMobile.get(mKey).push(c.id); }
+          const n = splitPersonName(c.name);
+          if (n.full) pushBucket(byFullName, n.full, c.id);
+          if (n.family && n.given) pushBucket(byGiven, `n:${n.given}`, c.id);
+          const k = splitPersonName(c.kana);
+          if (k.family && k.given && k.given.length >= 2) pushBucket(byGiven, `k:${k.given}`, c.id);
         });
-        addBucketPairs(byName, '同姓同名');
-        addBucketPairs(byEmail, '同じメール');
-        addBucketPairs(byMobile, '同じ携帯番号');
-        return Array.from(pairReasons.values()).map((p) => ({ a: p.a, b: p.b, reasons: Array.from(p.reasons) }));
+
+        byFullName.forEach((ids) => {
+          if (ids.length < 2) return;
+          for (let i = 0; i < ids.length; i++) {
+            for (let j = i + 1; j < ids.length; j++) {
+              const a = cardMap.get(ids[i]), b = cardMap.get(ids[j]);
+              const reasons = ['同姓同名'];
+              const ca = normalizeFuzzy(normalizeCompany(a.company || '')), cb = normalizeFuzzy(normalizeCompany(b.company || ''));
+              if (ca && cb && ca === cb) reasons.push('同じ会社名');
+              const ea = (a.email || '').trim().toLowerCase(), eb = (b.email || '').trim().toLowerCase();
+              if (ea && eb && ea === eb) reasons.push('同じメール');
+              const ma = (a.mobile || '').replace(/[^\d]/g, ''), mb = (b.mobile || '').replace(/[^\d]/g, '');
+              if (ma.length >= 9 && mb.length >= 9 && ma === mb) reasons.push('同じ携帯番号');
+              addPair(a.id, b.id, reasons, false);
+            }
+          }
+        });
+
+        byGiven.forEach((ids) => {
+          if (ids.length < 2) return;
+          for (let i = 0; i < ids.length; i++) {
+            for (let j = i + 1; j < ids.length; j++) {
+              const a = cardMap.get(ids[i]), b = cardMap.get(ids[j]);
+              if (!isDifferentSurnameSameGiven(a, b)) continue;
+              const ca = normalizeFuzzy(normalizeCompany(a.company || '')), cb = normalizeFuzzy(normalizeCompany(b.company || ''));
+              const sameComp = Boolean(ca && cb && ca === cb);
+              const ma = (a.mobile || '').replace(/[^\d]/g, ''), mb = (b.mobile || '').replace(/[^\d]/g, '');
+              const sameMob = Boolean(ma.length >= 9 && mb.length >= 9 && ma === mb);
+              if (!sameComp && !sameMob) continue;
+              const reasons = ['改姓の可能性（名が同じ・姓が違う）'];
+              if (sameComp) reasons.push('同じ会社名');
+              if (sameMob) reasons.push('同じ携帯番号');
+              addPair(a.id, b.id, reasons, true);
+            }
+          }
+        });
+
+        return Array.from(pairMap.values()).map((p) => ({
+          a: p.a,
+          b: p.b,
+          reasons: Array.from(p.reasons),
+          surnameChange: p.surnameChange
+        }));
       }
 
       function isExactDuplicateCard(a, b) {
@@ -5377,7 +5462,9 @@
         const norm = (s) => normalizeFuzzy(String(s || ''));
         const digits = (s) => String(s || '').replace(/[^\d]/g, '');
         const eqOrEmpty = (x, y) => !x || !y || x === y;
-        const sameCompany = norm(a.company) === norm(b.company);
+        const sameName = norm(a.name) === norm(b.name);
+        if (!sameName) return false;
+        const sameCompany = norm(normalizeCompany(a.company || '')) === norm(normalizeCompany(b.company || ''));
         const sameBranch = eqOrEmpty(norm(a.branch), norm(b.branch));
         const sameDept = eqOrEmpty(norm(a.department), norm(b.department));
         const sameTitle = eqOrEmpty(norm(a.title), norm(b.title));
@@ -5393,7 +5480,7 @@
         if (!modal) return;
         const pairs = detectDuplicatePairs();
         if (!pairs.length) { modal.classList.add('hidden'); return; }
-        const { a, b, reasons } = pairs[0];
+        const { a, b, reasons, surnameChange } = pairs[0];
         const exactDup = isExactDuplicateCard(a, b);
         const progEl = document.getElementById('map-same-progress');
         const bodyEl = document.getElementById('map-same-body');
@@ -5407,12 +5494,14 @@
         };
         if (bodyEl) {
           bodyEl.innerHTML = `
-            <p class="text-[var(--muted-foreground)] leading-relaxed">人物マップ上に同一人物の可能性がある名刺があります。全く同じ名刺なら片方を削除、別の名刺（兼務・転職）ならサブ名刺として統合できます。</p>
+            <p class="text-[var(--muted-foreground)] leading-relaxed">人物マップ上に同一人物の可能性がある名刺があります。全く同じ名刺なら片方を削除、別の名刺（兼務・転職・改姓）ならサブ名刺として統合できます。</p>
             <div class="flex flex-wrap items-center gap-1.5">
               <span class="px-2 py-0.5 rounded bg-[var(--warning)]/20 text-[var(--warning)] font-semibold">${esc(reasons.join('・'))}</span>
               ${exactDup
                 ? '<span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-700 font-semibold">同じ名刺の重複（片方削除がおすすめ）</span>'
-                : '<span class="px-2 py-0.5 rounded bg-[var(--primary)]/15 text-[var(--primary)] font-semibold">会社・役職に違いあり（別名刺として残せます）</span>'}
+                : (surnameChange
+                  ? '<span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-800 font-semibold">結婚・改姓の可能性（旧姓も自動記録して統合できます）</span>'
+                  : '<span class="px-2 py-0.5 rounded bg-[var(--primary)]/15 text-[var(--primary)] font-semibold">会社・役職に違いあり（別名刺として残せます）</span>')}
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-0.5">
@@ -6651,59 +6740,29 @@
             </div>`;
           box.innerHTML = renderGroup('会社・組織別まとめ', byCompany) + renderGroup('業界・カテゴリ別まとめ', byIndustry);
         } else if (state.insightsTab === 'dupes') {
-          // Duplicate Detection & Lossless Merge (O(N) HashMap buckets; ignores shared company landline phone)
+          // Duplicate Detection & Cleanup (unified with Map: same full name OR marriage/surname-change candidate)
           const ignored = new Set(state.settings.ignoredDupes || []);
           const pairKey = (x, y) => [x, y].sort().join('|');
-          const pairReasons = new Map();
-          const cardMap = new Map(state.cards.map((c) => [c.id, c]));
-
-          const addBucketPairs = (bucketMap, reasonLabel) => {
-            bucketMap.forEach((ids) => {
-              if (ids.length < 2) return;
-              for (let i = 0; i < ids.length; i++) {
-                for (let j = i + 1; j < ids.length; j++) {
-                  const pk = pairKey(ids[i], ids[j]);
-                  if (ignored.has(pk)) continue;
-                  if (!pairReasons.has(pk)) pairReasons.set(pk, { a: cardMap.get(ids[i]), b: cardMap.get(ids[j]), reasons: new Set() });
-                  pairReasons.get(pk).reasons.add(reasonLabel);
-                }
-              }
-            });
-          };
-
-          const byName = new Map();
-          const byEmail = new Map();
-          const byMobile = new Map();
-          state.cards.forEach((c) => {
-            const nKey = normalizeFuzzy(c.name);
-            if (nKey) { if (!byName.has(nKey)) byName.set(nKey, []); byName.get(nKey).push(c.id); }
-            const eKey = (c.email || '').trim().toLowerCase();
-            if (eKey) { if (!byEmail.has(eKey)) byEmail.set(eKey, []); byEmail.get(eKey).push(c.id); }
-            const mKey = (c.mobile || '').replace(/[^\d]/g, '');
-            if (mKey.length >= 9) { if (!byMobile.has(mKey)) byMobile.set(mKey, []); byMobile.get(mKey).push(c.id); }
-          });
-
-          addBucketPairs(byName, '同姓同名');
-          addBucketPairs(byEmail, '同じメール');
-          addBucketPairs(byMobile, '同じ携帯番号');
-          const pairs = Array.from(pairReasons.values()).map((p) => ({ a: p.a, b: p.b, reasons: Array.from(p.reasons), exactDup: isExactDuplicateCard(p.a, p.b) }));
+          const pairs = detectDuplicatePairs().map((p) => ({ ...p, exactDup: isExactDuplicateCard(p.a, p.b) }));
           const exactCount = pairs.filter((p) => p.exactDup).length;
           const dupPhotoTxt = (c) => (c.photo && c.photoBack ? '写真: 表・裏' : (c.photo ? '写真: 表あり' : (c.photoBack ? '写真: 裏あり' : '写真なし')));
           box.innerHTML = `<div class="card-surface p-4 space-y-3">
             <div class="flex flex-wrap items-start justify-between gap-2">
-              <div><h2 class="text-sm font-bold">ダブりチェック・整理アシスト</h2><p class="text-xs text-[var(--muted-foreground)]">全く同じ名刺の重複は「サブ名刺を作らず片方を削除」、会社や役職が違う名刺は「別の名刺として統合」を選べます。</p></div>
+              <div><h2 class="text-sm font-bold">ダブりチェック・整理アシスト</h2><p class="text-xs text-[var(--muted-foreground)]">同姓同名、および「名が同じ・姓が違う＋会社名または携帯番号が同じ（改姓の可能性）」のみ検出します。姓名が違う別人は自動除外されます。</p></div>
               <div class="flex flex-wrap gap-1.5 text-xs shrink-0">
                 ${pairs.length > 1 ? `<button type="button" data-bulk-merge-dupes class="px-2.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90">候補を一括整理(${pairs.length}組)</button>` : ''}
                 ${ignored.size ? `<button type="button" data-reset-ignored-dupes class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]">無視解除(${ignored.size}件)</button>` : ''}
               </div>
             </div>
-            ${pairs.length ? pairs.map(({ a, b, reasons, exactDup }, idx) => `
+            ${pairs.length ? pairs.map(({ a, b, reasons, exactDup, surnameChange }, idx) => `
               <div class="p-3 rounded-xl bg-[var(--background)]/60 border border-[var(--border)] space-y-2 text-xs" data-dup-card="${idx}">
                 <div class="flex flex-wrap items-center gap-1.5">
                   <span class="px-1.5 py-0.5 rounded bg-[var(--warning)]/20 text-[var(--warning)] font-medium">${esc(reasons.join('・'))}</span>
                   ${exactDup
                     ? '<span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 font-semibold">完全重複（片方削除がおすすめ）</span>'
-                    : '<span class="px-1.5 py-0.5 rounded bg-[var(--primary)]/15 text-[var(--primary)] font-semibold">会社・役職に違いあり</span>'}
+                    : (surnameChange
+                      ? '<span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-800 font-semibold">結婚・改姓の可能性（旧姓も自動記録）</span>'
+                      : '<span class="px-1.5 py-0.5 rounded bg-[var(--primary)]/15 text-[var(--primary)] font-semibold">会社・役職に違いあり</span>')}
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <div class="p-2 rounded-lg bg-[var(--card)] border border-[var(--border)]">
