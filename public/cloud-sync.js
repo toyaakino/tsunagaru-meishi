@@ -2265,6 +2265,89 @@ async function deleteAllFromCloud(cards = [], relations = []) {
   updateSyncStatus('synced');
 }
 
+let gcalAccessToken = '';
+let gcalTokenExpiresAt = 0;
+
+async function fetchGoogleCalendarEvents(daysBack = 30) {
+  if (!auth) return { ok: false, reason: 'not_initialized', message: 'クラウド認証の準備中です。数秒後にお試しください。' };
+  if (!cloud.user) return { ok: false, reason: 'not_signed_in', message: '先にGoogleでログインしてください。' };
+  let token = (gcalAccessToken && Date.now() < gcalTokenExpiresAt) ? gcalAccessToken : '';
+  if (!token) {
+    try {
+      const provider = new GoogleAuthProvider();
+      provider.addScope('https://www.googleapis.com/auth/calendar.readonly');
+      if (cloud.user.email) provider.setCustomParameters({ login_hint: cloud.user.email });
+      const res = await signInWithPopup(auth, provider);
+      const cred = GoogleAuthProvider.credentialFromResult(res);
+      token = cred?.accessToken || '';
+      if (!token) return { ok: false, reason: 'no_token', message: 'Googleカレンダーのアクセス許可を取得できませんでした。' };
+      gcalAccessToken = token;
+      gcalTokenExpiresAt = Date.now() + 45 * 60 * 1000;
+    } catch (err) {
+      const code = String(err?.code || '');
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        return { ok: false, reason: 'cancelled', message: 'Googleカレンダーの許可画面がキャンセルされました。' };
+      }
+      if (code === 'auth/popup-blocked') {
+        return { ok: false, reason: 'popup_blocked', message: 'ポップアップがブロックされました。ブラウザのポップアップ許可をONにして再度お試しください。' };
+      }
+      return { ok: false, reason: 'auth_failed', message: `Googleカレンダーの許可に失敗しました（${code || err?.message || '不明なエラー'}）。` };
+    }
+  }
+  const days = Math.max(7, Math.min(180, Number(daysBack) || 30));
+  const now = new Date();
+  const timeMin = new Date(now.getTime() - days * 86400000).toISOString();
+  const timeMax = new Date(now.getTime() + 7 * 86400000).toISOString();
+  const url = `https://www.googleapis.com/calendar/v3/calendars/primary/events?singleEvents=true&orderBy=startTime&maxResults=250&timeMin=${encodeURIComponent(timeMin)}&timeMax=${encodeURIComponent(timeMax)}`;
+  try {
+    const resp = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+    if (resp.status === 401) {
+      gcalAccessToken = '';
+      gcalTokenExpiresAt = 0;
+      return { ok: false, reason: 'token_expired', message: 'カレンダー認証の有効期限が切れました。もう一度ボタンを押して再許可してください。' };
+    }
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+      const errMsg = String(data?.error?.message || '');
+      if (resp.status === 403 && /disabled|not been used|accessNotConfigured/i.test(errMsg)) {
+        return {
+          ok: false,
+          reason: 'api_disabled',
+          message: 'Google Cloudプロジェクト側で「Google Calendar API」がまだ有効化されていません。管理画面で有効化するとすぐ使えるようになります。'
+        };
+      }
+      return { ok: false, reason: 'api_error', message: `Googleカレンダー取得エラー (HTTP ${resp.status})` };
+    }
+    const events = (Array.isArray(data.items) ? data.items : [])
+      .filter((ev) => ev && ev.status !== 'cancelled')
+      .map((ev) => {
+        const startRaw = ev.start?.dateTime || ev.start?.date || '';
+        const date = startRaw.slice(0, 10);
+        const attendees = (Array.isArray(ev.attendees) ? ev.attendees : [])
+          .filter((a) => a && !a.self)
+          .map((a) => ({
+            email: String(a.email || '').trim().toLowerCase(),
+            displayName: String(a.displayName || '').trim()
+          }));
+        const videoUrl = ev.hangoutLink
+          || (Array.isArray(ev.conferenceData?.entryPoints) ? (ev.conferenceData.entryPoints.find((e) => e.uri)?.uri || '') : '');
+        return {
+          id: String(ev.id || ''),
+          date,
+          summary: String(ev.summary || '').trim(),
+          location: String(ev.location || '').trim(),
+          description: String(ev.description || '').trim().slice(0, 400),
+          videoUrl: String(videoUrl || '').trim(),
+          attendees
+        };
+      })
+      .filter((ev) => /^\d{4}-\d{2}-\d{2}$/.test(ev.date));
+    return { ok: true, events };
+  } catch (_) {
+    return { ok: false, reason: 'network', message: 'Googleカレンダーへの通信に失敗しました。通信環境を確認してください。' };
+  }
+}
+
 window.LinkCardCloud = {
   syncCard: syncCardToCloud,
   syncCardsBatch,
@@ -2294,6 +2377,11 @@ window.LinkCardCloud = {
     method: 'POST',
     body: JSON.stringify(ctx || {})
   }),
+  callAiVoiceLog: async (payload) => apiFetch('/api/ai-voice-log', {
+    method: 'POST',
+    body: JSON.stringify(payload || {})
+  }),
+  fetchGoogleCalendarEvents,
   getMyCatalogStats: async () => apiFetch('/api/my-catalog-stats', { method: 'GET' }),
   deleteAccountAndAllData: async () => {
     const prevUid = cloud.user?.uid || syncMeta.uid;

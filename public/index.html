@@ -517,6 +517,10 @@
             <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
             <span>AIタグ・仲の良さ整理</span>
           </button>
+          <button id="btn-open-ai-automate" type="button" class="shrink-0 h-10 px-3 rounded-xl bg-emerald-500/10 border border-emerald-500/35 hover:bg-emerald-500/20 text-emerald-700 text-xs font-semibold flex items-center gap-1.5 transition">
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+            <span>音声ログ・自動発掘</span>
+          </button>
           <button id="btn-list-add-rel" class="shrink-0 h-10 px-3 rounded-xl bg-[var(--card)] border border-[var(--border)] hover:bg-[var(--background)] text-xs font-medium flex items-center gap-1.5 transition">
             <svg class="w-3.5 h-3.5 text-[var(--primary)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
             <span>人脈を繋ぐ</span>
@@ -623,6 +627,9 @@
             <button id="btn-toggle-graph-panel" type="button" class="sm:hidden h-8 px-2.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-medium">絞込・探索 ▾</button>
             <button id="btn-graph-add-rel" class="h-8 px-3 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium hover:opacity-90 transition flex items-center gap-1">
               ＋ 関係を追加
+            </button>
+            <button id="btn-graph-ai-discover" type="button" class="h-8 px-2.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/20 text-xs font-semibold transition">
+              自動発掘
             </button>
             <button id="btn-graph-force" type="button" class="h-8 px-2.5 rounded-lg border border-[var(--primary)]/40 bg-[var(--primary)]/10 text-[var(--primary)] hover:bg-[var(--primary)]/20 text-xs font-medium transition">
               力学整列
@@ -2480,6 +2487,101 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL: AI VOICE LOG / AUTO-DISCOVERY / GOOGLE CALENDAR ==================== -->
+  <div id="modal-ai-automate" role="dialog" aria-modal="true" class="hidden fixed inset-0 z-[85] sheet-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="animate-in bg-[var(--card)] border border-[var(--border)] rounded-t-2xl sm:rounded-2xl w-full max-w-2xl max-h-[92dvh] overscroll-contain flex flex-col overflow-hidden shadow-2xl">
+      <div class="px-4 py-3 border-b border-[var(--card-border)] flex items-center justify-between gap-2 shrink-0">
+        <div class="min-w-0">
+          <h3 class="text-sm font-bold flex items-center gap-1.5">
+            <svg class="w-4 h-4 text-emerald-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+            <span class="truncate">AI自動記録・つながり発掘</span>
+          </h3>
+          <p class="text-[11px] text-[var(--muted-foreground)] truncate">音声ログ・手元データ自動発掘・Googleカレンダーで接点と人脈を自動更新</p>
+        </div>
+        <button id="btn-ai-automate-close" type="button" class="p-1 text-[var(--muted-foreground)] hover:text-[var(--foreground)]" aria-label="閉じる">✕</button>
+      </div>
+      <div class="px-3 pt-2.5 pb-2 border-b border-[var(--card-border)] flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[11px] sm:text-xs shrink-0">
+        <button id="tab-auto-voice" type="button" class="px-2.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold whitespace-nowrap transition">10秒音声ログ</button>
+        <button id="tab-auto-discover" type="button" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] font-semibold whitespace-nowrap transition">つながり自動発掘</button>
+        <button id="tab-auto-gcal" type="button" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] font-semibold whitespace-nowrap transition">Googleカレンダー</button>
+      </div>
+      <div class="flex-1 overflow-y-auto p-4 space-y-3 text-xs">
+        <!-- Panel 1: 10-Second Voice/Text AI Log -->
+        <div id="panel-auto-voice" class="space-y-3">
+          <div class="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3 space-y-2">
+            <div class="font-bold text-emerald-700">進展があった時に10秒しゃべるだけ（取れた項目だけ記録）</div>
+            <p class="text-[11px] text-[var(--muted-foreground)] leading-relaxed">
+              例：「伊藤さんと1月5日に飲み会」「佐藤さんの紹介で伊藤さんと渋谷でランチ。来月見積もり提出」<br>
+              ※言及していない場所などは無理に埋めず、判断できた項目だけを接点タイムライン＆人脈候補にします。
+            </p>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="btn-voice-rec" type="button" class="h-9 px-3.5 rounded-xl bg-emerald-600 text-white font-semibold hover:opacity-90 inline-flex items-center gap-1.5 transition">
+                <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+                <span id="btn-voice-rec-label">マイクで話す</span>
+              </button>
+              <span id="voice-rec-status" class="text-[11px] text-[var(--muted-foreground)]"></span>
+            </div>
+            <textarea id="voice-log-input" rows="3" maxlength="600" placeholder="ここに音声入力またはメモを入力（例：伊藤さんと1月5日に飲み会）" class="w-full p-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--primary)]"></textarea>
+            <div class="flex items-center justify-between gap-2">
+              <button id="btn-voice-clear" type="button" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]">クリア</button>
+              <button id="btn-voice-analyze" type="button" class="h-9 px-4 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90 transition">AIで解析する</button>
+            </div>
+          </div>
+          <div id="voice-log-results" class="hidden space-y-2.5"></div>
+        </div>
+
+        <!-- Panel 2: Auto-Discovery (3-category MyRel + Card-to-Card Relations) -->
+        <div id="panel-auto-discover" class="hidden space-y-3">
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)]/60 p-3 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="font-bold">① 自分との関係を3分類で自動判定（社外 / 社内・グループ / 専門家・金融）</div>
+              <span id="auto-myrel-unset-badge" class="text-[11px] font-bold text-[var(--primary)] tabular-nums"></span>
+            </div>
+            <p class="text-[11px] text-[var(--muted-foreground)] leading-relaxed">
+              自分の会社名・グループ会社名に一致→<strong>社内・グループ</strong>、銀行・保険・士業・顧問→<strong>専門家・金融</strong>、その他→<strong>社外</strong>へ一括分類します（既存の設定済みタグは上書きしません）。
+            </p>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="auto-group-companies" type="text" placeholder="自社・グループ会社名（カンマ区切り・任意）" class="flex-1 h-9 px-2.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs" />
+              <button id="btn-auto-classify-myrels" type="button" class="h-9 px-3.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90 whitespace-nowrap transition">3分類をまとめて自動判定</button>
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)]/60 p-3 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="font-bold">② 名刺同士のつながり自動発掘（同じ会社・グループ／同席・同じ場）</div>
+              <button id="btn-discover-refresh" type="button" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] text-[11px]">再スキャン</button>
+            </div>
+            <p class="text-[11px] text-[var(--muted-foreground)]">※同じ会社名・独自ドメイン・同じ「出会った場」の事実データのみから候補を抽出します。</p>
+            <div id="discover-rel-list" class="space-y-1.5"></div>
+          </div>
+        </div>
+
+        <!-- Panel 3: Google Calendar Sync -->
+        <div id="panel-auto-gcal" class="hidden space-y-3">
+          <div class="rounded-xl border border-[var(--primary)]/30 bg-[var(--primary)]/5 p-3 space-y-2.5">
+            <div class="font-bold text-[var(--primary)]">Googleカレンダーの予定から接点＆同席者を自動取得</div>
+            <p class="text-[11px] text-[var(--muted-foreground)] leading-relaxed">
+              予定の参加者メールアドレス・フルネーム・姓＋会社名を登録済み名刺と照合し、<strong>オンライン（Zoom/Meet URLあり）／ランチ・会食／対面</strong>を自動判定して接点タイムラインへ取り込みます。同じ予定に2名以上いれば「同席・同じ場」のつながり候補も提案します。
+            </p>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="gcal-days-select" class="h-9 px-2.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs">
+                <option value="14">直近14日間</option>
+                <option value="30" selected>直近30日間</option>
+                <option value="90">直近90日間</option>
+              </select>
+              <button id="btn-gcal-fetch" type="button" class="h-9 px-4 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90 transition">Googleカレンダーから読み込む</button>
+            </div>
+            <div id="gcal-status-box" class="hidden rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 text-[11px] text-amber-800 leading-relaxed"></div>
+          </div>
+          <div id="gcal-results" class="hidden space-y-2.5"></div>
+        </div>
+      </div>
+      <div class="px-4 py-3 border-t border-[var(--card-border)] bg-[var(--card)] flex items-center justify-end gap-2 text-xs shrink-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <button id="btn-ai-automate-close-foot" type="button" class="px-4 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] font-semibold hover:border-[var(--primary)] transition">閉じる</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast -->
   <div id="toast" role="status" aria-live="polite" class="hidden fixed bottom-36 sm:bottom-6 left-1/2 -translate-x-1/2 z-[92] max-w-[calc(100vw-2rem)] text-center px-4 py-2 rounded-full bg-[var(--foreground)] text-[var(--background)] text-xs font-medium shadow-lg pointer-events-none"></div>
 
@@ -2514,22 +2616,35 @@
       };
 
       const DEFAULT_REL_TYPES = [
-        { key: 'intro', label: '紹介', forwardText: 'からの紹介', reverseText: 'を紹介', colorVar: '--chart-1' },
-        { key: 'partner', label: '取引先', forwardText: 'の取引先', reverseText: 'の取引先', colorVar: '--chart-2' },
-        { key: 'bank', label: '銀行担当', forwardText: 'の担当銀行マン', reverseText: 'が担当する企業', colorVar: '--chart-3' },
-        { key: 'insurance', label: '保険担当', forwardText: 'の保険担当', reverseText: 'の保険契約者', colorVar: '--chart-3' },
-        { key: 'client', label: '顧客', forwardText: 'の顧客', reverseText: 'の提供元', colorVar: '--chart-5' },
-        { key: 'vendor', label: '外注・仕入先', forwardText: 'の外注・仕入先', reverseText: 'の発注元', colorVar: '--chart-2' },
-        { key: 'pro', label: '士業', forwardText: 'の顧問士業', reverseText: 'の顧問先', colorVar: '--chart-3' },
-        { key: 'investor', label: '投資家・出資者', forwardText: 'の投資家/出資者', reverseText: 'の出資先', colorVar: '--chart-1' },
-        { key: 'colleague', label: '同僚・社内', forwardText: 'の同僚・関係者', reverseText: 'の同僚・関係者', colorVar: '--chart-4' },
-        { key: 'boss', label: '上司・恩師', forwardText: 'の上司・恩師', reverseText: 'の部下・教え子', colorVar: '--chart-4' },
-        { key: 'friend', label: '友人・知人', forwardText: 'の友人・知人', reverseText: 'の友人・知人', colorVar: '--chart-5' },
-        { key: 'community', label: '交流会・団体', forwardText: 'と同じ交流会/団体', reverseText: 'と同じ交流会/団体', colorVar: '--chart-6' },
-        { key: 'school', label: '同窓・学校', forwardText: 'の同窓生', reverseText: 'の同窓生', colorVar: '--chart-6' },
-        { key: 'family', label: '家族・親族', forwardText: 'の家族・親族', reverseText: 'の家族・親族', colorVar: '--chart-5' },
-        { key: 'other', label: 'その他', forwardText: 'の関係者', reverseText: 'の関係者', colorVar: '--chart-6' }
+        { key: 'external', label: '社外', forwardText: 'の社外ビジネス相手', reverseText: 'の社外ビジネス相手', colorVar: '--chart-2' },
+        { key: 'internal', label: '社内・グループ', forwardText: 'の社内・グループ関係者', reverseText: 'の社内・グループ関係者', colorVar: '--chart-4' },
+        { key: 'support', label: '専門家・金融', forwardText: 'の専門家・金融担当', reverseText: 'が担当する企業', colorVar: '--chart-3' }
       ];
+
+      const CARD_REL_TYPES = [
+        { key: 'same_company', label: '同じ会社・グループ', forwardText: 'と同じ会社・グループ', reverseText: 'と同じ会社・グループ', colorVar: '--chart-4' },
+        { key: 'same_event', label: '同席・同じ場', forwardText: 'と同じ場で同席', reverseText: 'と同じ場で同席', colorVar: '--chart-6' },
+        { key: 'business', label: '取引・協業', forwardText: 'の取引・協業先', reverseText: 'の取引・協業先', colorVar: '--chart-2' },
+        { key: 'other', label: 'その他', forwardText: 'の関係者', reverseText: 'の関係者', colorVar: '--chart-5' }
+      ];
+
+      const LEGACY_REL_META_MAP = {
+        intro: { key: 'intro', label: '紹介', forwardText: 'からの紹介', reverseText: 'を紹介', colorVar: '--chart-1' },
+        partner: { key: 'partner', label: '取引先', forwardText: 'の取引先', reverseText: 'の取引先', colorVar: '--chart-2' },
+        bank: { key: 'bank', label: '銀行担当', forwardText: 'の担当銀行マン', reverseText: 'が担当する企業', colorVar: '--chart-3' },
+        insurance: { key: 'insurance', label: '保険担当', forwardText: 'の保険担当', reverseText: 'の保険契約者', colorVar: '--chart-3' },
+        client: { key: 'client', label: '顧客', forwardText: 'の顧客', reverseText: 'の提供元', colorVar: '--chart-5' },
+        vendor: { key: 'vendor', label: '外注・仕入先', forwardText: 'の外注・仕入先', reverseText: 'の発注元', colorVar: '--chart-2' },
+        pro: { key: 'pro', label: '士業', forwardText: 'の顧問士業', reverseText: 'の顧問先', colorVar: '--chart-3' },
+        investor: { key: 'investor', label: '投資家・出資者', forwardText: 'の投資家/出資者', reverseText: 'の出資先', colorVar: '--chart-1' },
+        colleague: { key: 'colleague', label: '同僚・社内', forwardText: 'の同僚・関係者', reverseText: 'の同僚・関係者', colorVar: '--chart-4' },
+        boss: { key: 'boss', label: '上司・恩師', forwardText: 'の上司・恩師', reverseText: 'の部下・教え子', colorVar: '--chart-4' },
+        friend: { key: 'friend', label: '友人・知人', forwardText: 'の友人・知人', reverseText: 'の友人・知人', colorVar: '--chart-5' },
+        community: { key: 'community', label: '交流会・団体', forwardText: 'と同じ交流会/団体', reverseText: 'と同じ交流会/団体', colorVar: '--chart-6' },
+        school: { key: 'school', label: '同窓・学校', forwardText: 'の同窓生', reverseText: 'の同窓生', colorVar: '--chart-6' },
+        family: { key: 'family', label: '家族・親族', forwardText: 'の家族・親族', reverseText: 'の家族・親族', colorVar: '--chart-5' }
+      };
+      const OLD_DEFAULT_REL_KEYS = new Set(['intro', 'partner', 'bank', 'insurance', 'client', 'vendor', 'pro', 'investor', 'colleague', 'boss', 'friend', 'community', 'school', 'family', 'other']);
 
       const DEFAULT_ROLE_TAGS = [
         { id: 'role_fin', label: '金融・銀行' },
@@ -2859,7 +2974,11 @@
       function getRelMeta(type) {
         const mapped = (type === 'tax' || type === 'lawyer') ? 'pro' : type;
         const list = getRelTypes();
-        return list.find((t) => t.key === mapped) || list[list.length - 1];
+        return list.find((t) => t.key === mapped)
+          || DEFAULT_REL_TYPES.find((t) => t.key === mapped)
+          || CARD_REL_TYPES.find((t) => t.key === mapped)
+          || LEGACY_REL_META_MAP[mapped]
+          || CARD_REL_TYPES[CARD_REL_TYPES.length - 1];
       }
       function getCssVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || '#3b82f6'; }
       function getCardById(id) { return state.cards.find((c) => c.id === id); }
@@ -3100,7 +3219,14 @@
           }));
           state.settings = Object.assign(JSON.parse(JSON.stringify(DEMO_DATA.settings)), parsed.settings || {});
           if (!state.settings.tags) state.settings.tags = JSON.parse(JSON.stringify(DEMO_DATA.settings.tags));
-          if (!Array.isArray(state.settings.tags.relations) || !state.settings.tags.relations.length) state.settings.tags.relations = JSON.parse(JSON.stringify(DEFAULT_REL_TYPES));
+          if (!Array.isArray(state.settings.tags.relations) || !state.settings.tags.relations.length) {
+            state.settings.tags.relations = JSON.parse(JSON.stringify(DEFAULT_REL_TYPES));
+            state.settings.myRelSlimmedV1 = true;
+          } else if (!state.settings.myRelSlimmedV1) {
+            const customUserRels = state.settings.tags.relations.filter((t) => t && t.key && !OLD_DEFAULT_REL_KEYS.has(t.key) && !DEFAULT_REL_TYPES.some((d) => d.key === t.key));
+            state.settings.tags.relations = [...JSON.parse(JSON.stringify(DEFAULT_REL_TYPES)), ...customUserRels];
+            state.settings.myRelSlimmedV1 = true;
+          }
           if (!Array.isArray(state.settings.tags.roles) || !state.settings.tags.roles.length) state.settings.tags.roles = JSON.parse(JSON.stringify(DEFAULT_ROLE_TAGS));
           if (!Array.isArray(state.settings.tags.hints) || !state.settings.tags.hints.length) state.settings.tags.hints = JSON.parse(JSON.stringify(DEFAULT_HINT_TAGS));
           if (!Array.isArray(state.settings.ignoredDupes)) state.settings.ignoredDupes = [];
@@ -6284,8 +6410,57 @@
             const el = document.getElementById(`f-${k}`);
             if (el && v) { el.value = v; filled++; }
           });
-          if (statusEl) statusEl.textContent = `✨ AI読取完了：${filled}項目を自動入力しました（内容を確認して保存してください）`;
-          showToast(`✨ AIで ${filled}項目を自動入力しました`);
+          // Handwritten margin/back note extraction
+          state._pendingHandwrittenContact = null;
+          const hwNote = String(p.handwrittenNote || '').trim();
+          const hwPlace = String(p.handwrittenPlace || '').trim();
+          const hwDate = /^\d{4}-\d{2}-\d{2}$/.test(String(p.handwrittenDate || '')) ? String(p.handwrittenDate) : '';
+          const hwIntro = String(p.handwrittenIntroducer || '').trim();
+          const hwHobby = String(p.handwrittenHobby || '').trim();
+          let hwMsg = '';
+          if (hwPlace) {
+            const evEl = document.getElementById('f-event');
+            if (evEl && !evEl.value.trim()) { evEl.value = hwPlace; filled++; }
+          }
+          if (hwHobby) {
+            const hbEl = document.getElementById('f-hobby');
+            if (hbEl && !hbEl.value.trim()) { hbEl.value = hwHobby; filled++; }
+          }
+          if (hwNote) {
+            const memoEl = document.getElementById('f-memo');
+            if (memoEl && !memoEl.value.includes(hwNote)) {
+              memoEl.value = memoEl.value.trim() ? `${memoEl.value.trim()}\n【手書きメモ】${hwNote}` : `【手書きメモ】${hwNote}`;
+              filled++;
+            }
+            state._pendingHandwrittenContact = {
+              date: hwDate || todayStr(),
+              type: '対面',
+              place: hwPlace,
+              note: `【名刺手書きメモ】${hwNote}`.slice(0, 300)
+            };
+            hwMsg = '（手書きメモも検出）';
+          }
+          if (hwIntro) {
+            const normIntro = normalizeFuzzy(hwIntro.replace(/(さん|様|氏|社長|部長)$/g, ''));
+            const hit = normIntro && state.cards.find((c) => {
+              const n = splitPersonName(c.name);
+              return n.full === normIntro || (n.family && n.family === normIntro) || normalizeFuzzy(c.name).includes(normIntro);
+            });
+            if (hit) {
+              const viaEl = document.getElementById('f-route-via');
+              const lfEl = document.getElementById('f-link-fields');
+              const fromEl = document.getElementById('f-link-from');
+              const typeEl = document.getElementById('f-link-type');
+              if (viaEl) viaEl.checked = true;
+              if (lfEl) lfEl.classList.remove('hidden');
+              renderScanLinkOptions();
+              if (fromEl) fromEl.value = hit.id;
+              if (typeEl) typeEl.value = 'intro';
+              hwMsg = `（手書きメモ＆紹介元「${hit.name}さん」を自動セット）`;
+            }
+          }
+          if (statusEl) statusEl.textContent = `AI読取完了：${filled}項目を自動入力しました${hwMsg}（内容を確認して保存してください）`;
+          showToast(`AIで ${filled}項目を自動入力しました${hwMsg}`);
         } catch (err) {
           if (reqId !== aiOcrInFlight) return;
           console.error('AI-OCR error:', err);
@@ -7432,6 +7607,13 @@
           photoBack: state.pendingPhotos.back || '',
           avatarPhoto: state.pendingPhotos.avatar || ''
         };
+        if (!data.myRels.length && typeof classifyMyRelLocal === 'function') {
+          const autoRel = classifyMyRelLocal(data);
+          data.myRels = [autoRel];
+          data.myRel = autoRel;
+        }
+        const pendingHwContact = state._pendingHandwrittenContact || null;
+        state._pendingHandwrittenContact = null;
 
         let cardId = state.editingCardId;
         let savedCard = null;
@@ -7450,11 +7632,23 @@
               existing.careers.unshift({ id: uid('cr'), date: todayStr(), company: prevOrg, title: prevRole });
             }
             Object.assign(existing, data);
+            if (pendingHwContact) {
+              existing.contacts = existing.contacts || [];
+              existing.contacts.unshift({ id: uid('ct'), ...pendingHwContact });
+              existing.contacts.sort((x, y) => (y.date || '').localeCompare(x.date || ''));
+              existing.lastContactAt = existing.contacts[0].date;
+            }
             touchCardContact(existing, '名刺更新', '名刺・メモ情報を更新しました', { skipSave: true, silentToast: true });
             savedCard = existing;
           }
         } else {
-          const newCand = migrateCard({ id: uid('c'), ...data, lastContactAt: data.createdAt });
+          const initContacts = pendingHwContact ? [{ id: uid('ct'), ...pendingHwContact }] : [];
+          const newCand = migrateCard({
+            id: uid('c'),
+            ...data,
+            contacts: initContacts,
+            lastContactAt: pendingHwContact?.date || data.createdAt
+          });
           const dup = findDuplicateMatch(newCand);
           if (dup) {
             const choice = await appConfirm(
@@ -7633,7 +7827,10 @@
         const opts = (sel) => state.cards.map((c) => `<option value="${esc(c.id)}" ${c.id === sel ? 'selected' : ''}>${esc(c.name)}${c.company ? `（${esc(c.company)}）` : ''}</option>`).join('');
         document.getElementById('rel-from').innerHTML = opts(defaultFrom);
         document.getElementById('rel-to').innerHTML = opts(defaultTo);
-        document.getElementById('rel-type').innerHTML = getRelTypes().map((t) => `<option value="${esc(t.key)}" ${t.key === (rel?.type || 'intro') ? 'selected' : ''}>${esc(t.label)}</option>`).join('');
+        const cardRelOpts = (rel?.type === 'intro')
+          ? [LEGACY_REL_META_MAP.intro, ...CARD_REL_TYPES]
+          : CARD_REL_TYPES;
+        document.getElementById('rel-type').innerHTML = cardRelOpts.map((t) => `<option value="${esc(t.key)}" ${t.key === (rel?.type || 'same_company') ? 'selected' : ''}>${esc(t.label)}</option>`).join('');
         document.getElementById('rel-custom-label').value = rel?.customLabel || '';
         document.getElementById('rel-note').value = rel?.note || '';
         document.getElementById('rel-planned').checked = !!rel?.isPlanned;
@@ -9916,6 +10113,414 @@
       }
 
       // ============================================================
+      // 15B. AI AUTOMATION HUB (10s Voice Log / 3-Cat MyRel / Auto-Discovery / Google Calendar)
+      // ============================================================
+      const FREE_EMAIL_DOMAINS = new Set([
+        'gmail.com', 'googlemail.com', 'yahoo.co.jp', 'yahoo.com', 'icloud.com', 'me.com', 'mac.com',
+        'outlook.com', 'outlook.jp', 'hotmail.com', 'hotmail.co.jp', 'live.jp', 'docomo.ne.jp',
+        'ezweb.ne.jp', 'au.com', 'softbank.ne.jp', 'i.softbank.jp', 'ymobile.ne.jp', 'rakuten.jp', 'nifty.com', 'ocn.ne.jp'
+      ]);
+
+      function getOwnCompanyHints(extraCsv = '') {
+        const prof = window.LinkCardCloud?.getProfile?.() || {};
+        const names = [
+          prof.company || '',
+          state.myProfile?.company || '',
+          ...String(extraCsv || state.settings.groupCompanies || '').split(/[,、\n]+/)
+        ].map((s) => normalizeFuzzy(normalizeCompany(s.trim()))).filter((s) => s.length >= 2);
+        const domains = [];
+        const ownEmails = [
+          ...(Array.isArray(prof.emails) ? prof.emails : []),
+          state.myProfile?.email || ''
+        ];
+        ownEmails.forEach((em) => {
+          const dom = String(em || '').trim().toLowerCase().split('@')[1] || '';
+          if (dom && !FREE_EMAIL_DOMAINS.has(dom)) domains.push(dom);
+        });
+        return { names: [...new Set(names)], domains: [...new Set(domains)] };
+      }
+
+      function classifyMyRelLocal(card, extraGroupCsv = '') {
+        const hints = getOwnCompanyHints(extraGroupCsv);
+        const compNorm = normalizeFuzzy(normalizeCompany(card?.company || ''));
+        const dom = String(card?.email || '').trim().toLowerCase().split('@')[1] || '';
+        if ((compNorm && hints.names.some((n) => compNorm === n || compNorm.includes(n) || n.includes(compNorm)))
+            || (dom && !FREE_EMAIL_DOMAINS.has(dom) && hints.domains.includes(dom))) {
+          return 'internal';
+        }
+        const hay = `${card?.company || ''} ${card?.department || ''} ${card?.title || ''} ${card?.qualifications || ''} ${card?.industry || ''}`;
+        if (/(銀行|信用金庫|信金|信用組合|信組|日本政策金融公庫|商工中金|証券|生命保険|損害保険|損保|生保|保険代理|ほけん|税理士|公認会計士|会計事務所|司法書士|行政書士|弁護士|法律事務所|社労士|社会保険労務士|弁理士|中小企業診断士|顧問|ファイナンシャルプランナー|金融・銀行|保険|士業・コンサル)/.test(hay)) {
+          return 'support';
+        }
+        return 'external';
+      }
+
+      function discoverCardRelationCandidates() {
+        const existing = new Set();
+        state.relations.forEach((r) => {
+          existing.add([r.fromId, r.toId].sort().join('|'));
+        });
+        const candidates = [];
+        const seenPair = new Set();
+        const addCand = (a, b, type, reason) => {
+          if (!a || !b || a.id === b.id) return;
+          const pk = [a.id, b.id].sort().join('|');
+          if (existing.has(pk) || seenPair.has(pk)) return;
+          seenPair.add(pk);
+          candidates.push({ fromCard: a, toCard: b, type, reason });
+        };
+
+        // 1. Same company / custom email domain (star-topology from hub/senior member to prevent N^2 spam)
+        const byComp = new Map();
+        const byDom = new Map();
+        const authScore = (c) => (c.authority === 'exec' ? 3 : (c.authority === 'manager' ? 2 : 1));
+        state.cards.forEach((c) => {
+          const ck = normalizeFuzzy(normalizeCompany(c.company || ''));
+          if (ck && ck.length >= 2) {
+            if (!byComp.has(ck)) byComp.set(ck, []);
+            byComp.get(ck).push(c);
+          }
+          const dom = String(c.email || '').trim().toLowerCase().split('@')[1] || '';
+          if (dom && !FREE_EMAIL_DOMAINS.has(dom)) {
+            if (!byDom.has(dom)) byDom.set(dom, []);
+            byDom.get(dom).push(c);
+          }
+        });
+        const linkStarGroup = (members, type, reason) => {
+          if (members.length < 2) return;
+          const sorted = [...members].sort((x, y) => authScore(y) - authScore(x));
+          const hub = sorted[0];
+          for (let i = 1; i < sorted.length; i++) {
+            addCand(hub, sorted[i], type, reason);
+          }
+        };
+        byComp.forEach((members) => linkStarGroup(members, 'same_company', `同じ会社（${members[0].company}）`));
+        byDom.forEach((members, dom) => linkStarGroup(members, 'same_company', `同じメールドメイン（@${dom}）`));
+
+        // 2. Same meeting event (出会った場)
+        const byEvent = new Map();
+        state.cards.forEach((c) => {
+          const ev = String(c.event || '').trim();
+          if (ev.length >= 2) {
+            const ek = normalizeFuzzy(ev);
+            if (!byEvent.has(ek)) byEvent.set(ek, { label: ev, members: [] });
+            byEvent.get(ek).members.push(c);
+          }
+        });
+        byEvent.forEach(({ label, members }) => {
+          if (members.length >= 2 && members.length <= 30) {
+            linkStarGroup(members, 'same_event', `同じ出会った場（${label}）`);
+          }
+        });
+
+        return candidates.slice(0, 120);
+      }
+
+      let activeAutoTab = 'voice';
+      let speechRecInst = null;
+      let isSpeechRecording = false;
+      let voiceLogParsed = { contacts: [], relations: [] };
+      let gcalMatched = { contacts: [], relations: [] };
+
+      function setAiAutomateTab(tab = 'voice') {
+        activeAutoTab = tab;
+        const tabs = ['voice', 'discover', 'gcal'];
+        tabs.forEach((t) => {
+          const btn = document.getElementById(`tab-auto-${t}`);
+          const panel = document.getElementById(`panel-auto-${t}`);
+          const on = t === tab;
+          if (btn) {
+            btn.className = on
+              ? 'px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold whitespace-nowrap transition'
+              : 'px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] font-semibold whitespace-nowrap transition';
+          }
+          if (panel) panel.classList.toggle('hidden', !on);
+        });
+        if (tab === 'discover') renderAutoDiscoverPanel();
+      }
+
+      function renderAutoDiscoverPanel() {
+        const unsetCnt = state.cards.filter((c) => !getCardMyRels(c).length).length;
+        const badge = document.getElementById('auto-myrel-unset-badge');
+        if (badge) badge.textContent = unsetCnt ? `未設定 ${unsetCnt}名 / 全${state.cards.length}名` : `全${state.cards.length}名 設定済み`;
+        const grpInp = document.getElementById('auto-group-companies');
+        if (grpInp && !grpInp.value && state.settings.groupCompanies) grpInp.value = state.settings.groupCompanies;
+
+        const listEl = document.getElementById('discover-rel-list');
+        if (!listEl) return;
+        const cands = discoverCardRelationCandidates();
+        if (!cands.length) {
+          listEl.innerHTML = '<div class="text-center py-4 text-[var(--muted-foreground)]">新しく見つかった名刺同士のつながり候補はありません（すべて接続済みです）</div>';
+          return;
+        }
+        listEl.innerHTML = `
+          <div class="flex items-center justify-between gap-2 pb-1">
+            <span class="font-bold text-emerald-700">${cands.length}組のつながり候補を発見</span>
+            <button type="button" id="btn-discover-apply-all" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-semibold hover:opacity-90">チェック分をまとめて繋ぐ</button>
+          </div>
+          <div class="space-y-1.5 max-h-64 overflow-y-auto pr-0.5">
+            ${cands.map((cd, i) => `
+              <label class="flex items-start gap-2 p-2 rounded-xl border border-[var(--border)] bg-[var(--card)] cursor-pointer hover:border-[var(--primary)]">
+                <input type="checkbox" data-disc-idx="${i}" checked class="mt-0.5 accent-[var(--primary)] shrink-0" />
+                <div class="min-w-0 flex-1 leading-snug">
+                  <div class="font-bold truncate">${esc(cd.fromCard.name)} ↔ ${esc(cd.toCard.name)}</div>
+                  <div class="text-[11px] text-[var(--muted-foreground)] truncate">${esc(getRelMeta(cd.type).label)} ・ ${esc(cd.reason)}</div>
+                </div>
+              </label>`).join('')}
+          </div>`;
+        document.getElementById('btn-discover-apply-all')?.addEventListener('click', async () => {
+          const picked = [...listEl.querySelectorAll('input[data-disc-idx]:checked')].map((el) => cands[Number(el.dataset.discIdx)]).filter(Boolean);
+          if (!picked.length) { showToast('繋ぐ候補を選択してください'); return; }
+          const addedRels = [];
+          picked.forEach((cd) => {
+            const rel = {
+              id: uid('r'),
+              fromId: cd.fromCard.id,
+              toId: cd.toCard.id,
+              type: cd.type,
+              customLabel: '',
+              note: cd.reason,
+              isPlanned: false
+            };
+            state.relations.push(rel);
+            addedRels.push(rel);
+          });
+          await save();
+          if (window.LinkCardCloud?.isSignedIn?.()) {
+            await window.LinkCardCloud.syncCardsBatch?.([], addedRels, { skipMatch: true });
+          }
+          initNodePositions();
+          renderList();
+          if (state.view === 'graph') { renderGraphControls(); renderGraphOrTree(); }
+          renderAutoDiscoverPanel();
+          showToast(`${addedRels.length}組の名刺同士を繋ぎました！`);
+        });
+      }
+
+      function renderVoiceLogResults() {
+        const box = document.getElementById('voice-log-results');
+        if (!box) return;
+        const { contacts = [], relations = [] } = voiceLogParsed;
+        if (!contacts.length && !relations.length) {
+          box.classList.remove('hidden');
+          box.innerHTML = '<div class="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-amber-800">該当する名刺または記録項目が見つかりませんでした。相手のお名前（苗字など）を含めてもう一度お試しください。</div>';
+          return;
+        }
+        const cardOpts = (selId) => '<option value="">（名刺を選択してください）</option>' + state.cards.map((c) => `<option value="${esc(c.id)}" ${c.id === selId ? 'selected' : ''}>${esc(c.name)}${c.company ? `（${esc(c.company)}）` : ''}</option>`).join('');
+        const ctTypes = ['対面', 'ランチ・会食', '電話', 'オンライン', 'メール・SNS'];
+        box.classList.remove('hidden');
+        box.innerHTML = `
+          <div class="rounded-xl border border-[var(--primary)]/35 bg-[var(--background)]/70 p-3 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-[var(--primary)]">抽出結果（確認して登録）</span>
+              <button type="button" id="btn-voice-apply" class="px-3.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90">チェック分を登録する</button>
+            </div>
+            ${contacts.length ? `<div class="space-y-2"><div class="text-[11px] font-bold text-[var(--muted-foreground)]">接点タイムライン（${contacts.length}件）</div>${contacts.map((ct, i) => `
+              <div class="p-2.5 rounded-xl border border-[var(--border)] bg-[var(--card)] space-y-1.5" data-vct-row="${i}">
+                <div class="flex items-center gap-2">
+                  <input type="checkbox" data-vct-chk="${i}" checked class="accent-[var(--primary)] shrink-0" />
+                  <select data-vct-card="${i}" class="flex-1 h-8 px-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs">${cardOpts(ct.cardId)}</select>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                  <input type="date" data-vct-date="${i}" value="${esc(ct.date || todayStr())}" class="h-8 px-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs" />
+                  <select data-vct-type="${i}" class="h-8 px-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs">${ctTypes.map((t) => `<option ${t === ct.type ? 'selected' : ''}>${t}</option>`).join('')}</select>
+                  <input type="text" data-vct-place="${i}" value="${esc(ct.place || '')}" placeholder="場所（未指定なら空欄）" class="col-span-2 sm:col-span-1 h-8 px-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs" />
+                </div>
+                <input type="text" data-vct-note="${i}" value="${esc(ct.note || '')}" placeholder="話した内容" class="w-full h-8 px-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs" />
+              </div>`).join('')}</div>` : ''}
+            ${relations.length ? `<div class="space-y-1.5 pt-1"><div class="text-[11px] font-bold text-[var(--muted-foreground)]">名刺同士のつながり候補（${relations.length}件）</div>${relations.map((r, i) => `
+              <div class="p-2.5 rounded-xl border border-[var(--border)] bg-[var(--card)] space-y-1.5">
+                <div class="flex items-center gap-2">
+                  <input type="checkbox" data-vrel-chk="${i}" checked class="accent-[var(--primary)] shrink-0" />
+                  <span class="px-2 py-0.5 rounded bg-[var(--primary)]/15 text-[var(--primary)] font-bold text-[10px] shrink-0">${esc(getRelMeta(r.type).label)}</span>
+                  <span class="text-[11px] text-[var(--muted-foreground)] truncate">${esc(r.note || '')}</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                  <select data-vrel-from="${i}" class="h-8 px-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs">${cardOpts(r.fromCardId)}</select>
+                  <select data-vrel-to="${i}" class="h-8 px-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs">${cardOpts(r.toCardId)}</select>
+                </div>
+              </div>`).join('')}</div>` : ''}
+          </div>`;
+
+        document.getElementById('btn-voice-apply')?.addEventListener('click', async () => {
+          const touchedCards = [];
+          const addedRels = [];
+          contacts.forEach((_, i) => {
+            if (!box.querySelector(`[data-vct-chk="${i}"]`)?.checked) return;
+            const cid = box.querySelector(`[data-vct-card="${i}"]`)?.value || '';
+            const c = getCardById(cid);
+            if (!c) return;
+            const date = box.querySelector(`[data-vct-date="${i}"]`)?.value || todayStr();
+            const type = box.querySelector(`[data-vct-type="${i}"]`)?.value || '対面';
+            const place = (box.querySelector(`[data-vct-place="${i}"]`)?.value || '').trim().slice(0, 80);
+            const note = (box.querySelector(`[data-vct-note="${i}"]`)?.value || '').trim().slice(0, 300);
+            if (!note) return;
+            c.contacts = c.contacts || [];
+            c.contacts.unshift({ id: uid('ct'), date, type, place, note });
+            c.contacts.sort((x, y) => (y.date || '').localeCompare(x.date || ''));
+            c.lastContactAt = c.contacts[0].date;
+            touchedCards.push(c);
+          });
+          relations.forEach((r, i) => {
+            if (!box.querySelector(`[data-vrel-chk="${i}"]`)?.checked) return;
+            const fromId = box.querySelector(`[data-vrel-from="${i}"]`)?.value || '';
+            const toId = box.querySelector(`[data-vrel-to="${i}"]`)?.value || '';
+            if (!fromId || !toId || fromId === toId) return;
+            const dup = state.relations.some((ex) => ex.fromId === fromId && ex.toId === toId && ex.type === r.type);
+            if (dup) return;
+            const rel = { id: uid('r'), fromId, toId, type: r.type || 'other', customLabel: '', note: r.note || '', isPlanned: false };
+            state.relations.push(rel);
+            addedRels.push(rel);
+          });
+          if (!touchedCards.length && !addedRels.length) {
+            showToast('登録する名刺を選択してください');
+            return;
+          }
+          await save();
+          if (window.LinkCardCloud?.isSignedIn?.()) {
+            await window.LinkCardCloud.syncCardsBatch?.(touchedCards, addedRels, { skipMatch: true });
+          }
+          renderList();
+          if (state.view === 'graph') { initNodePositions(); renderGraphControls(); renderGraphOrTree(); }
+          if (state.view === 'insights') renderInsights();
+          document.getElementById('voice-log-input').value = '';
+          box.classList.add('hidden');
+          showToast(`接点 ${touchedCards.length}件・つながり ${addedRels.length}件を登録しました！`);
+        });
+      }
+
+      function matchCalendarEventsToCards(events = []) {
+        const contacts = [];
+        const relations = [];
+        const seenCt = new Set();
+        const existingRelPairs = new Set(state.relations.map((r) => [r.fromId, r.toId].sort().join('|')));
+        const seenRelPairs = new Set();
+
+        events.forEach((ev) => {
+          const attEmails = new Set((ev.attendees || []).map((a) => a.email).filter(Boolean));
+          const textHay = normalizeFuzzy(`${ev.summary || ''} ${ev.description || ''}`);
+          const matchedCards = [];
+
+          state.cards.forEach((c) => {
+            const cEmails = [c.email, ...(c.subCards || []).map((s) => s?.email)]
+              .map((e) => String(e || '').trim().toLowerCase())
+              .filter(Boolean);
+            let hit = cEmails.some((em) => attEmails.has(em));
+            if (!hit && textHay) {
+              const n = splitPersonName(c.name);
+              const comp = normalizeFuzzy(normalizeCompany(c.company || ''));
+              if (n.full && n.full.length >= 2 && textHay.includes(n.full)) hit = true;
+              else if (n.family && n.family.length >= 2 && comp && comp.length >= 2 && textHay.includes(n.family) && textHay.includes(comp.slice(0, Math.min(4, comp.length)))) {
+                hit = true;
+              }
+            }
+            if (hit) matchedCards.push(c);
+          });
+
+          if (!matchedCards.length) return;
+          const allText = `${ev.summary || ''} ${ev.location || ''} ${ev.description || ''} ${ev.videoUrl || ''}`;
+          let type = '対面';
+          if (ev.videoUrl || /(zoom\.us|meet\.google\.com|teams\.microsoft\.com|webex|オンライン|Zoom|Meet)/i.test(allText)) {
+            type = 'オンライン';
+          } else if (/(会食|ランチ|ディナー|懇親会|飲み|食事|昼食|夕食)/.test(ev.summary || '')) {
+            type = 'ランチ・会食';
+          }
+          const place = (ev.location && !/^https?:\/\//i.test(ev.location)) ? ev.location.slice(0, 80) : '';
+          const note = `${ev.summary || 'カレンダー予定'}`.slice(0, 300);
+
+          matchedCards.forEach((c) => {
+            const already = (c.contacts || []).some((ct) => ct.date === ev.date && ct.note === note);
+            const k = `${c.id}|${ev.date}|${note}`;
+            if (!already && !seenCt.has(k)) {
+              seenCt.add(k);
+              contacts.push({ card: c, date: ev.date, type, place, note });
+            }
+          });
+
+          if (matchedCards.length >= 2 && matchedCards.length <= 15) {
+            const hub = matchedCards[0];
+            for (let i = 1; i < matchedCards.length; i++) {
+              const pk = [hub.id, matchedCards[i].id].sort().join('|');
+              if (!existingRelPairs.has(pk) && !seenRelPairs.has(pk)) {
+                seenRelPairs.add(pk);
+                relations.push({ fromCard: hub, toCard: matchedCards[i], type: 'same_event', note: `カレンダー同席：${ev.summary || ev.date}` });
+              }
+            }
+          }
+        });
+        return { contacts, relations };
+      }
+
+      function renderGcalResults() {
+        const box = document.getElementById('gcal-results');
+        if (!box) return;
+        const { contacts, relations } = gcalMatched;
+        box.classList.remove('hidden');
+        if (!contacts.length && !relations.length) {
+          box.innerHTML = '<div class="rounded-xl border border-[var(--border)] bg-[var(--background)]/60 p-4 text-center text-[var(--muted-foreground)]">登録済み名刺と一致する新しい予定は見つかりませんでした（すべて取り込み済みか、予定に相手のメアド・氏名が未記載です）</div>';
+          return;
+        }
+        box.innerHTML = `
+          <div class="rounded-xl border border-[var(--primary)]/35 bg-[var(--background)]/70 p-3 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-bold text-[var(--primary)]">一致した予定：接点 ${contacts.length}件 / 同席候補 ${relations.length}組</span>
+              <button type="button" id="btn-gcal-apply" class="px-3.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90">チェック分を取り込む</button>
+            </div>
+            ${contacts.length ? `<div class="space-y-1.5 max-h-56 overflow-y-auto">${contacts.map((ct, i) => `
+              <label class="flex items-start gap-2 p-2 rounded-xl border border-[var(--border)] bg-[var(--card)] cursor-pointer">
+                <input type="checkbox" data-gcal-ct="${i}" checked class="mt-0.5 accent-[var(--primary)] shrink-0" />
+                <div class="min-w-0 flex-1 leading-snug">
+                  <div class="font-bold truncate">${esc(ct.card.name)} <span class="font-normal text-[var(--muted-foreground)]">(${esc(ct.date)} / ${esc(ct.type)})</span></div>
+                  <div class="text-[11px] truncate">${esc(ct.note)}${ct.place ? ` ＠${esc(ct.place)}` : ''}</div>
+                </div>
+              </label>`).join('')}</div>` : ''}
+            ${relations.length ? `<div class="space-y-1.5 pt-1"><div class="text-[11px] font-bold text-[var(--muted-foreground)]">同じ予定の同席者つながり候補</div>${relations.map((r, i) => `
+              <label class="flex items-start gap-2 p-2 rounded-xl border border-[var(--border)] bg-[var(--card)] cursor-pointer">
+                <input type="checkbox" data-gcal-rel="${i}" checked class="mt-0.5 accent-[var(--primary)] shrink-0" />
+                <div class="min-w-0 flex-1 leading-snug">
+                  <div class="font-bold truncate">${esc(r.fromCard.name)} ↔ ${esc(r.toCard.name)}</div>
+                  <div class="text-[11px] text-[var(--muted-foreground)] truncate">${esc(r.note)}</div>
+                </div>
+              </label>`).join('')}</div>` : ''}
+          </div>`;
+        document.getElementById('btn-gcal-apply')?.addEventListener('click', async () => {
+          const touchedCards = new Set();
+          const addedRels = [];
+          contacts.forEach((ct, i) => {
+            if (!box.querySelector(`[data-gcal-ct="${i}"]`)?.checked) return;
+            ct.card.contacts = ct.card.contacts || [];
+            ct.card.contacts.unshift({ id: uid('ct'), date: ct.date, type: ct.type, place: ct.place, note: ct.note });
+            ct.card.contacts.sort((x, y) => (y.date || '').localeCompare(x.date || ''));
+            ct.card.lastContactAt = ct.card.contacts[0].date;
+            touchedCards.add(ct.card);
+          });
+          relations.forEach((r, i) => {
+            if (!box.querySelector(`[data-gcal-rel="${i}"]`)?.checked) return;
+            const rel = { id: uid('r'), fromId: r.fromCard.id, toId: r.toCard.id, type: 'same_event', customLabel: '', note: r.note, isPlanned: false };
+            state.relations.push(rel);
+            addedRels.push(rel);
+          });
+          if (!touchedCards.size && !addedRels.length) { showToast('取り込む項目を選択してください'); return; }
+          await save();
+          if (window.LinkCardCloud?.isSignedIn?.()) {
+            await window.LinkCardCloud.syncCardsBatch?.([...touchedCards], addedRels, { skipMatch: true });
+          }
+          renderList();
+          if (state.view === 'graph') { initNodePositions(); renderGraphControls(); renderGraphOrTree(); }
+          if (state.view === 'insights') renderInsights();
+          box.classList.add('hidden');
+          showToast(`カレンダーから接点 ${touchedCards.size}名・同席つながり ${addedRels.length}組を取り込みました！`);
+        });
+      }
+
+      function openAiAutomateModal(initialTab = 'voice') {
+        const modal = document.getElementById('modal-ai-automate');
+        if (!modal) return;
+        setAiAutomateTab(initialTab);
+        modal.classList.remove('hidden');
+      }
+
+      // ============================================================
       // 16. BIND ALL EVENTS & BOOT
       // ============================================================
       function bindEvents() {
@@ -10045,6 +10650,182 @@
         document.getElementById('menu-item-ai-ocr').onclick = () => { closeMenuDrawer(); openAiOcrModal(); };
         document.getElementById('menu-item-ai-tagger').onclick = () => { closeMenuDrawer(); openAiTaggerModal('auto'); };
         document.getElementById('btn-open-ai-tagger')?.addEventListener('click', () => openAiTaggerModal('auto'));
+        document.getElementById('btn-open-ai-automate')?.addEventListener('click', () => openAiAutomateModal('voice'));
+        document.getElementById('btn-graph-ai-discover')?.addEventListener('click', () => openAiAutomateModal('discover'));
+        const closeAiAutomate = () => {
+          if (speechRecInst && isSpeechRecording) { try { speechRecInst.stop(); } catch (_) {} }
+          document.getElementById('modal-ai-automate')?.classList.add('hidden');
+        };
+        document.getElementById('btn-ai-automate-close')?.addEventListener('click', closeAiAutomate);
+        document.getElementById('btn-ai-automate-close-foot')?.addEventListener('click', closeAiAutomate);
+        document.getElementById('modal-ai-automate')?.addEventListener('click', (e) => { if (e.target.id === 'modal-ai-automate') closeAiAutomate(); });
+        document.getElementById('tab-auto-voice')?.addEventListener('click', () => setAiAutomateTab('voice'));
+        document.getElementById('tab-auto-discover')?.addEventListener('click', () => setAiAutomateTab('discover'));
+        document.getElementById('tab-auto-gcal')?.addEventListener('click', () => setAiAutomateTab('gcal'));
+
+        document.getElementById('btn-voice-clear')?.addEventListener('click', () => {
+          const ta = document.getElementById('voice-log-input');
+          if (ta) ta.value = '';
+          document.getElementById('voice-log-results')?.classList.add('hidden');
+        });
+        document.getElementById('btn-voice-rec')?.addEventListener('click', () => {
+          const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+          const stEl = document.getElementById('voice-rec-status');
+          const lblEl = document.getElementById('btn-voice-rec-label');
+          if (!SR) {
+            if (stEl) stEl.textContent = 'このブラウザは音声認識非対応です。キーボードの音声入力または手入力をご利用ください。';
+            return;
+          }
+          if (isSpeechRecording && speechRecInst) {
+            try { speechRecInst.stop(); } catch (_) {}
+            return;
+          }
+          try {
+            speechRecInst = new SR();
+            speechRecInst.lang = 'ja-JP';
+            speechRecInst.interimResults = true;
+            speechRecInst.continuous = false;
+            const ta = document.getElementById('voice-log-input');
+            const baseText = ta ? ta.value.trim() : '';
+            speechRecInst.onstart = () => {
+              isSpeechRecording = true;
+              if (lblEl) lblEl.textContent = '録音停止';
+              if (stEl) stEl.textContent = '聞き取り中... 10秒ほど話してください';
+            };
+            speechRecInst.onresult = (evt) => {
+              let transcript = '';
+              for (let i = 0; i < evt.results.length; i++) transcript += evt.results[i][0]?.transcript || '';
+              if (ta) ta.value = baseText ? `${baseText} ${transcript}`.trim() : transcript.trim();
+            };
+            speechRecInst.onerror = (evt) => {
+              if (stEl) stEl.textContent = evt?.error === 'not-allowed' ? 'マイク権限が拒否されました（ブラウザ設定で許可してください）' : '音声の聞き取りに失敗しました';
+            };
+            speechRecInst.onend = () => {
+              isSpeechRecording = false;
+              if (lblEl) lblEl.textContent = 'マイクで話す';
+              if (stEl && stEl.textContent.includes('聞き取り中')) stEl.textContent = '録音完了！「AIで解析する」を押してください';
+            };
+            speechRecInst.start();
+          } catch (_) {
+            isSpeechRecording = false;
+            if (stEl) stEl.textContent = '音声入力を開始できませんでした';
+          }
+        });
+        document.getElementById('btn-voice-analyze')?.addEventListener('click', async () => {
+          const text = (document.getElementById('voice-log-input')?.value || '').trim();
+          if (!text) { showToast('音声またはメモを入力してください'); return; }
+          const btn = document.getElementById('btn-voice-analyze');
+          if (btn) { btn.disabled = true; btn.textContent = '解析中...'; }
+          const normTxt = normalizeFuzzy(text);
+          const matchedCands = state.cards.filter((c) => {
+            const n = splitPersonName(c.name);
+            const comp = normalizeFuzzy(normalizeCompany(c.company || ''));
+            return (n.full && normTxt.includes(n.full))
+              || (n.family && n.family.length >= 2 && normTxt.includes(n.family))
+              || (n.given && n.given.length >= 2 && normTxt.includes(n.given))
+              || (comp && comp.length >= 3 && normTxt.includes(comp.slice(0, Math.min(5, comp.length))));
+          });
+          const candPool = [...matchedCands, ...state.cards.filter((c) => !matchedCands.includes(c))].slice(0, 50)
+            .map((c) => ({ id: c.id, name: c.name, company: c.company || '', title: c.title || '' }));
+          try {
+            let parsed = null;
+            if (window.LinkCardCloud?.isSignedIn?.()) {
+              parsed = await window.LinkCardCloud.callAiVoiceLog({ text, today: todayStr(), candidates: candPool });
+            }
+            if (!parsed) {
+              // Local deterministic parser (works even when logged out)
+              let date = todayStr();
+              const mdMatch = text.match(/(?:(\d{4})[年\/\-])?(\d{1,2})月(\d{1,2})日/);
+              if (mdMatch) {
+                const y = mdMatch[1] ? Number(mdMatch[1]) : Number(date.slice(0, 4));
+                date = `${y}-${String(Number(mdMatch[2])).padStart(2, '0')}-${String(Number(mdMatch[3])).padStart(2, '0')}`;
+              } else if (/昨日|きのう/.test(text)) {
+                const d = new Date(); d.setDate(d.getDate() - 1);
+                date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+              }
+              let type = '対面';
+              if (/(飲み|飲ん|ランチ|会食|ディナー|食事|懇親会|昼食|夕食|お茶|カフェ)/.test(text)) type = 'ランチ・会食';
+              else if (/(Zoom|ズーム|Meet|Teams|オンライン|Web会議|ウェブ会議)/i.test(text)) type = 'オンライン';
+              else if (/(電話|TEL|架電|着信)/i.test(text)) type = '電話';
+              else if (/(メール|LINE|ライン|メッセ|DM|チャット)/i.test(text)) type = 'メール・SNS';
+              const contacts = matchedCands.slice(0, 5).map((c) => ({
+                cardId: c.id, personName: c.name, date, type, place: '', note: text.slice(0, 300)
+              }));
+              const relations = [];
+              if (matchedCands.length >= 2 && /紹介/.test(text)) {
+                relations.push({ fromCardId: matchedCands[0].id, fromName: matchedCands[0].name, toCardId: matchedCands[1].id, toName: matchedCands[1].name, type: 'intro', note: text.slice(0, 120) });
+              }
+              parsed = { contacts, relations };
+            }
+            voiceLogParsed = {
+              contacts: Array.isArray(parsed.contacts) ? parsed.contacts : [],
+              relations: Array.isArray(parsed.relations) ? parsed.relations : []
+            };
+            renderVoiceLogResults();
+          } catch (err) {
+            showToast(err?.message || '解析に失敗しました');
+          } finally {
+            if (btn) { btn.disabled = false; btn.textContent = 'AIで解析する'; }
+          }
+        });
+
+        document.getElementById('btn-auto-classify-myrels')?.addEventListener('click', async () => {
+          const extraGrp = (document.getElementById('auto-group-companies')?.value || '').trim();
+          state.settings.groupCompanies = extraGrp;
+          const targets = state.cards.filter((c) => !getCardMyRels(c).length);
+          if (!targets.length) {
+            showToast('未設定の名刺はありません（すべて設定済みです）');
+            return;
+          }
+          let cntIn = 0, cntSup = 0, cntExt = 0;
+          targets.forEach((c) => {
+            const rel = classifyMyRelLocal(c, extraGrp);
+            c.myRels = [rel];
+            c.myRel = rel;
+            if (rel === 'internal') cntIn++;
+            else if (rel === 'support') cntSup++;
+            else cntExt++;
+          });
+          await save();
+          if (window.LinkCardCloud?.isSignedIn?.()) {
+            await window.LinkCardCloud.syncCardsBatch?.(targets, [], { skipMatch: true });
+          }
+          renderList();
+          if (state.view === 'graph') { initNodePositions(); renderGraphControls(); renderGraphOrTree(); }
+          renderAutoDiscoverPanel();
+          showToast(`${targets.length}名を3分類しました（社内・グループ ${cntIn} / 専門家・金融 ${cntSup} / 社外 ${cntExt}）`);
+        });
+        document.getElementById('btn-discover-refresh')?.addEventListener('click', renderAutoDiscoverPanel);
+
+        document.getElementById('btn-gcal-fetch')?.addEventListener('click', async () => {
+          const btn = document.getElementById('btn-gcal-fetch');
+          const stBox = document.getElementById('gcal-status-box');
+          const days = Number(document.getElementById('gcal-days-select')?.value || 30);
+          if (stBox) { stBox.classList.add('hidden'); stBox.textContent = ''; }
+          if (!window.LinkCardCloud?.isSignedIn?.()) {
+            if (stBox) {
+              stBox.textContent = '先にGoogleアカウントでログインしてからカレンダー連携をお試しください。';
+              stBox.classList.remove('hidden');
+            }
+            return;
+          }
+          if (btn) { btn.disabled = true; btn.textContent = '読み込み中...'; }
+          try {
+            const res = await window.LinkCardCloud.fetchGoogleCalendarEvents?.(days);
+            if (!res?.ok) {
+              if (stBox) {
+                stBox.textContent = res?.message || 'Googleカレンダーの読み込みに失敗しました。';
+                stBox.classList.remove('hidden');
+              }
+              return;
+            }
+            gcalMatched = matchCalendarEventsToCards(res.events || []);
+            renderGcalResults();
+            showToast(`予定 ${(res.events || []).length}件を照合しました`);
+          } finally {
+            if (btn) { btn.disabled = false; btn.textContent = 'Googleカレンダーから読み込む'; }
+          }
+        });
         document.getElementById('menu-item-backup').onclick = () => { closeMenuDrawer(); renderBackupModalState(); document.getElementById('modal-backup').classList.remove('hidden'); };
         document.getElementById('menu-item-restore').onclick = () => { closeMenuDrawer(); document.getElementById('modal-restore').classList.remove('hidden'); };
         // Form 3-choice warmth buttons & AI Tagger modal bindings
@@ -11405,6 +12186,7 @@
               if (incTags && state.settings.tags) {
                 if (Array.isArray(incTags.relations)) {
                   for (const t of incTags.relations) {
+                    if (!t || !t.key || OLD_DEFAULT_REL_KEYS.has(t.key)) continue;
                     if (!state.settings.tags.relations.some((x) => x.key === t.key || x.label === t.label)) {
                       const otherIdx = state.settings.tags.relations.findIndex((x) => x.key === 'other');
                       if (otherIdx >= 0) state.settings.tags.relations.splice(otherIdx, 0, t);
